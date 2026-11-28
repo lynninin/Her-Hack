@@ -66,6 +66,28 @@ Coordinates are in an 800 × 450 SVG viewBox. Positive coordinates move right an
 
 Use the same ID and type across steps to animate an object's position, geometry, rotation, color, or label. Set `highlight: true` to emphasize an object. A new ID fades in, and an ID omitted from the next snapshot fades out. Each step duration includes its transition during automatic playback.
 
-The future integration entry point is `fetchVisualFromApi(conceptId, { signal })` in [animations/animation.js](animations/animation.js). It sends `{ conceptId }` to `POST /api/visual` and validates the returned lesson. Coordinate a response adapter or a contract update before enabling it. The current Live Server page reads its bundled JSON and renders text and SVG geometry from a fixed set of object types.
+## Animation integration
+
+With the animation page mounted, import `loadAnimation` from [animations/animation.js](animations/animation.js). Pass a lesson object directly, or pass a promise that resolves to one so the player can show loading feedback while the request is pending. The caller owns fetching and converting the response to the animation JSON format above. For example, a module located in `animations/` can try the loader with a local fixture:
+
+```js
+import { ANIMATION_COMPLETE_EVENT, loadAnimation } from './animation.js'
+
+document.addEventListener(ANIMATION_COMPLETE_EVENT, (event) => {
+  const { conceptId, title, stepCount } = event.detail
+  // Use the concept ID to route to the corresponding game.
+})
+
+const mockLesson = fetch(new URL('./test-fixtures/free-fall.json', import.meta.url))
+  .then((response) => {
+    if (!response.ok) throw new Error('Free-fall fixture could not be loaded.')
+    return response.json()
+  })
+await loadAnimation(mockLesson)
+```
+
+The loader resolves to `true` when it replaces the lesson and resets playback. It rejects with an error and shows feedback while keeping the active lesson if loading or validation fails. A newer load or a lesson selection supersedes a pending request, which then resolves to `false`.
+
+`animation:complete` bubbles from the player SVG to the document after playback finishes the final step. It fires once per run and can fire again after Replay. Selecting the final step with Next alone does not emit completion.
 
 The historical timeline uses dates from [NASA's Brief History](https://www.nasa.gov/history/SP-4225/brief/history.htm) and [Apollo 11 mission history](https://www.nasa.gov/mission/apollo-11/).

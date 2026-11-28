@@ -6,6 +6,21 @@ const valueTypes = {
   string: (value) => typeof value === 'string',
 }
 
+let schemaRequest
+
+export function loadVisualSchema() {
+  schemaRequest ??= fetch(new URL('./visualSchema.json', import.meta.url))
+    .then((response) => {
+      if (!response.ok) throw new Error('Could not load visualSchema.json (' + response.status + ').')
+      return response.json()
+    })
+    .catch((error) => {
+      schemaRequest = undefined
+      throw error
+    })
+  return schemaRequest
+}
+
 // Evaluate the JSON Schema keywords used by visualSchema.json.
 function check(value, rule, schema, path, errors) {
   if (rule.$ref) {

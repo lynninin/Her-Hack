@@ -161,6 +161,14 @@ button:not(:disabled):hover, select:hover { background-color: #faedce; }
 .lesson-heading { margin-bottom: 0.72rem; }
 .lesson-heading h2 { font-size: clamp(1.15rem, 3vw, 1.65rem); color: #304d35; }
 .lesson-heading p { margin-top: 0.3rem; color: #415343; }
+.animation-load-status {
+  margin-bottom: 0.75rem;
+  padding: 0.45rem 0.65rem;
+  border: 2px solid #8c6e43;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.animation-load-status[data-state="error"] { background: #f3dfc8; color: #703921; }
 .stage {
   display: grid;
   overflow: hidden;

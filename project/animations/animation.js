@@ -1,6 +1,9 @@
 import { createVisualRenderer, validateVisual } from './visualRenderer.js'
 import { drawScenery, drawGuide } from './pixelArt.js'
 import { connectPlayground } from './playground.js'
+import { loadVisualSchema, validatePlaygroundJson } from './playgroundValidation.js'
+
+export const ANIMATION_COMPLETE_EVENT = 'animation:complete'
 
 const lessonMeta = {
   'linked-list-insertion': { subject: 'Computer science', glyph: '↪' },
@@ -11,15 +14,18 @@ const lessonMeta = {
 const get = (id) => document.getElementById(id)
 const elements = {
   menu: get('quest-options'), title: get('lesson-title'), description: get('lesson-description'),
+  svg: get('lesson-svg'), loadStatus: get('animation-load-status'),
   step: get('step-description'), label: get('step-label'), progress: get('step-progress'),
   svgTitle: get('svg-title'), svgDescription: get('svg-description'),
   play: get('play'), previous: get('previous'), next: get('next'), replay: get('replay'), speed: get('speed'),
 }
 
-const renderer = createVisualRenderer(get('lesson-svg'))
+const renderer = elements.svg && createVisualRenderer(elements.svg)
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 let bundledButtons = []
 let lesson
+let loadRevision = 0
+let completionSent = false
 let stepIndex = 0
 let elapsed = 0
 let rate = 1
@@ -95,6 +101,7 @@ function tick(now) {
         playing = false
         finished = true
         updateControls()
+        announceCompletion()
       }
     }
   }
@@ -103,9 +110,20 @@ function tick(now) {
   else timestamp = undefined
 }
 
+function announceCompletion() {
+  if (completionSent) return
+  completionSent = true
+  const { conceptId, title, steps } = lesson
+  elements.svg.dispatchEvent(new CustomEvent(ANIMATION_COMPLETE_EVENT, {
+    bubbles: true,
+    detail: { conceptId, title, stepCount: steps.length },
+  }))
+}
+
 function chooseLesson(spec, selectedButton) {
   cancelFrame()
   lesson = spec
+  completionSent = false
   playing = false
   rate = 1
   elements.speed.value = String(rate)
@@ -117,6 +135,43 @@ function chooseLesson(spec, selectedButton) {
   enterStep(0, false)
 }
 
+function showLoadState(state, message = '') {
+  elements.loadStatus.dataset.state = state
+  elements.loadStatus.textContent = message
+  elements.loadStatus.hidden = !message
+  elements.svg.setAttribute('aria-busy', String(state === 'loading'))
+}
+
+function replaceLesson(spec, selectedButton) {
+  loadRevision++
+  showLoadState('')
+  chooseLesson(spec, selectedButton)
+}
+
+export async function loadAnimation(visualSpec) {
+  if (!renderer) throw new Error('Mount the animation page before loading a lesson.')
+  const revision = ++loadRevision
+  showLoadState('loading', 'Loading animation…')
+
+  try {
+    const spec = structuredClone(await visualSpec)
+    if (revision !== loadRevision) return false
+    const schema = await loadVisualSchema()
+    if (revision !== loadRevision) return false
+    const errors = validatePlaygroundJson(spec, schema)
+    if (errors.length) throw new Error(errors[0])
+
+    chooseLesson(spec)
+    showLoadState('')
+    return true
+  } catch (error) {
+    if (revision !== loadRevision) return false
+    const failure = error instanceof Error ? error : new Error(String(error))
+    showLoadState('error', 'Could not load animation. ' + failure.message)
+    throw failure
+  }
+}
+
 function moveStep(index) {
   cancelFrame()
   enterStep(index, true)
@@ -125,29 +180,32 @@ function moveStep(index) {
 
 function replay() {
   cancelFrame()
+  completionSent = false
   playing = true
   enterStep(0, false)
   requestFrame()
 }
 
-elements.play.addEventListener('click', () => {
-  if (playing) {
-    playing = false
-    cancelFrame()
-  } else if (finished) {
-    replay()
-    return
-  } else {
-    playing = true
-    requestFrame()
-  }
-  updateControls()
-})
-elements.previous.addEventListener('click', () => moveStep(stepIndex - 1))
-elements.next.addEventListener('click', () => moveStep(stepIndex + 1))
-elements.replay.addEventListener('click', replay)
-elements.speed.addEventListener('change', () => { rate = Number(elements.speed.value) })
-connectPlayground(chooseLesson)
+function connectControls() {
+  elements.play.addEventListener('click', () => {
+    if (playing) {
+      playing = false
+      cancelFrame()
+    } else if (finished) {
+      replay()
+      return
+    } else {
+      playing = true
+      requestFrame()
+    }
+    updateControls()
+  })
+  elements.previous.addEventListener('click', () => moveStep(stepIndex - 1))
+  elements.next.addEventListener('click', () => moveStep(stepIndex + 1))
+  elements.replay.addEventListener('click', replay)
+  elements.speed.addEventListener('change', () => { rate = Number(elements.speed.value) })
+  connectPlayground(replaceLesson)
+}
 
 // Reserved for later integration. The default startup path only reads bundled JSON.
 export async function fetchVisualFromApi(conceptId, { signal } = {}) {
@@ -191,7 +249,7 @@ async function start() {
     subject.textContent = meta.subject
     copy.append(title, subject)
     button.append(glyph, copy)
-    button.addEventListener('click', () => chooseLesson(spec, button))
+    button.addEventListener('click', () => replaceLesson(spec, button))
     return button
   })
 
@@ -199,9 +257,12 @@ async function start() {
   if (!lesson) chooseLesson(lessons[0], bundledButtons[0])
 }
 
-start().catch((error) => {
-  if (lesson) return
-  elements.title.textContent = 'Quest log unavailable'
-  elements.description.textContent = error.message
-  elements.step.textContent = 'Open this page through Live Server and reload to try again.'
-})
+if (renderer) {
+  connectControls()
+  start().catch((error) => {
+    if (lesson) return
+    elements.title.textContent = 'Quest log unavailable'
+    elements.description.textContent = error.message
+    elements.step.textContent = 'Open this page through Live Server and reload to try again.'
+  })
+}

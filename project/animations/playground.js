@@ -1,4 +1,4 @@
-import { validatePlaygroundJson } from './playgroundValidation.js'
+import { loadVisualSchema, validatePlaygroundJson } from './playgroundValidation.js'
 
 const form = document.querySelector('.json-playground-form')
 const editor = document.getElementById('playground-json')
@@ -8,7 +8,6 @@ const message = document.getElementById('playground-message')
 const issues = document.getElementById('playground-errors')
 const visibleErrorLimit = 12
 let revision = 0
-let schemaRequest
 let validated
 
 function show(kind, summary, errors = []) {
@@ -28,19 +27,6 @@ function clearFeedback() {
   validated = undefined
   renderButton.disabled = true
   show('', '')
-}
-
-function loadSchema() {
-  schemaRequest ??= fetch(new URL('./visualSchema.json', import.meta.url))
-    .then((response) => {
-      if (!response.ok) throw new Error('Could not load visualSchema.json (' + response.status + ').')
-      return response.json()
-    })
-    .catch((error) => {
-      schemaRequest = undefined
-      throw error
-    })
-  return schemaRequest
 }
 
 async function validateInput(event) {
@@ -64,7 +50,7 @@ async function validateInput(event) {
 
   show('', 'Checking animation JSON…')
   try {
-    const schema = await loadSchema()
+    const schema = await loadVisualSchema()
     if (requestRevision !== revision || editor.value !== source) return
     const errors = validatePlaygroundJson(lesson, schema)
     if (errors.length === 0) {

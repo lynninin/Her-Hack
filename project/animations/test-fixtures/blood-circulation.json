@@ -1,0 +1,88 @@
+{
+  "conceptId": "test-blood-circulation",
+  "title": "Blood Circulation: Two Loops",
+  "description": "Follow one blood marker through the heart, lungs, and body in a simplified diagram. Colors indicate oxygen level, not actual blood color.",
+  "renderer": "svg",
+  "steps": [
+    {
+      "description": "Oxygen-poor blood returning from the body reaches the right side of the heart. The right ventricle pumps it toward the lungs.",
+      "duration": 2400,
+      "objects": [
+        {"id":"right-to-lungs","type":"arrow","position":{"x":327,"y":161},"dimensions":{"dx":146,"dy":0,"strokeWidth":5},"color":"#245B84"},
+        {"id":"lungs-to-left","type":"arrow","position":{"x":549,"y":182},"dimensions":{"dx":0,"dy":88,"strokeWidth":5},"color":"#9F413D"},
+        {"id":"left-to-body","type":"arrow","position":{"x":472,"y":324},"dimensions":{"dx":-146,"dy":0,"strokeWidth":5},"color":"#9F413D"},
+        {"id":"body-to-right","type":"arrow","position":{"x":251,"y":285},"dimensions":{"dx":0,"dy":-103,"strokeWidth":5},"color":"#245B84"},
+        {"id":"right-heart","type":"rectangle","position":{"x":251,"y":143},"dimensions":{"width":140,"height":68},"color":"#89BBD0","label":"Right heart","highlight":true},
+        {"id":"lungs","type":"rectangle","position":{"x":549,"y":143},"dimensions":{"width":140,"height":68},"color":"#EBC66D","label":"Lungs"},
+        {"id":"left-heart","type":"rectangle","position":{"x":549,"y":307},"dimensions":{"width":140,"height":68},"color":"#E7A29B","label":"Left heart"},
+        {"id":"body","type":"rectangle","position":{"x":251,"y":307},"dimensions":{"width":140,"height":68},"color":"#83AD62","label":"Body tissues"},
+        {"id":"blood-marker","type":"circle","position":{"x":251,"y":163},"dimensions":{"radius":9},"color":"#245B84","highlight":true},
+        {"id":"oxygen-label","type":"text","position":{"x":400,"y":390},"dimensions":{"fontSize":18},"color":"#304D35","label":"Blue marker: lower oxygen"}
+      ]
+    },
+    {
+      "description": "In capillaries around the lung air sacs, blood releases carbon dioxide and picks up oxygen. It returns toward the left side of the heart.",
+      "duration": 2400,
+      "objects": [
+        {"id":"right-to-lungs","type":"arrow","position":{"x":327,"y":161},"dimensions":{"dx":146,"dy":0,"strokeWidth":5},"color":"#245B84"},
+        {"id":"lungs-to-left","type":"arrow","position":{"x":549,"y":182},"dimensions":{"dx":0,"dy":88,"strokeWidth":5},"color":"#9F413D"},
+        {"id":"left-to-body","type":"arrow","position":{"x":472,"y":324},"dimensions":{"dx":-146,"dy":0,"strokeWidth":5},"color":"#9F413D"},
+        {"id":"body-to-right","type":"arrow","position":{"x":251,"y":285},"dimensions":{"dx":0,"dy":-103,"strokeWidth":5},"color":"#245B84"},
+        {"id":"right-heart","type":"rectangle","position":{"x":251,"y":143},"dimensions":{"width":140,"height":68},"color":"#89BBD0","label":"Right heart"},
+        {"id":"lungs","type":"rectangle","position":{"x":549,"y":143},"dimensions":{"width":140,"height":68},"color":"#EBC66D","label":"Lungs","highlight":true},
+        {"id":"left-heart","type":"rectangle","position":{"x":549,"y":307},"dimensions":{"width":140,"height":68},"color":"#E7A29B","label":"Left heart"},
+        {"id":"body","type":"rectangle","position":{"x":251,"y":307},"dimensions":{"width":140,"height":68},"color":"#83AD62","label":"Body tissues"},
+        {"id":"blood-marker","type":"circle","position":{"x":549,"y":163},"dimensions":{"radius":9},"color":"#9F413D","highlight":true},
+        {"id":"oxygen-label","type":"text","position":{"x":400,"y":390},"dimensions":{"fontSize":18},"color":"#304D35","label":"Red marker: higher oxygen"}
+      ]
+    },
+    {
+      "description": "The left ventricle pumps oxygen-rich blood into the aorta and out to the body.",
+      "duration": 2400,
+      "objects": [
+        {"id":"right-to-lungs","type":"arrow","position":{"x":327,"y":161},"dimensions":{"dx":146,"dy":0,"strokeWidth":5},"color":"#245B84"},
+        {"id":"lungs-to-left","type":"arrow","position":{"x":549,"y":182},"dimensions":{"dx":0,"dy":88,"strokeWidth":5},"color":"#9F413D"},
+        {"id":"left-to-body","type":"arrow","position":{"x":472,"y":324},"dimensions":{"dx":-146,"dy":0,"strokeWidth":5},"color":"#9F413D"},
+        {"id":"body-to-right","type":"arrow","position":{"x":251,"y":285},"dimensions":{"dx":0,"dy":-103,"strokeWidth":5},"color":"#245B84"},
+        {"id":"right-heart","type":"rectangle","position":{"x":251,"y":143},"dimensions":{"width":140,"height":68},"color":"#89BBD0","label":"Right heart"},
+        {"id":"lungs","type":"rectangle","position":{"x":549,"y":143},"dimensions":{"width":140,"height":68},"color":"#EBC66D","label":"Lungs"},
+        {"id":"left-heart","type":"rectangle","position":{"x":549,"y":307},"dimensions":{"width":140,"height":68},"color":"#E7A29B","label":"Left heart","highlight":true},
+        {"id":"body","type":"rectangle","position":{"x":251,"y":307},"dimensions":{"width":140,"height":68},"color":"#83AD62","label":"Body tissues"},
+        {"id":"blood-marker","type":"circle","position":{"x":549,"y":327},"dimensions":{"radius":9},"color":"#9F413D","highlight":true},
+        {"id":"oxygen-label","type":"text","position":{"x":400,"y":390},"dimensions":{"fontSize":18},"color":"#304D35","label":"To the body from the left heart"}
+      ]
+    },
+    {
+      "description": "In body capillaries, oxygen moves from the blood into tissues. Lower-oxygen blood returns through veins.",
+      "duration": 2400,
+      "objects": [
+        {"id":"right-to-lungs","type":"arrow","position":{"x":327,"y":161},"dimensions":{"dx":146,"dy":0,"strokeWidth":5},"color":"#245B84"},
+        {"id":"lungs-to-left","type":"arrow","position":{"x":549,"y":182},"dimensions":{"dx":0,"dy":88,"strokeWidth":5},"color":"#9F413D"},
+        {"id":"left-to-body","type":"arrow","position":{"x":472,"y":324},"dimensions":{"dx":-146,"dy":0,"strokeWidth":5},"color":"#9F413D"},
+        {"id":"body-to-right","type":"arrow","position":{"x":251,"y":285},"dimensions":{"dx":0,"dy":-103,"strokeWidth":5},"color":"#245B84"},
+        {"id":"right-heart","type":"rectangle","position":{"x":251,"y":143},"dimensions":{"width":140,"height":68},"color":"#89BBD0","label":"Right heart"},
+        {"id":"lungs","type":"rectangle","position":{"x":549,"y":143},"dimensions":{"width":140,"height":68},"color":"#EBC66D","label":"Lungs"},
+        {"id":"left-heart","type":"rectangle","position":{"x":549,"y":307},"dimensions":{"width":140,"height":68},"color":"#E7A29B","label":"Left heart"},
+        {"id":"body","type":"rectangle","position":{"x":251,"y":307},"dimensions":{"width":140,"height":68},"color":"#83AD62","label":"Body tissues","highlight":true},
+        {"id":"blood-marker","type":"circle","position":{"x":251,"y":327},"dimensions":{"radius":9},"color":"#245B84","highlight":true},
+        {"id":"oxygen-label","type":"text","position":{"x":400,"y":390},"dimensions":{"fontSize":18},"color":"#304D35","label":"Oxygen is delivered to tissues"}
+      ]
+    },
+    {
+      "description": "Returning blood reaches the right side of the heart again, completing this trip through the pulmonary and systemic circuits.",
+      "duration": 2400,
+      "objects": [
+        {"id":"right-to-lungs","type":"arrow","position":{"x":327,"y":161},"dimensions":{"dx":146,"dy":0,"strokeWidth":5},"color":"#245B84"},
+        {"id":"lungs-to-left","type":"arrow","position":{"x":549,"y":182},"dimensions":{"dx":0,"dy":88,"strokeWidth":5},"color":"#9F413D"},
+        {"id":"left-to-body","type":"arrow","position":{"x":472,"y":324},"dimensions":{"dx":-146,"dy":0,"strokeWidth":5},"color":"#9F413D"},
+        {"id":"body-to-right","type":"arrow","position":{"x":251,"y":285},"dimensions":{"dx":0,"dy":-103,"strokeWidth":5},"color":"#245B84"},
+        {"id":"right-heart","type":"rectangle","position":{"x":251,"y":143},"dimensions":{"width":140,"height":68},"color":"#89BBD0","label":"Right heart","highlight":true},
+        {"id":"lungs","type":"rectangle","position":{"x":549,"y":143},"dimensions":{"width":140,"height":68},"color":"#EBC66D","label":"Lungs"},
+        {"id":"left-heart","type":"rectangle","position":{"x":549,"y":307},"dimensions":{"width":140,"height":68},"color":"#E7A29B","label":"Left heart"},
+        {"id":"body","type":"rectangle","position":{"x":251,"y":307},"dimensions":{"width":140,"height":68},"color":"#83AD62","label":"Body tissues"},
+        {"id":"blood-marker","type":"circle","position":{"x":251,"y":163},"dimensions":{"radius":9},"color":"#245B84","highlight":true},
+        {"id":"oxygen-label","type":"text","position":{"x":400,"y":390},"dimensions":{"fontSize":18},"color":"#304D35","label":"The two circuits repeat"}
+      ]
+    }
+  ]
+}
