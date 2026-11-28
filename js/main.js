@@ -10,6 +10,7 @@ import {
 import GameEngine from "./gameEngine.js";
 import QuestionManager from "./questionManage.js";
 import ScoreManager from "./scoreManage.js";
+import { questPage, readStudyQuest, saveStudyQuest } from "./studyQuest.js";
 
 // ==================================
 // INITIALIZE
@@ -22,7 +23,8 @@ const scoreManager = new ScoreManager();
 let concepts = [];
 let quizId = null;
 let quizQuestions = [];
-let attemptAnswers = {};
+let attempt = 0;
+let answering = false;
 
 // ==================================
 // HTML ELEMENTS
@@ -170,21 +172,21 @@ function setAnswerButtonsDisabled(disabled) {
 // HANDLE ANSWER
 // ==================================
 
-async function handleAnswer(selectedIndex) {
-    if (game.status !== "playing") return;
+function handleAnswer(selectedIndex) {
+    if (game.status !== "playing" || answering) return;
 
     const question = questionManager.getCurrentQuestion();
 
     if (!question) return;
 
+    const currentAttempt = attempt;
+    answering = true;
     setAnswerButtonsDisabled(true);
-
-    // Record answer for final analysis
-    attemptAnswers[question.id] = selectedIndex;
 
     const result = scoreManager.recordAnswer(
         question,
-        selectedIndex
+        selectedIndex,
+        selectedIndex === question.correctIndex
     );
 
     if (result.isCorrect) {
@@ -209,8 +211,7 @@ async function handleAnswer(selectedIndex) {
     const state = game.getGameState();
 
     // Check whether the player has lost
-    if (state.status === "gameover" || state.playerHP <= 0) {
-        game.status = "gameover";
+    if (state.status === "gameover" || state.status === "victory") {
         endGame();
         return;
     }
@@ -218,7 +219,7 @@ async function handleAnswer(selectedIndex) {
     // Wait for the battle animation
     setTimeout(() => {
 
-        if (game.status !== "playing") return;
+        if (currentAttempt !== attempt || game.status !== "playing") return;
 
         updateArena("standing");
 
@@ -228,6 +229,7 @@ async function handleAnswer(selectedIndex) {
         const nextQuestion = questionManager.nextQuestion();
 
         if (nextQuestion) {
+            answering = false;
             renderQuestion();
         } else {
             // All questions completed and player is alive
@@ -269,6 +271,7 @@ async function endGame() {
     elements.answerButtons.innerHTML = "";
 
     elements.restartButton.hidden = false;
+    elements.uploadButton.disabled = false;
 
     elements.analysisSection.hidden = false;
 
@@ -283,13 +286,16 @@ async function showAnalysis() {
     elements.analysisContent.textContent =
         "Generating your learning analysis...";
 
+    const currentAttempt = attempt;
+    const quiz = { quizId, concepts, questions: quizQuestions };
     try {
         const analysis = await analyzeQuizResult(
-            quizId,
-            concepts,
-            quizQuestions,
-            attemptAnswers
+            quiz.quizId,
+            quiz.concepts,
+            quiz.questions,
+            scoreManager.getAnswers()
         );
+        if (currentAttempt !== attempt || quiz.questions !== quizQuestions) return;
 
         elements.analysisContent.innerHTML = "";
 
@@ -302,11 +308,11 @@ async function showAnalysis() {
 
         const summary = document.createElement("p");
         summary.textContent =
-            diagnosis.summary || "Keep practising!";
+            diagnosis.summary ?? analysis.summary ?? "Keep practising!";
 
         const accuracy = document.createElement("p");
         accuracy.textContent =
-            `Accuracy: ${accuracyData.accuracyPercent ?? 0}%`;
+            `Accuracy: ${accuracyData.accuracyPercent ?? analysis.overallPercent ?? accuracyData.overallPercent ?? 0}%`;
 
         elements.analysisContent.append(
             heading,
@@ -334,11 +340,78 @@ async function showAnalysis() {
             elements.analysisContent.appendChild(section);
         });
 
+        const focus = new Map();
+        const diagnoses = diagnosis.diagnoses ?? [];
+        for (const item of analysis.mistakes ?? []) {
+            const id = String(item.conceptId);
+            const explanation = diagnoses.find(detail => String(detail.questionId) === String(item.questionId));
+            if (explanation || !focus.has(id)) {
+                focus.set(id, { ...explanation, suspectedMisconception: item.revealedMisconception });
+            }
+        }
+        for (const item of analysis.focusAreas ?? []) focus.set(String(item.conceptId), item);
+        for (const item of analysis.scores ?? []) {
+            const id = String(item.conceptId);
+            if (item.correct < item.asked && !focus.has(id)) focus.set(id, item);
+        }
+        for (const concept of quiz.concepts) {
+            const area = focus.get(String(concept.id));
+            if (area) addStudyQuest(elements.analysisContent, area, concept, quiz);
+        }
+
     } catch (error) {
+        if (currentAttempt !== attempt || quiz.questions !== quizQuestions) return;
         console.error("Analysis error:", error);
 
         elements.analysisContent.textContent =
             "Unable to generate AI analysis. Please try again later.";
+    }
+}
+
+function addStudyQuest(focus, area, concept, quiz) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "study-quest-button";
+    button.textContent = `Animate: ${concept.title}`;
+
+    const status = document.createElement("p");
+    status.setAttribute("role", "status");
+    status.hidden = true;
+    button.addEventListener("click", () => {
+        try {
+            saveStudyQuest({
+                quiz,
+                request: {
+                    conceptId: String(concept.id),
+                    question: `Explain ${concept.title} in a short visual lesson.`,
+                    context: [concept.summary, area.suspectedMisconception || area.whyWrong, area.howToFix]
+                        .filter(Boolean).join("\n")
+                }
+            });
+        } catch {
+            status.textContent = "Could not save this quest. Check that session storage is available.";
+            status.hidden = false;
+            return;
+        }
+        location.assign(questPage);
+    });
+    focus.append(button, status);
+}
+
+function restorePracticeQuiz() {
+    if (location.hash !== "#practice") return;
+    const quiz = readStudyQuest()?.quiz;
+    if (!Array.isArray(quiz?.concepts) || !Array.isArray(quiz.questions)) return;
+
+    try {
+        questionManager.setQuestions(quiz.questions);
+        ({ concepts, quizId, questions: quizQuestions } = quiz);
+        elements.startButton.disabled = false;
+        elements.gameMessage.textContent = "Ready to practice! Press START GAME.";
+        elements.questionText.textContent = "Press START GAME to begin!";
+        elements.questionProgress.textContent = `Question 0 / ${quizQuestions.length}`;
+    } catch {
+        elements.gameMessage.textContent = "Could not restore your quiz. Upload a PDF to start again.";
     }
 }
 
@@ -360,6 +433,7 @@ async function handleUpload() {
     }
 
     elements.uploadButton.disabled = true;
+    elements.startButton.disabled = true;
 
     elements.uploadMessage.textContent =
         "Extracting knowledge points...";
@@ -380,6 +454,8 @@ async function handleUpload() {
         quizQuestions = quizData.questions;
 
         questionManager.setQuestions(quizQuestions);
+        elements.analysisSection.hidden = true;
+        elements.restartButton.hidden = true;
 
         elements.uploadMessage.textContent =
             "Quiz ready! Press START GAME.";
@@ -413,11 +489,13 @@ function startGame() {
     scoreManager.reset();
     questionManager.reset();
 
-    attemptAnswers = {};
+    attempt++;
+    answering = false;
 
     game.startGame();
 
     elements.startButton.disabled = true;
+    elements.uploadButton.disabled = true;
     elements.restartButton.hidden = true;
 
     elements.analysisSection.hidden = true;
@@ -437,10 +515,12 @@ function startGame() {
 // ==================================
 
 function restartGame() {
+    if (elements.uploadButton.disabled) return;
     scoreManager.reset();
     questionManager.reset();
 
-    attemptAnswers = {};
+    attempt++;
+    answering = false;
 
     game.resetGame();
 
@@ -495,6 +575,7 @@ if (checkElements()) {
     elements.analysisSection.hidden = true;
 
     updateArena("standing");
+    restorePracticeQuiz();
     updateDisplay();
 
     checkBackend()
