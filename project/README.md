@@ -15,9 +15,11 @@ The separate Express backend retains its existing mock endpoints. Backend contri
 | Owner | Branch | Scope |
 | --- | --- | --- |
 | Yuyang | `api_implementation` | `server/` and `src/services/`. PDF extraction, Gemini client and prompts, quiz generation and analysis, and visual and game specifications. |
+---animation---
 | Lynn | `animation` | `animations/`. Educational animations, interactive visualizations, and diagrams using SVG, Canvas, or CSS. |
-| Nuoyi | `games` | `src/games/`. STEM and humanities games, scoring, and learning assessment. |
+| Nuoyi | `games` | `src/games/`. Arcade game, scoring, and learning assessment. |
 | Yuki | `ui-forest` | `index.html`, `src/pages/`, `src/forest/`, `src/main.js`, and `src/index.css`. UI, routes, forest, and localStorage-backed progress. |
+---frontend_integration---
 | Everyone | `main` via pull requests | `src/shared/`, root configuration, and docs. Coordinate contract and configuration changes with affected owners. |
 
 Run these commands from your clone to start on your assigned branch. This example uses Lynn's branch.
