@@ -172,7 +172,7 @@ function setAnswerButtonsDisabled(disabled) {
 // HANDLE ANSWER
 // ==================================
 
-function handleAnswer(selectedIndex) {
+async function handleAnswer(selectedIndex) {
     if (game.status !== "playing" || isAnswering) return;
 
     const question = questionManager.getCurrentQuestion();
@@ -182,10 +182,12 @@ function handleAnswer(selectedIndex) {
     isAnswering = true;
     setAnswerButtonsDisabled(true);
 
-    const result = scoreManager.recordAnswer(
-        question,
-        selectedIndex
-    );
+    const result = await submitAnswer(
+    quizId,
+    question.id,
+    selectedIndex,
+    quizId
+);
 
     if (result.isCorrect) {
         elements.gameMessage.textContent =
