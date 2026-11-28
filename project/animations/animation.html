@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#304d35">
+  <title>Animation Quests | Knowledge Forest</title>
+  <link rel="icon" href="./assets/forest-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./animation.css">
+  <script type="module" src="./animation.js"></script>
+</head>
+<body>
+  <a class="skip" href="#quest">Skip to quest</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html"><span class="brand-tree" aria-hidden="true"></span> Knowledge Forest</a>
+      <a class="back-link" href="../index.html">← Forest entrance</a>
+    </div>
+  </header>
+
+  <main class="journey" id="quest" tabindex="-1">
+    <div class="journey-heading">
+      <h1>Animation Quests</h1>
+      <p>Choose a trail and watch a concept come to life.</p>
+    </div>
+
+    <div class="quest-grid">
+      <aside class="quest-menu" aria-labelledby="quest-menu-title">
+        <h2 id="quest-menu-title">Quest log</h2>
+        <div class="quest-options" id="quest-options"></div>
+      </aside>
+
+      <section class="quest-panel" aria-labelledby="lesson-title">
+        <header class="lesson-heading">
+          <h2 id="lesson-title">Choose a quest</h2>
+          <p id="lesson-description" role="status">Loading the quest log…</p>
+        </header>
+
+        <div class="stage">
+          <canvas class="scenery" id="scenery" width="200" height="112" aria-hidden="true"></canvas>
+          <svg id="lesson-svg" viewBox="0 0 800 450" role="img" aria-labelledby="svg-title svg-description">
+            <title id="svg-title">Educational animation</title>
+            <desc id="svg-description"></desc>
+          </svg>
+        </div>
+
+        <div class="guide">
+          <canvas id="guide-portrait" width="42" height="42" role="img" aria-label="Pip, a forest guide wearing a green cap"></canvas>
+          <div>
+            <p class="guide-name">Pip <span>· forest guide</span></p>
+            <p id="step-description" aria-live="polite">Select a quest to begin.</p>
+          </div>
+        </div>
+
+        <div class="progress-row">
+          <span id="step-label">Step 0 / 0</span>
+          <progress id="step-progress" value="0" max="1" aria-label="Quest step"></progress>
+        </div>
+
+        <div class="controls" id="playback-controls" aria-label="Playback controls">
+          <button id="play" class="play" type="button" disabled>▶ Play</button>
+          <button id="previous" type="button" disabled>← Previous</button>
+          <button id="next" type="button" disabled>Next →</button>
+          <button id="replay" type="button" disabled>↺ Replay</button>
+          <label class="speed">Speed
+            <select id="speed" disabled>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+            </select>
+          </label>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
