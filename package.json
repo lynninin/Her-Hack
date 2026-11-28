@@ -1,0 +1,19 @@
+{
+  "name": "her-hack-backend",
+  "version": "1.0.0",
+  "description": "Backend API server for Her-Hack wrapping Gemini functions",
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests.mjs"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}

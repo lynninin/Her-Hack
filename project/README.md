@@ -9,6 +9,24 @@ The frontend uses native HTML, CSS, and JavaScript modules. Upload, quiz, concep
 Open `project/index.html` with VS Code Live Server to see the site, or open `project/animations/animation.html` directly for the standalone quest player. The animation page reads local JSON and uses a bundled font. A static HTTP server is sufficient.
 
 The separate Express backend retains its existing mock endpoints. Backend contributors can use `npm ci` and `npm run dev` from `project/` to develop it. Put any future Gemini API key in the ignored `server/.env` file.
+This starter provides navigation, shared fixtures, and mock API responses so each module can be developed independently.
+
+## Local setup
+
+Use Node.js 22.12+ or 24 LTS with npm.
+
+```bash
+git clone https://github.com/lynninin/Her-Hack.git
+cd Her-Hack/project
+npm ci
+npm run dev
+```
+
+Open [the Vite frontend](http://localhost:5173). Vite forwards `/api` to Express on port 3001. Run `npm run build` to build the frontend or `npm run dev:web` to work with the frontend alone.
+
+The frontend client uses fixtures by default. To exercise the Express routes through Vite, put `VITE_USE_MOCK_API=false` in `project/.env.local` and restart Vite. Both modes use the same response shapes. The Express routes currently return fixtures independently of request contents.
+
+When you start the Gemini integration, copy `server/.env.example` to `server/.env` and set `GEMINI_API_KEY` locally. The backend reads that file at startup. Keep the key out of frontend variables and commits. The starter and all mock routes run without a key.
 
 ## Branches and folder ownership
 
@@ -20,6 +38,9 @@ The separate Express backend retains its existing mock endpoints. Backend contri
 | Nuoyi | `games` | `src/games/`. Arcade game, scoring, and learning assessment. |
 | Yuki | `ui-forest` | `index.html`, `src/pages/`, `src/forest/`, `src/main.js`, and `src/index.css`. UI, routes, forest, and localStorage-backed progress. |
 ---frontend_integration---
+| Lynn | `animation` | `src/animations/`. Educational animations, interactive visualizations, and diagrams using SVG, Canvas, or CSS. |
+| Nuoyi | `games` | `src/games/`. STEM and humanities games, scoring, and learning assessment. |
+| Yuki | `ui-forest` | `src/pages/`, `src/components/`, `src/forest/`, `src/App.jsx`, `src/main.jsx`, and `src/index.css`. UI, routes, forest, and localStorage-backed progress. |
 | Everyone | `main` via pull requests | `src/shared/`, root configuration, and docs. Coordinate contract and configuration changes with affected owners. |
 
 Run these commands from your clone to start on your assigned branch. This example uses Lynn's branch.
@@ -35,6 +56,7 @@ If your Git client does not create the local branch automatically, use `git swit
 ## API contracts
 
 The existing shared API contract remains in place. All requests below use POST. The body column describes the intended integration contract. Quiz answers use zero-based option indexes.
+All requests below use POST. The body column describes the intended integration contract. Quiz answers use zero-based option indexes.
 
 | Path | Request body | Mock response |
 | --- | --- | --- |
@@ -111,3 +133,4 @@ await loadAnimation(requestAnimation(
 The request adapter defaults to a 60-second timeout. `loadAnimation` validates the response before replacing the current lesson and shows request or validation errors. The bundled quests and JSON Playground are available during API testing.
 
 The historical timeline uses dates from [NASA's Brief History](https://www.nasa.gov/history/SP-4225/brief/history.htm) and [Apollo 11 mission history](https://www.nasa.gov/mission/apollo-11/).
+The frontend client is in `src/services/api.js`. The six JSON Schemas are exported from `src/shared/schemas.js`, with matching examples in `src/shared/mockData.json`. Import the fixtures directly for component work. `StudyProgress` represents total study seconds and learned concept IDs, stored locally by the forest module.

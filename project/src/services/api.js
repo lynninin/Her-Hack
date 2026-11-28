@@ -20,6 +20,19 @@ async function post(endpoint, data) {
       game: mockData.gameSpec,
     }
     return structuredClone(responses[endpoint])
+import mockData from '../shared/mockData.json'
+
+const mockResponses = {
+  extract: { concepts: mockData.concepts },
+  quiz: mockData.diagnosticQuiz,
+  analyze: mockData.quizAnalysis,
+  visual: mockData.visualSpec,
+  game: mockData.gameSpec,
+}
+
+async function post(endpoint, data) {
+  if (import.meta.env.VITE_USE_MOCK_API !== 'false') {
+    return structuredClone(mockResponses[endpoint])
   }
 
   const isFormData = data instanceof FormData
