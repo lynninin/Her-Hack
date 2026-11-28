@@ -2,6 +2,7 @@ import { createVisualRenderer, validateVisual } from './visualRenderer.js'
 import { drawScenery, drawGuide } from './pixelArt.js'
 import { connectPlayground } from './playground.js'
 import { loadVisualSchema, validatePlaygroundJson } from './playgroundValidation.js'
+import { requestAnimation } from './animationApi.js'
 
 export const ANIMATION_COMPLETE_EVENT = 'animation:complete'
 
@@ -207,16 +208,35 @@ function connectControls() {
   connectPlayground(replaceLesson)
 }
 
-// Reserved for later integration. The default startup path only reads bundled JSON.
-export async function fetchVisualFromApi(conceptId, { signal } = {}) {
-  const response = await fetch('/api/visual', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ conceptId }),
-    signal,
+function connectApiPanel() {
+  const form = get('animation-api-form')
+  if (!form) return
+  const button = get('animation-api-generate')
+  const feedback = get('animation-api-feedback')
+
+  function showFeedback(state, message) {
+    feedback.dataset.state = state
+    feedback.textContent = message
+    feedback.hidden = false
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault()
+    if (button.disabled) return
+    const { baseUrl, question, conceptId, context } = Object.fromEntries(new FormData(form))
+    button.disabled = true
+    showFeedback('loading', 'Generating animation…')
+    try {
+      const applied = await loadAnimation(requestAnimation({ question, conceptId, context }, { baseUrl }))
+      showFeedback(applied ? 'success' : 'idle', applied
+        ? 'Animation loaded.'
+        : 'Kept the lesson selected while the request was running.')
+    } catch (error) {
+      showFeedback('error', error.message)
+    } finally {
+      button.disabled = false
+    }
   })
-  if (!response.ok) throw new Error('Could not fetch lesson (' + response.status + ').')
-  return validateVisual(await response.json())
 }
 
 async function start() {
@@ -259,6 +279,7 @@ async function start() {
 
 if (renderer) {
   connectControls()
+  connectApiPanel()
   start().catch((error) => {
     if (lesson) return
     elements.title.textContent = 'Quest log unavailable'

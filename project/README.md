@@ -90,4 +90,22 @@ The loader resolves to `true` when it replaces the lesson and resets playback. I
 
 `animation:complete` bubbles from the player SVG to the document after playback finishes the final step. It fires once per run and can fire again after Replay. Selecting the final step with Next alone does not emit completion.
 
+### Try the animation API
+
+Open **Developer API Test** below the JSON Playground. Enter the backend base URL and a question, then select **Generate Animation**. Use `http://localhost:3000` while Yuyang’s backend is running locally, or leave the base URL empty for a deployment that serves the frontend and API from the same origin. Enter the base URL without `/api/animation`.
+
+[animationApi.js](animations/animationApi.js) sends `POST /api/animation` with `question` and the optional `conceptId` and `context` strings. The route returns a lesson object directly. The browser sends the question and optional context to the configured server. Gemini credentials are configured on that server.
+
+```js
+import { requestAnimation } from './animationApi.js'
+import { loadAnimation } from './animation.js'
+
+await loadAnimation(requestAnimation(
+  { question: 'How does binary search narrow the search range?' },
+  { baseUrl: 'http://localhost:3000' },
+))
+```
+
+The request adapter defaults to a 60-second timeout. `loadAnimation` validates the response before replacing the current lesson and shows request or validation errors. The bundled quests and JSON Playground are available during API testing.
+
 The historical timeline uses dates from [NASA's Brief History](https://www.nasa.gov/history/SP-4225/brief/history.htm) and [Apollo 11 mission history](https://www.nasa.gov/mission/apollo-11/).

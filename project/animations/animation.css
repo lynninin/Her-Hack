@@ -239,24 +239,24 @@ progress::-webkit-progress-value {
 .speed { margin-left: auto; font-weight: 650; }
 .speed select { margin-left: 0.25rem; padding: 0.33rem; }
 
-.json-playground {
+.json-playground, .animation-api-panel {
   margin-top: 1rem;
   border: 2px solid #8c6e43;
   background: var(--paper);
   box-shadow: 2px 2px #be9f6d;
 }
-.json-playground summary {
+.json-playground summary, .animation-api-panel summary {
   padding: 0.6rem 0.75rem;
   font: 0.85rem/1.4 var(--pixel);
   cursor: pointer;
 }
-.json-playground-form {
+.json-playground-form, .animation-api-form {
   display: grid;
   gap: 0.5rem;
   padding: 0 0.75rem 0.75rem;
 }
-.json-playground-form label { font-weight: 650; }
-.json-playground-form textarea {
+.json-playground-form label, .animation-api-form label { font-weight: 650; }
+.json-playground-form textarea, .animation-api-form :is(input, textarea) {
   width: 100%;
   min-width: 0;
   padding: 0.5rem;
@@ -267,6 +267,8 @@ progress::-webkit-progress-value {
   font: 0.9rem/1.5 ui-monospace, Consolas, monospace;
   resize: vertical;
 }
+.animation-api-form input { resize: none; }
+.animation-api-hint { color: #64563c; font-size: 0.85rem; }
 .json-playground-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
 .json-playground-actions button { padding: 0.3rem 0.65rem; }
 .json-playground-feedback {
