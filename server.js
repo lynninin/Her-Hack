@@ -143,7 +143,9 @@ app.post("/api/animation", async (req, res) => {
     return res.json(lesson);
   } catch (err) {
     if (err instanceof AnimationGenerationError) {
-      if (err.status >= 500) console.error("[POST /api/animation]", err.status, err.message);
+      if (err.diagnostic) {
+        console.error("[POST /api/animation]", JSON.stringify({ status: err.status, ...err.diagnostic }));
+      }
       return res.status(err.status).json({ error: err.message });
     }
     console.error("[POST /api/animation] Unexpected animation error");

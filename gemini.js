@@ -35,6 +35,21 @@ function parseJsonLoose(text) {
   return JSON.parse(cleaned);
 }
 
+function requestGemini(parts, { model, apiKey, signal, temperature }) {
+  return fetch(`${API_BASE}/${model}:generateContent`, {
+    method: "POST",
+    signal,
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey,
+    },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts }],
+      generationConfig: { responseMimeType: "application/json", temperature },
+    }),
+  });
+}
+
 /**
  * Calls Gemini and returns parsed JSON.
  * parts: array of Gemini "parts" (text and/or inline_data).
@@ -49,21 +64,7 @@ async function callGeminiJson(parts, { temperature = 0.4, retries = 1, signal } 
   for (let attempt = 0; attempt <= retries; attempt++) {
     signal?.throwIfAborted();
     try {
-      const res = await fetch(`${API_BASE}/${model}:generateContent`, {
-        method: "POST",
-        signal,
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature,
-          },
-        }),
-      });
+      const res = await requestGemini(parts, { model, apiKey, signal, temperature });
 
       if (!res.ok) {
         const body = await res.text();
@@ -336,11 +337,96 @@ Rules:
 const animationSchema = JSON.parse(readFileSync(new URL("./visualSchema.json", import.meta.url), "utf8"));
 const validateAnimationSchema = new Ajv2020().compile(animationSchema);
 const ANIMATION_TIMEOUT_MS = 45_000;
+const LEGACY_ANIMATION_MODEL = "gemini-2.5-flash";
+const REPLACEMENT_ANIMATION_MODEL = "gemini-3.5-flash-lite";
+const RPC_STATUSES = new Set([
+  "INVALID_ARGUMENT", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND",
+  "FAILED_PRECONDITION", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED",
+  "ABORTED", "INTERNAL", "UNAVAILABLE", "UNKNOWN", "UNIMPLEMENTED",
+]);
+const RPC_REASONS = new Set([
+  "API_KEY_INVALID", "API_KEY_EXPIRED", "API_KEY_SERVICE_BLOCKED",
+  "API_KEY_HTTP_REFERRER_BLOCKED", "API_KEY_IP_ADDRESS_BLOCKED", "SERVICE_DISABLED",
+  "ACCESS_TOKEN_TYPE_UNSUPPORTED", "RATE_LIMIT_EXCEEDED", "QUOTA_EXCEEDED",
+  "MODEL_NOT_FOUND", "MODEL_OR_RESOURCE", "BILLING_DISABLED", "CONSUMER_INVALID",
+]);
+const FINISH_REASONS = new Set([
+  "STOP", "MAX_TOKENS", "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT",
+  "SPII", "MALFORMED_FUNCTION_CALL", "OTHER",
+]);
+const BLOCK_REASONS = new Set(["SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "IMAGE_SAFETY", "OTHER"]);
 
 export class AnimationGenerationError extends Error {
-  constructor(status, message) {
+  constructor(status, message, diagnostic) {
     super(message);
     this.status = status;
+    this.diagnostic = diagnostic;
+  }
+}
+
+function animationUpstreamError(response, data) {
+  const error = data?.error;
+  const upstreamStatus = response.status;
+  const diagnostic = {
+    stage: "upstream_http",
+    upstreamStatus,
+    upstreamCode: Number.isInteger(error?.code) && error.code >= 0 && error.code <= 599 ? error.code : undefined,
+    upstreamError: RPC_STATUSES.has(error?.status) ? error.status : undefined,
+    upstreamReason: Array.isArray(error?.details)
+      ? error.details.find((detail) => RPC_REASONS.has(detail?.reason))?.reason
+      : undefined,
+  };
+
+  if (upstreamStatus === 429 || diagnostic.upstreamError === "RESOURCE_EXHAUSTED") {
+    return new AnimationGenerationError(429, "The animation provider rate limit was reached. Try again later.", diagnostic);
+  }
+  const message = upstreamStatus === 404
+    ? "The configured animation model is unavailable."
+    : "The animation provider could not generate a lesson.";
+  return new AnimationGenerationError(502, message, diagnostic);
+}
+
+async function requestAnimationOutput(parts, { model, apiKey, signal }) {
+  // Newer Gemini models no longer accept custom sampling parameters.
+  const response = await requestGemini(parts, { model: encodeURIComponent(model), apiKey, signal });
+  let data;
+  try {
+    data = await response.json();
+  } catch (error) {
+    signal.throwIfAborted();
+    if (response.ok) {
+      throw new AnimationGenerationError(502, "Gemini returned invalid animation JSON.", {
+        stage: error instanceof SyntaxError ? "upstream_json" : "upstream_body",
+        upstreamStatus: response.status,
+      });
+    }
+  }
+  if (!response.ok) throw animationUpstreamError(response, data);
+
+  const candidate = data?.candidates?.[0];
+  const partsFromCandidate = candidate?.content?.parts;
+  const text = Array.isArray(partsFromCandidate)
+    ? partsFromCandidate.map((part) => part?.thought !== true && typeof part?.text === "string" ? part.text : "").join("").trim()
+    : "";
+  const diagnostic = {
+    upstreamStatus: response.status,
+    finishReason: FINISH_REASONS.has(candidate?.finishReason) ? candidate.finishReason : undefined,
+    blockReason: BLOCK_REASONS.has(data?.promptFeedback?.blockReason) ? data.promptFeedback.blockReason : undefined,
+  };
+  if (!text) {
+    throw new AnimationGenerationError(502, "The animation provider could not generate a lesson.", {
+      stage: "upstream_candidate", ...diagnostic,
+    });
+  }
+  try {
+    // Strip only a whole-response fence so fences within JSON strings survive.
+    const fenced = text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+    return JSON.parse(fenced ? fenced[1] : text);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    throw new AnimationGenerationError(502, "Gemini returned invalid animation JSON.", {
+      stage: "lesson_json", ...diagnostic,
+    });
   }
 }
 
@@ -417,15 +503,27 @@ const EXAMPLE_ANIMATION_LESSON = {
 
 function validateAnimationLesson(lesson) {
   if (!validateAnimationSchema(lesson)) {
-    throw new AnimationGenerationError(502, "Gemini returned a lesson that does not match the animation schema.");
+    // Schema paths and keywords contain no generated values.
+    const issues = validateAnimationSchema.errors.slice(0, 3).map(({ instancePath, keyword, params }) => ({
+      path: instancePath || "/",
+      keyword,
+      ...(keyword === "required" ? { missingProperty: params.missingProperty } : {}),
+    }));
+    throw new AnimationGenerationError(502, "Gemini returned a lesson that does not match the animation schema.", {
+      stage: "lesson_schema", upstreamStatus: 200, issues,
+    });
   }
 
   const typesById = new Map();
-  for (const step of lesson.steps) {
+  for (const [stepIndex, step] of lesson.steps.entries()) {
     const stepIds = new Set();
-    for (const { id, type } of step.objects) {
+    for (const [objectIndex, { id, type }] of step.objects.entries()) {
       if (stepIds.has(id) || (typesById.has(id) && typesById.get(id) !== type)) {
-        throw new AnimationGenerationError(502, "Gemini returned a lesson with inconsistent object IDs.");
+        throw new AnimationGenerationError(502, "Gemini returned a lesson with inconsistent object IDs.", {
+          stage: "lesson_object_ids", upstreamStatus: 200,
+          path: `/steps/${stepIndex}/objects/${objectIndex}`,
+          rule: stepIds.has(id) ? "unique_id_within_step" : "stable_type_across_steps",
+        });
       }
       stepIds.add(id);
       typesById.set(id, type);
@@ -450,8 +548,9 @@ export async function generateAnimationLesson({ question, conceptId = "", contex
   if (typeof context !== "string") {
     throw new AnimationGenerationError(400, "context must be a string when supplied.");
   }
-  if (!getEnv("GEMINI_API_KEY")) {
-    throw new AnimationGenerationError(503, "Animation generation is not configured.");
+  const apiKey = getEnv("GEMINI_API_KEY")?.trim();
+  if (!apiKey) {
+    throw new AnimationGenerationError(503, "Animation generation is not configured.", { stage: "configuration" });
   }
 
   const prompt = `
@@ -478,18 +577,33 @@ ${JSON.stringify(EXAMPLE_ANIMATION_LESSON)}
 `;
 
   const signal = AbortSignal.timeout(ANIMATION_TIMEOUT_MS);
+  const configuredModel = getEnv("GEMINI_MODEL")?.trim().replace(/^models\//, "") || DEFAULT_MODEL;
+  const parts = [textPart(prompt)];
   let out;
   try {
-    out = await callGeminiJson([textPart(prompt)], { temperature: 0.3, retries: 0, signal });
+    try {
+      out = await requestAnimationOutput(parts, { model: configuredModel, apiKey, signal });
+    } catch (error) {
+      if (configuredModel !== LEGACY_ANIMATION_MODEL || !(error instanceof AnimationGenerationError) ||
+          error.status !== 502 || error.diagnostic?.stage !== "upstream_http" ||
+          error.diagnostic.upstreamStatus !== 404) {
+        throw error;
+      }
+      signal.throwIfAborted();
+      console.warn("[POST /api/animation]", JSON.stringify({
+        ...error.diagnostic,
+        stage: "legacy_model_fallback",
+        replacementModel: REPLACEMENT_ANIMATION_MODEL,
+      }));
+      out = await requestAnimationOutput(parts, { model: REPLACEMENT_ANIMATION_MODEL, apiKey, signal });
+    }
     signal.throwIfAborted();
   } catch (error) {
     if (signal.aborted) {
-      throw new AnimationGenerationError(504, "Animation generation timed out. Try again.");
+      throw new AnimationGenerationError(504, "Animation generation timed out. Try again.", { stage: "upstream_timeout" });
     }
-    if (error instanceof SyntaxError) {
-      throw new AnimationGenerationError(502, "Gemini returned invalid animation JSON.");
-    }
-    throw new AnimationGenerationError(502, "The animation provider could not generate a lesson.");
+    if (error instanceof AnimationGenerationError) throw error;
+    throw new AnimationGenerationError(502, "The animation provider could not generate a lesson.", { stage: "upstream_transport" });
   }
 
   if (conceptId && out && typeof out === "object" && !Array.isArray(out)) {
