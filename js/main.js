@@ -186,9 +186,13 @@ function handleAnswer(selectedIndex) {
         game.resetCharacterStates();
         updateDisplay();
 
-        questionManager.nextQuestion();
+        const nextQuestion = questionManager.nextQuestion();
 
-        renderQuestion();
+        if (nextQuestion) {
+            renderQuestion();
+        } else {
+            endGame();
+        }
     }, 900);
 }
 
