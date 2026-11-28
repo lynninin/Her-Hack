@@ -4,7 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Her-Hack Battle Game</title>
+
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -12,31 +14,31 @@
 
 <div class="game-container">
 
-    <!-- HEADER -->
     <header class="game-header">
         <p class="subtitle">KNOWLEDGE FOREST</p>
         <h1>Battle Challenge</h1>
+
         <p class="header-description">
             Answer questions correctly to defeat your enemy!
         </p>
-        <a class="animation-quests-link" href="./project/animations/animation.html?from=battle">Explore Animation Quests</a>
     </header>
 
-    <!-- PDF UPLOAD -->
     <section class="upload-section">
         <h2>Upload Your Study Material</h2>
+
         <p>Upload a PDF to generate your quiz.</p>
 
-        <input type="file" id="pdf-input" accept=".pdf">
+        <input
+            type="file"
+            id="pdf-input"
+            accept=".pdf,application/pdf"
+        >
 
         <button class="upload-btn" id="upload-btn">
             Upload PDF
         </button>
-
-        <p id="upload-message"></p>
     </section>
 
-    <!-- HEALTH BARS -->
     <section class="health-container">
 
         <div class="health-box">
@@ -46,8 +48,10 @@
             </div>
 
             <div class="health-track">
-                <div class="health-fill player-fill"
-                     id="player-health-fill"></div>
+                <div
+                    class="health-fill player-fill"
+                    id="player-health-fill">
+                </div>
             </div>
         </div>
 
@@ -58,36 +62,31 @@
             </div>
 
             <div class="health-track">
-                <div class="health-fill enemy-fill"
-                     id="enemy-health-fill"></div>
+                <div
+                    class="health-fill enemy-fill"
+                    id="enemy-health-fill">
+                </div>
             </div>
         </div>
 
     </section>
 
-    <!-- ONE COMPLETE BATTLE IMAGE -->
     <section class="game-arena">
-
         <img
             id="arena-image"
             src="assets/standing.png"
-            alt="Complete battle scene"
+            alt="Battle scene"
         >
-
     </section>
 
-    <!-- BATTLE MESSAGE -->
     <section class="battle-message">
-
         <h2 id="game-message" class="game-message">
             Ready to fight?
         </h2>
 
         <p id="progress">Question 0 / 0</p>
-
     </section>
 
-    <!-- QUIZ -->
     <section class="quiz-container">
 
         <div class="quiz-heading">
@@ -99,39 +98,37 @@
             Upload your PDF to begin!
         </h2>
 
-        <div id="options-container" class="options-container">
+        <div
+            id="options-container"
+            class="options-container">
         </div>
 
     </section>
 
-    <!-- SCORE -->
     <section class="score-section">
-
         <h3>YOUR SCORE</h3>
-
         <p id="score">0 correct answers</p>
-
     </section>
 
-    <!-- GAME CONTROLS -->
     <section class="game-controls">
 
-        <button id="start-btn" class="start-btn">
+        <button id="start-btn" class="start-btn" disabled>
             START GAME
         </button>
 
-        <button id="restart-btn"
-                class="restart-btn"
-                hidden>
+        <button
+            id="restart-btn"
+            class="restart-btn"
+            hidden>
             RESTART GAME
         </button>
 
     </section>
 
-    <!-- AI ANALYSIS -->
-    <section class="analysis-section"
-             id="analysis-section"
-             hidden>
+    <section
+        class="analysis-section"
+        id="analysis-section"
+        hidden>
 
         <h3>AI LEARNING ANALYSIS</h3>
 
@@ -139,7 +136,6 @@
 
     </section>
 
-    <!-- FOOTER -->
     <footer class="game-footer">
         HER-HACK GAME
     </footer>
