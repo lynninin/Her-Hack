@@ -500,6 +500,17 @@ const EXAMPLE_ANIMATION_LESSON = {
 };
 
 function validateAnimationLesson(lesson) {
+  // Unlabeled shapes do not need a label. Keep required text labels subject to validation.
+  if (Array.isArray(lesson?.steps)) {
+    for (const step of lesson.steps) {
+      if (!Array.isArray(step?.objects)) continue;
+      for (const object of step.objects) {
+        if (object?.type !== "text" && typeof object?.label === "string" && !object.label.trim()) {
+          delete object.label;
+        }
+      }
+    }
+  }
   if (!validateAnimationSchema(lesson)) {
     // Schema paths and keywords contain no generated values.
     const issues = validateAnimationSchema.errors.slice(0, 3).map(({ instancePath, keyword, params }) => ({
@@ -562,6 +573,7 @@ Requirements:
 - Object "id" must match ^[A-Za-z][A-Za-z0-9_-]{0,63}$ and be unique within each step.
 - Object "color" must be a 6-digit hex string like "#83ad62".
 - "text" objects must include "label" and dimensions.fontSize.
+- Every label must contain visible text. Omit "label" entirely for unlabeled shapes.
 - "circle" uses dimensions.radius; "rectangle" uses dimensions.width and dimensions.height; "line" and "arrow" use dimensions.dx, dimensions.dy, and dimensions.strokeWidth.
 
 ${conceptId ? `Requested conceptId: ${conceptId}\n` : ""}Question:

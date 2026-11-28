@@ -1,23 +1,8 @@
 import { getSubjects } from "./database.js";
-import { getGrowthStage } from "./progress.js";
+import { getGrowthStage, getLearningStreak } from "./progress.js";
+import { getTodayStudyMinutes } from "./timer.js";
 
-import {
-    getTodayStudyMinutes
-} from "./timer.js";
-
-//create temporary database data
-import { getForestData } from "./database.js";
-
-let subjects = [];
-
-async function initializeForest() {
-
-    subjects = await getForestData();
-    renderWorld();
-    updateDashboard();
-}
-
-initializeForest();
+const subjects = getSubjects();
 
 /*
 draw pixel-art tree using SVG
@@ -318,20 +303,10 @@ document.getElementById("home-button")
     .addEventListener("click", showWorld);
 
 
-// Start the application
-// Initialize the forest with database records
-async function initializeForest() {
-    try {
-        subjects = await getSubjects();
 
-        console.log(subjects);
+document.getElementById("study-button").addEventListener("click", () => {
+    location.assign("../index.html");
+});
 
-        renderWorld();
-        updateDashboard();
-
-    } catch (error) {
-        console.error(error);
-    }
-}
-
-initializeForest();
+renderWorld();
+updateDashboard();

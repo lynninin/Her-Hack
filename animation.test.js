@@ -98,6 +98,16 @@ test("POST /api/animation with mocked Gemini", async (suite) => {
     });
   }
 
+  await suite.test("omits blank optional shape labels without retrying generation", async () => {
+    const sample = structuredClone(subjects[0]);
+    sample.steps[0].objects[0].label = "";
+    sample.steps[1].objects[0].label = "  ";
+    const start = requests.length;
+    sendLesson(sample);
+    assert.deepEqual(await post({ question: "Explain the topic." }), { status: 200, body: subjects[0] });
+    assert.equal(requests.length - start, 1);
+  });
+
   await suite.test("uses the exact requested concept ID when Gemini changes or omits it", async () => {
     for (const result of [{ ...subjects[0], conceptId: "different" }, { ...subjects[0], conceptId: undefined }]) {
       sendLesson(result);
@@ -118,6 +128,7 @@ test("POST /api/animation with mocked Gemini", async (suite) => {
     ["stroke width", 1, (value) => { value.steps[0].objects[0].dimensions.strokeWidth = 0; }],
     ["text font size", 2, (value) => { value.steps[0].objects[1].dimensions.fontSize = 0; }],
     ["missing text label", 2, (value) => { delete value.steps[0].objects[1].label; }],
+    ["empty text label", 2, (value) => { value.steps[0].objects[1].label = ""; }],
     ["rotation limit", 0, (value) => { value.steps[0].objects[0].rotation = 361; }],
     ["highlight type", 1, (value) => { value.steps[0].objects[0].highlight = "true"; }],
     ["invalid ID characters", 2, (value) => { value.steps[0].objects[0].id = "1 invalid"; }],

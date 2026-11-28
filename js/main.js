@@ -11,6 +11,7 @@ import GameEngine from "./gameEngine.js";
 import QuestionManager from "./questionManage.js";
 import ScoreManager from "./scoreManage.js";
 import { questPage, readStudyQuest, saveStudyQuest } from "./studyQuest.js";
+import { recordStudyResults } from "../forest/database.js";
 
 // ==================================
 // INITIALIZE
@@ -21,6 +22,7 @@ const questionManager = new QuestionManager();
 const scoreManager = new ScoreManager();
 
 let concepts = [];
+let subject = "";
 let quizId = null;
 let quizQuestions = [];
 let attempt = 0;
@@ -287,15 +289,17 @@ async function showAnalysis() {
         "Generating your learning analysis...";
 
     const currentAttempt = attempt;
-    const quiz = { quizId, concepts, questions: quizQuestions };
+    const quiz = { quizId, concepts, questions: quizQuestions, subject };
+    const answers = scoreManager.getAnswers();
     try {
         const analysis = await analyzeQuizResult(
             quiz.quizId,
             quiz.concepts,
             quiz.questions,
-            scoreManager.getAnswers()
+            answers
         );
         if (currentAttempt !== attempt || quiz.questions !== quizQuestions) return;
+        recordStudyResults(quiz, answers);
 
         elements.analysisContent.innerHTML = "";
 
@@ -406,6 +410,7 @@ function restorePracticeQuiz() {
     try {
         questionManager.setQuestions(quiz.questions);
         ({ concepts, quizId, questions: quizQuestions } = quiz);
+        subject = quiz.subject ?? "";
         elements.startButton.disabled = false;
         elements.gameMessage.textContent = "Ready to practice! Press START GAME.";
         elements.questionText.textContent = "Press START GAME to begin!";
@@ -444,6 +449,7 @@ async function handleUpload() {
         const extracted = await extractPdfInfo(base64);
 
         concepts = extracted.concepts;
+        subject = extracted.subject || extracted.title || "";
 
         elements.uploadMessage.textContent =
             "Generating quiz questions...";
