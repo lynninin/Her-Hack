@@ -1,241 +1,151 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Retro Arcade - Pixel Battle Quiz</title>
-
-    <link rel="stylesheet" href="./style.css">
-
+    <title>Her-Hack Battle Game</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <main class="game-container">
+<div class="game-container">
 
-        <!-- GAME TITLE -->
-        <header class="game-header">
+    <!-- HEADER -->
+    <header class="game-header">
+        <p class="subtitle">KNOWLEDGE FOREST</p>
+        <h1>Battle Challenge</h1>
+        <p class="header-description">
+            Answer questions correctly to defeat your enemy!
+        </p>
+    </header>
 
-            <h1>PIXEL BATTLE</h1>
+    <!-- PDF UPLOAD -->
+    <section class="upload-section">
+        <h2>Upload Your Study Material</h2>
+        <p>Upload a PDF to generate your quiz.</p>
 
-            <p class="subtitle">
-                LEARN. FIGHT. WIN.
-            </p>
+        <input type="file" id="pdf-input" accept=".pdf">
 
-        </header>
+        <button class="upload-btn" id="upload-btn">
+            Upload PDF
+        </button>
 
+        <p id="upload-message"></p>
+    </section>
 
-        <!-- PDF UPLOAD SECTION -->
-        <section class="upload-section">
+    <!-- HEALTH BARS -->
+    <section class="health-container">
 
-            <h2>UPLOAD YOUR STUDY MATERIAL</h2>
-
-            <p>
-                Upload a PDF to generate your battle questions!
-            </p>
-
-            <div class="upload-controls">
-
-                <input
-                    type="file"
-                    id="pdfInput"
-                    accept=".pdf,application/pdf"
-                >
-
-                <button id="uploadButton">
-                    GENERATE QUIZ
-                </button>
-
+        <div class="health-box">
+            <div class="health-heading">
+                <h3>PLAYER HP</h3>
+                <span id="player-hp">100</span>
             </div>
 
-        </section>
+            <div class="health-track">
+                <div class="health-fill player-fill"
+                     id="player-health-fill"></div>
+            </div>
+        </div>
 
-
-        <!-- GAME ARENA -->
-        <section class="game-arena">
-
-            <!-- PLAYER -->
-            <div class="fighter player">
-
-                <h2>PLAYER 1</h2>
-
-                <div class="hp-container">
-
-                    <div class="hp-label">
-                        PLAYER HP
-                    </div>
-
-                    <div class="hp-bar">
-                        <div
-                            id="playerHP"
-                            class="hp-fill player-hp"
-                            style="width: 100%;">
-                        </div>
-                    </div>
-
-                    <p id="playerHPText">
-                        100 / 100
-                    </p>
-
-                </div>
-
-                <img
-                    id="playerImage"
-                    class="character-image"
-                    src="assets/standing.png"
-                    alt="Player character"
-                >
-
+        <div class="health-box">
+            <div class="health-heading">
+                <h3>ENEMY HP</h3>
+                <span id="enemy-hp">100</span>
             </div>
 
-
-            <!-- VS -->
-            <div class="versus">
-
-                <span>VS</span>
-
+            <div class="health-track">
+                <div class="health-fill enemy-fill"
+                     id="enemy-health-fill"></div>
             </div>
+        </div>
 
+    </section>
 
-            <!-- ENEMY -->
-            <div class="fighter enemy">
+    <!-- ONE COMPLETE BATTLE IMAGE -->
+    <section class="game-arena">
 
-                <h2>ENEMY</h2>
+        <img
+            id="arena-image"
+            src="assets/standing.png"
+            alt="Complete battle scene"
+        >
 
-                <div class="hp-container">
+    </section>
 
-                    <div class="hp-label">
-                        ENEMY HP
-                    </div>
+    <!-- BATTLE MESSAGE -->
+    <section class="battle-message">
 
-                    <div class="hp-bar">
-                        <div
-                            id="enemyHP"
-                            class="hp-fill enemy-hp"
-                            style="width: 100%;">
-                        </div>
-                    </div>
+        <h2 id="game-message" class="game-message">
+            Ready to fight?
+        </h2>
 
-                    <p id="enemyHPText">
-                        100 / 100
-                    </p>
+        <p id="progress">Question 0 / 0</p>
 
-                </div>
+    </section>
 
-                <img
-                    id="enemyImage"
-                    class="character-image"
-                    src="assets/standing.png"
-                    alt="Enemy character"
-                >
+    <!-- QUIZ -->
+    <section class="quiz-container">
 
-            </div>
+        <div class="quiz-heading">
+            <span>QUESTION</span>
+            <span id="question-number">0</span>
+        </div>
 
-        </section>
+        <h2 id="question">
+            Upload your PDF to begin!
+        </h2>
 
+        <div id="options-container" class="options-container">
+        </div>
 
-        <!-- GAME MESSAGE -->
-        <section class="game-status">
+    </section>
 
-            <p id="gameMessage">
-                WELCOME TO PIXEL BATTLE!
-            </p>
+    <!-- SCORE -->
+    <section class="score-section">
 
-        </section>
+        <h3>YOUR SCORE</h3>
 
+        <p id="score">0 correct answers</p>
 
-        <!-- GAME CONTROLS -->
-        <section class="game-controls">
+    </section>
 
-            <button
-                id="startButton"
-                disabled
-            >
-                START GAME
-            </button>
+    <!-- GAME CONTROLS -->
+    <section class="game-controls">
 
-            <button
-                id="restartButton"
-                hidden
-            >
-                PLAY AGAIN
-            </button>
+        <button id="start-btn" class="start-btn">
+            START GAME
+        </button>
 
-        </section>
+        <button id="restart-btn"
+                class="restart-btn"
+                hidden>
+            RESTART GAME
+        </button>
 
+    </section>
 
-        <!-- QUIZ SECTION -->
-        <section class="quiz-section">
+    <!-- AI ANALYSIS -->
+    <section class="analysis-section"
+             id="analysis-section"
+             hidden>
 
-            <div class="quiz-header">
+        <h3>AI LEARNING ANALYSIS</h3>
 
-                <h2>FIGHTING QUIZ</h2>
+        <div id="analysis-content"></div>
 
-                <p id="questionProgress">
-                    Question 0 / 0
-                </p>
+    </section>
 
-            </div>
+    <!-- FOOTER -->
+    <footer class="game-footer">
+        HER-HACK GAME
+    </footer>
 
-            <div class="question-box">
+</div>
 
-                <h3 id="questionText">
-                    Upload your PDF to generate questions!
-                </h3>
-
-            </div>
-
-            <div
-                id="answerButtons"
-                class="answer-buttons">
-            </div>
-
-            <p id="scoreText">
-                Correct: 0 | Wrong: 0
-            </p>
-
-        </section>
-
-
-        <!-- AI LEARNING ANALYSIS -->
-        <section class="analysis-section">
-
-            <h2>POST-BATTLE ANALYSIS</h2>
-
-            <div id="analysisResult">
-
-                <p>
-                    Your learning analysis will appear here
-                    after the battle.
-                </p>
-
-            </div>
-
-        </section>
-
-
-        <!-- FOOTER -->
-        <footer class="game-footer">
-
-            <p>
-                PIXEL BATTLE © 2026
-            </p>
-
-            <p>
-                KEEP LEARNING. KEEP FIGHTING.
-            </p>
-
-        </footer>
-
-    </main>
-
-
-    <!-- MAIN JAVASCRIPT -->
-    <script type="module" src="./js/main.js"></script>
+<script type="module" src="js/main.js"></script>
 
 </body>
-
 </html>
