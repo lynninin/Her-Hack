@@ -25,21 +25,21 @@ When you start the Gemini integration, copy `server/.env.example` to `server/.en
 
 | Owner | Branch | Scope |
 | --- | --- | --- |
-| Yuyang | `feature/ai-backend` | `server/` and `src/services/`. PDF extraction, Gemini client and prompts, quiz generation and analysis, and visual and game specifications. |
-| Lynn | `feature/animation` | `src/animations/`. Educational animations, interactive visualizations, and diagrams using SVG, Canvas, or CSS. |
-| Nuoyi | `feature/games` | `src/games/`. STEM and humanities games, scoring, and learning assessment. |
-| Yuki | `feature/ui-forest` | `src/pages/`, `src/components/`, `src/forest/`, `src/App.jsx`, `src/main.jsx`, and `src/index.css`. UI, routes, forest, and localStorage-backed progress. |
+| Yuyang | `ai-backend` | `server/` and `src/services/`. PDF extraction, Gemini client and prompts, quiz generation and analysis, and visual and game specifications. |
+| Lynn | `animation` | `src/animations/`. Educational animations, interactive visualizations, and diagrams using SVG, Canvas, or CSS. |
+| Nuoyi | `games` | `src/games/`. STEM and humanities games, scoring, and learning assessment. |
+| Yuki | `ui-forest` | `src/pages/`, `src/components/`, `src/forest/`, `src/App.jsx`, `src/main.jsx`, and `src/index.css`. UI, routes, forest, and localStorage-backed progress. |
 | Everyone | `main` via pull requests | `src/shared/`, root configuration, and docs. Coordinate contract and configuration changes with affected owners. |
 
 Run these commands from your clone to start on your assigned branch. This example uses Lynn's branch.
 
 ```bash
 git fetch origin
-git switch feature/animation
+git switch animation
 git merge origin/main
 ```
 
-If your Git client does not create the local branch automatically, use `git switch --track origin/feature/animation`. Commit changes to your feature branch, push it, and open a pull request into `main`. Pull in `origin/main` again before integration if it has changed. Let the affected owners know before changing shared schemas, route paths, or another module's files.
+If your Git client does not create the local branch automatically, use `git switch --track origin/animation`. Commit changes to your feature branch, push it, and open a pull request into `main`. Pull in `origin/main` again before integration if it has changed. Let the affected owners know before changing shared schemas, route paths, or another module's files.
 
 ## API contracts
 
