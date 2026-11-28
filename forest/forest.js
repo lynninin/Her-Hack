@@ -1,3 +1,4 @@
+import { getSubjects } from "./database.js";
 import { getGrowthStage } from "./progress.js";
 
 import {
@@ -5,37 +6,18 @@ import {
 } from "./timer.js";
 
 //create temporary database data
-const subjects = [
-    {
-        id: "physics",
-        name: "Physics",
-        concepts: [
-            { id: "Kinematics", name: "Kinematics", mastered: true },
-            { id: "Dynamics", name: "Dynamics", mastered: true },
-            { id: "Torque", name: "Torque", mastered: false },
-            { id: "SHM", name: "SHM", mastered: null },
-            { id: "Waves", name: "Waves", mastered: true }
-        ]
-    },
-    {
-        id: "calculus",
-        name: "Calculus",
-        concepts: [
-            { name: "Limits", mastered: true },
-            { name: "Derivatives", mastered: true },
-            { name: "Integration", mastered: false }
-        ]
-    },
-    {
-        id: "cs",
-        name: "Computer Science",
-        concepts: [
-            { name: "Arrays", mastered: true },
-            { name: "Pointers", mastered: false },
-            { name: "Recursion", mastered: null }
-        ]
-    }
-];
+import { getForestData } from "./database.js";
+
+let subjects = [];
+
+async function initializeForest() {
+
+    subjects = await getForestData();
+    renderWorld();
+    updateDashboard();
+}
+
+initializeForest();
 
 /*
 draw pixel-art tree using SVG
@@ -337,5 +319,19 @@ document.getElementById("home-button")
 
 
 // Start the application
-renderWorld();
-updateDashboard();
+// Initialize the forest with database records
+async function initializeForest() {
+    try {
+        subjects = await getSubjects();
+
+        console.log(subjects);
+
+        renderWorld();
+        updateDashboard();
+
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+initializeForest();
