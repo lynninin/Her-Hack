@@ -1,0 +1,85 @@
+{
+  "concepts": [
+    {
+      "id": "forces",
+      "title": "Balanced forces",
+      "summary": "Equal forces in opposite directions produce zero net force.",
+      "subject": "Physics"
+    },
+    {
+      "id": "primary-sources",
+      "title": "Primary sources",
+      "summary": "Primary sources are direct accounts or records from the period being studied.",
+      "subject": "History"
+    }
+  ],
+  "diagnosticQuiz": {
+    "id": "demo-quiz",
+    "questions": [
+      {
+        "id": "q-forces",
+        "conceptId": "forces",
+        "prompt": "What is the net force when two equal forces act in opposite directions?",
+        "options": [
+          "Zero",
+          "Twice either force",
+          "It depends on color"
+        ]
+      },
+      {
+        "id": "q-history",
+        "conceptId": "primary-sources",
+        "prompt": "Which item is a primary source for a historical event?",
+        "options": [
+          "A diary written during the event",
+          "A modern textbook",
+          "A recent summary article"
+        ]
+      }
+    ]
+  },
+  "quizAnalysis": {
+    "quizId": "demo-quiz",
+    "score": 0.5,
+    "gapConceptIds": [
+      "forces"
+    ],
+    "focusConceptIds": [
+      "forces"
+    ]
+  },
+  "visualSpec": {
+    "conceptId": "forces",
+    "title": "Two balanced forces",
+    "description": "Show equal arrows pointing in opposite directions.",
+    "renderer": "svg",
+    "steps": [
+      "Show the object.",
+      "Draw equal arrows to the left and right."
+    ]
+  },
+  "gameSpec": {
+    "conceptId": "primary-sources",
+    "title": "Match the source",
+    "instructions": "Match each document to its source category.",
+    "type": "matching",
+    "items": [
+      {
+        "id": "diary",
+        "prompt": "Diary from the period",
+        "target": "Primary source"
+      },
+      {
+        "id": "textbook",
+        "prompt": "Modern history textbook",
+        "target": "Secondary source"
+      }
+    ]
+  },
+  "studyProgress": {
+    "totalStudySeconds": 120,
+    "learnedConceptIds": [
+      "primary-sources"
+    ]
+  }
+}
