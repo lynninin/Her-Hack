@@ -82,16 +82,14 @@ export default class QuestionManager {
             this.currentIndex++;
             return this.getCurrentQuestion();
         }
-
+    // All questions have been completed
+        this.currentIndex = this.questions.length;
         return null;
     }
 
     // Check whether questions are available
     hasQuestions() {
-        return (
-            this.questions.length > 0 &&
-            this.currentIndex < this.questions.length
-        );
+        return this.currentIndex < this.questions.length;
     }
 
     // Get question progress
