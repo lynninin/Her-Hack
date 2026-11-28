@@ -71,6 +71,13 @@ body {
         6px 6px black;
 }
 
+.animation-quests-link {
+    display: inline-block;
+    margin-top: 12px;
+    color: #facc15;
+    text-underline-offset: 0.25em;
+}
+
 .header-description {
     color: #c4b5fd;
     margin-top: 12px;
@@ -475,6 +482,17 @@ body {
 
     text-align: left;
     line-height: 1.7;
+}
+
+.study-quest-button {
+    margin-top: 8px;
+    padding: 6px 12px;
+    border: 2px solid #facc15;
+    background: #251639;
+    color: #facc15;
+    box-shadow: 2px 2px #0e0a18;
+    font: inherit;
+    cursor: pointer;
 }
 
 .analysis-section h3 {

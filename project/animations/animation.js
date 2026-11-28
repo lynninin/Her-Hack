@@ -280,6 +280,19 @@ async function start() {
 if (renderer) {
   connectControls()
   connectApiPanel()
+  const isStudyQuest = location.hash === '#study-quest'
+  if (isStudyQuest || new URLSearchParams(location.search).get('from') === 'battle') {
+    const back = get('quest-back-link')
+    back.href = '../../index.html'
+    back.textContent = '← Battle Challenge'
+  }
+  if (isStudyQuest) {
+    import('../../js/studyQuest.js')
+      .then(({ connectStudyQuest }) => connectStudyQuest({
+        loadAnimation, requestAnimation, completionEvent: ANIMATION_COMPLETE_EVENT,
+      }))
+      .catch(() => showLoadState('error', 'Could not start the study quest. Return to Battle Challenge and try again.'))
+  }
   start().catch((error) => {
     if (lesson) return
     elements.title.textContent = 'Quest log unavailable'
