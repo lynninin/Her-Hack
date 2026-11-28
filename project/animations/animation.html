@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#304d35">
+  <title>Animation Quests | Knowledge Forest</title>
+  <link rel="icon" href="./assets/forest-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./animation.css">
+  <script type="module" src="./animation.js"></script>
+</head>
+<body>
+  <a class="skip" href="#quest">Skip to quest</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html"><span class="brand-tree" aria-hidden="true"></span> Knowledge Forest</a>
+      <a class="back-link" href="../index.html">← Forest entrance</a>
+    </div>
+  </header>
+
+  <main class="journey" id="quest" tabindex="-1">
+    <div class="journey-heading">
+      <h1>Animation Quests</h1>
+      <p>Choose a trail and watch a concept come to life.</p>
+    </div>
+
+    <div class="quest-grid">
+      <aside class="quest-menu" aria-labelledby="quest-menu-title">
+        <h2 id="quest-menu-title">Quest log</h2>
+        <div class="quest-options" id="quest-options"></div>
+      </aside>
+
+      <section class="quest-panel" aria-labelledby="lesson-title">
+        <header class="lesson-heading">
+          <h2 id="lesson-title">Choose a quest</h2>
+          <p id="lesson-description" role="status">Loading the quest log…</p>
+        </header>
+
+        <p class="animation-load-status" id="animation-load-status" role="status" hidden></p>
+
+        <div class="stage">
+          <canvas class="scenery" id="scenery" width="200" height="112" aria-hidden="true"></canvas>
+          <svg id="lesson-svg" viewBox="0 0 800 450" role="img" aria-labelledby="svg-title svg-description">
+            <title id="svg-title">Educational animation</title>
+            <desc id="svg-description"></desc>
+          </svg>
+        </div>
+
+        <div class="guide">
+          <canvas id="guide-portrait" width="42" height="42" role="img" aria-label="Pip, a forest guide wearing a green cap"></canvas>
+          <div>
+            <p class="guide-name">Pip <span>· forest guide</span></p>
+            <p id="step-description" aria-live="polite">Select a quest to begin.</p>
+          </div>
+        </div>
+
+        <div class="progress-row">
+          <span id="step-label">Step 0 / 0</span>
+          <progress id="step-progress" value="0" max="1" aria-label="Quest step"></progress>
+        </div>
+
+        <div class="controls" id="playback-controls" aria-label="Playback controls">
+          <button id="play" class="play" type="button" disabled>▶ Play</button>
+          <button id="previous" type="button" disabled>← Previous</button>
+          <button id="next" type="button" disabled>Next →</button>
+          <button id="replay" type="button" disabled>↺ Replay</button>
+          <label class="speed">Speed
+            <select id="speed" disabled>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+            </select>
+          </label>
+        </div>
+
+        <details class="json-playground">
+          <summary>Developer JSON Playground</summary>
+          <form class="json-playground-form">
+            <label for="playground-json">Animation JSON specification</label>
+            <textarea id="playground-json" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+            <div class="json-playground-actions">
+              <button type="submit">Validate JSON</button>
+              <button id="playground-render" type="button" disabled>Render JSON</button>
+              <button type="reset">Clear</button>
+            </div>
+            <div class="json-playground-feedback" id="playground-feedback" role="status" aria-atomic="true" hidden>
+              <p id="playground-message"></p>
+              <ul id="playground-errors" hidden></ul>
+            </div>
+          </form>
+        </details>
+
+        <details class="animation-api-panel" id="animation-api-panel">
+          <summary>Developer API Test</summary>
+          <form class="animation-api-form" id="animation-api-form">
+            <label for="animation-api-base-url">Backend base URL</label>
+            <input id="animation-api-base-url" name="baseUrl" type="url" placeholder="http://localhost:3000"
+              autocomplete="off" spellcheck="false" aria-describedby="animation-api-base-hint">
+            <p class="animation-api-hint" id="animation-api-base-hint">Leave blank to use this page’s origin.</p>
+            <label for="animation-api-question">Question</label>
+            <textarea id="animation-api-question" name="question" rows="3" required></textarea>
+            <label for="animation-api-concept">Concept ID (optional)</label>
+            <input id="animation-api-concept" name="conceptId" type="text" autocomplete="off">
+            <label for="animation-api-context">Context (optional)</label>
+            <textarea id="animation-api-context" name="context" rows="2"></textarea>
+            <div class="json-playground-actions">
+              <button id="animation-api-generate" type="submit">Generate Animation</button>
+            </div>
+            <p class="json-playground-feedback" id="animation-api-feedback" role="status" hidden></p>
+          </form>
+        </details>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

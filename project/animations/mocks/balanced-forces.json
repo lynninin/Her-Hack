@@ -1,0 +1,310 @@
+{
+  "conceptId": "balanced-forces",
+  "title": "Forces in Balance",
+  "description": "Compare horizontal pushes on a crate and use the net force to predict its acceleration.",
+  "renderer": "svg",
+  "steps": [
+    {
+      "description": "The crate starts at rest. We are looking only at forces along the track.",
+      "duration": 3700,
+      "objects": [
+        {
+          "id": "track",
+          "type": "line",
+          "position": {
+            "x": 165,
+            "y": 266
+          },
+          "dimensions": {
+            "dx": 470,
+            "dy": 0,
+            "strokeWidth": 4
+          },
+          "color": "#896343"
+        },
+        {
+          "id": "block",
+          "type": "rectangle",
+          "position": {
+            "x": 400,
+            "y": 234
+          },
+          "dimensions": {
+            "width": 92,
+            "height": 62
+          },
+          "color": "#83ad62",
+          "label": "Crate"
+        },
+        {
+          "id": "note",
+          "type": "text",
+          "position": {
+            "x": 400,
+            "y": 147
+          },
+          "dimensions": {
+            "fontSize": 20
+          },
+          "color": "#304d35",
+          "label": "Starting at rest"
+        },
+        {
+          "id": "net-force",
+          "type": "text",
+          "position": {
+            "x": 400,
+            "y": 322
+          },
+          "dimensions": {
+            "fontSize": 25
+          },
+          "color": "#304d35",
+          "label": "No horizontal push"
+        }
+      ]
+    },
+    {
+      "description": "The blue arrow is a 6 N push to the right. A force arrow points in the direction of its push.",
+      "duration": 4600,
+      "objects": [
+        {
+          "id": "track",
+          "type": "line",
+          "position": {
+            "x": 165,
+            "y": 266
+          },
+          "dimensions": {
+            "dx": 470,
+            "dy": 0,
+            "strokeWidth": 4
+          },
+          "color": "#896343"
+        },
+        {
+          "id": "block",
+          "type": "rectangle",
+          "position": {
+            "x": 400,
+            "y": 234
+          },
+          "dimensions": {
+            "width": 92,
+            "height": 62
+          },
+          "color": "#83ad62",
+          "label": "Crate"
+        },
+        {
+          "id": "right",
+          "type": "arrow",
+          "position": {
+            "x": 450,
+            "y": 228
+          },
+          "dimensions": {
+            "dx": 150,
+            "dy": 0,
+            "strokeWidth": 7
+          },
+          "color": "#2d6082",
+          "label": "6 N"
+        },
+        {
+          "id": "net-force",
+          "type": "text",
+          "position": {
+            "x": 400,
+            "y": 322
+          },
+          "dimensions": {
+            "fontSize": 25
+          },
+          "color": "#304d35",
+          "label": "One push: 6 N right"
+        }
+      ]
+    },
+    {
+      "description": "Add a 6 N push to the left. The arrows have equal lengths and opposite directions. The pushes add to zero, so the crate at rest stays at rest.",
+      "duration": 5600,
+      "objects": [
+        {
+          "id": "track",
+          "type": "line",
+          "position": {
+            "x": 165,
+            "y": 266
+          },
+          "dimensions": {
+            "dx": 470,
+            "dy": 0,
+            "strokeWidth": 4
+          },
+          "color": "#896343"
+        },
+        {
+          "id": "block",
+          "type": "rectangle",
+          "position": {
+            "x": 400,
+            "y": 234
+          },
+          "dimensions": {
+            "width": 92,
+            "height": 62
+          },
+          "color": "#ebc66d",
+          "label": "Crate"
+        },
+        {
+          "id": "right",
+          "type": "arrow",
+          "position": {
+            "x": 450,
+            "y": 228
+          },
+          "dimensions": {
+            "dx": 150,
+            "dy": 0,
+            "strokeWidth": 7
+          },
+          "color": "#2d6082",
+          "label": "6 N"
+        },
+        {
+          "id": "left",
+          "type": "arrow",
+          "position": {
+            "x": 350,
+            "y": 228
+          },
+          "dimensions": {
+            "dx": -150,
+            "dy": 0,
+            "strokeWidth": 7
+          },
+          "color": "#9d5828",
+          "label": "6 N"
+        },
+        {
+          "id": "net-force",
+          "type": "text",
+          "position": {
+            "x": 400,
+            "y": 322
+          },
+          "dimensions": {
+            "fontSize": 25
+          },
+          "color": "#304d35",
+          "label": "Net force = 0 N"
+        },
+        {
+          "id": "note",
+          "type": "text",
+          "position": {
+            "x": 400,
+            "y": 365
+          },
+          "dimensions": {
+            "fontSize": 18
+          },
+          "color": "#304d35",
+          "label": "+6 N + (−6 N) = 0 N"
+        }
+      ]
+    },
+    {
+      "description": "Increase the right push to 9 N. The 6 N left push stays the same. The net force is 3 N to the right, so the crate accelerates right.",
+      "duration": 5800,
+      "objects": [
+        {
+          "id": "track",
+          "type": "line",
+          "position": {
+            "x": 165,
+            "y": 266
+          },
+          "dimensions": {
+            "dx": 470,
+            "dy": 0,
+            "strokeWidth": 4
+          },
+          "color": "#896343"
+        },
+        {
+          "id": "block",
+          "type": "rectangle",
+          "position": {
+            "x": 475,
+            "y": 234
+          },
+          "dimensions": {
+            "width": 92,
+            "height": 62
+          },
+          "color": "#89bbd0",
+          "label": "Crate"
+        },
+        {
+          "id": "right",
+          "type": "arrow",
+          "position": {
+            "x": 525,
+            "y": 228
+          },
+          "dimensions": {
+            "dx": 225,
+            "dy": 0,
+            "strokeWidth": 7
+          },
+          "color": "#2d6082",
+          "label": "9 N"
+        },
+        {
+          "id": "left",
+          "type": "arrow",
+          "position": {
+            "x": 425,
+            "y": 228
+          },
+          "dimensions": {
+            "dx": -150,
+            "dy": 0,
+            "strokeWidth": 7
+          },
+          "color": "#9d5828",
+          "label": "6 N"
+        },
+        {
+          "id": "net-force",
+          "type": "text",
+          "position": {
+            "x": 400,
+            "y": 322
+          },
+          "dimensions": {
+            "fontSize": 25
+          },
+          "color": "#304d35",
+          "label": "Net force = 3 N right"
+        },
+        {
+          "id": "note",
+          "type": "text",
+          "position": {
+            "x": 400,
+            "y": 365
+          },
+          "dimensions": {
+            "fontSize": 18
+          },
+          "color": "#304d35",
+          "label": "+9 N + (−6 N) = +3 N"
+        }
+      ]
+    }
+  ]
+}

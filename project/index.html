@@ -4,9 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Knowledge Forest</title>
+    <link rel="icon" href="./animations/assets/forest-icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./src/index.css" />
+    <script type="module" src="./src/main.js"></script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="./index.html">Knowledge Forest</a>
+        <nav aria-label="Main">
+          <a href="./index.html?view=upload" data-view="upload">Upload</a>
+          <a href="./index.html?view=quiz" data-view="quiz">Diagnostic quiz</a>
+          <a href="./index.html?view=concepts" data-view="concepts">Concepts</a>
+          <a href="./animations/animation.html">Animations</a>
+          <a href="./index.html?view=games" data-view="games">Games</a>
+          <a href="./index.html?view=forest" data-view="forest">Forest</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <noscript>This application requires JavaScript.</noscript>
+    </main>
   </body>
 </html>

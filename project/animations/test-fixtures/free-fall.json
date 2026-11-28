@@ -1,0 +1,107 @@
+{
+  "conceptId": "independent-free-fall",
+  "title": "A Ball in Free Fall",
+  "description": "Follow a ball dropped from rest near Earth, ignoring air resistance.",
+  "renderer": "svg",
+  "steps": [
+    {
+      "description": "At t = 0 s, the ball is released from rest.",
+      "duration": 1800,
+      "objects": [
+        {
+          "id": "freefall-ball",
+          "type": "circle",
+          "position": {
+            "x": 400,
+            "y": 60
+          },
+          "dimensions": {
+            "radius": 17
+          },
+          "color": "#89BBD0"
+        },
+        {
+          "id": "gravity",
+          "type": "arrow",
+          "position": {
+            "x": 437,
+            "y": 60
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": 35,
+            "strokeWidth": 5
+          },
+          "color": "#304D35",
+          "label": "g"
+        }
+      ]
+    },
+    {
+      "description": "At t = 1 s, it has fallen 4.9 m and is moving downward at 9.8 m/s.",
+      "duration": 1800,
+      "objects": [
+        {
+          "id": "freefall-ball",
+          "type": "circle",
+          "position": {
+            "x": 400,
+            "y": 109
+          },
+          "dimensions": {
+            "radius": 17
+          },
+          "color": "#89BBD0"
+        },
+        {
+          "id": "gravity",
+          "type": "arrow",
+          "position": {
+            "x": 437,
+            "y": 109
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": 35,
+            "strokeWidth": 5
+          },
+          "color": "#304D35",
+          "label": "g"
+        }
+      ]
+    },
+    {
+      "description": "At t = 2 s, it has fallen 19.6 m and is moving downward at 19.6 m/s.",
+      "duration": 1800,
+      "objects": [
+        {
+          "id": "freefall-ball",
+          "type": "circle",
+          "position": {
+            "x": 400,
+            "y": 256
+          },
+          "dimensions": {
+            "radius": 17
+          },
+          "color": "#89BBD0"
+        },
+        {
+          "id": "gravity",
+          "type": "arrow",
+          "position": {
+            "x": 437,
+            "y": 256
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": 35,
+            "strokeWidth": 5
+          },
+          "color": "#304D35",
+          "label": "g"
+        }
+      ]
+    }
+  ]
+}

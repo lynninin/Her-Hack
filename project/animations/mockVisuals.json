@@ -1,0 +1,518 @@
+{
+  "conceptId": "linked-list-insertion",
+  "title": "A New Link in the Chain",
+  "description": "Insert node X between A and B in a singly linked list without losing the rest of the chain.",
+  "renderer": "svg",
+  "steps": [
+    {
+      "description": "A is the head. Follow A.next to B. B.next is null, so B is the last node.",
+      "duration": 4300,
+      "objects": [
+        {
+          "id": "head",
+          "type": "text",
+          "position": {
+            "x": 180,
+            "y": 161
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "HEAD"
+        },
+        {
+          "id": "node-a",
+          "type": "rectangle",
+          "position": {
+            "x": 180,
+            "y": 232
+          },
+          "dimensions": {
+            "width": 110,
+            "height": 58
+          },
+          "color": "#83ad62",
+          "label": "A"
+        },
+        {
+          "id": "node-b",
+          "type": "rectangle",
+          "position": {
+            "x": 615,
+            "y": 232
+          },
+          "dimensions": {
+            "width": 110,
+            "height": 58
+          },
+          "color": "#83ad62",
+          "label": "B"
+        },
+        {
+          "id": "b-next",
+          "type": "arrow",
+          "position": {
+            "x": 671,
+            "y": 232
+          },
+          "dimensions": {
+            "dx": 45,
+            "dy": 0,
+            "strokeWidth": 5
+          },
+          "color": "#304d35"
+        },
+        {
+          "id": "null",
+          "type": "text",
+          "position": {
+            "x": 746,
+            "y": 232
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "NULL"
+        },
+        {
+          "id": "a-next",
+          "type": "arrow",
+          "position": {
+            "x": 238,
+            "y": 232
+          },
+          "dimensions": {
+            "dx": 318,
+            "dy": 0,
+            "strokeWidth": 5
+          },
+          "color": "#304d35",
+          "label": "A.next"
+        },
+        {
+          "id": "note",
+          "type": "text",
+          "position": {
+            "x": 400,
+            "y": 365
+          },
+          "dimensions": {
+            "fontSize": 19
+          },
+          "color": "#304d35",
+          "label": "Start with A → B → null"
+        }
+      ]
+    },
+    {
+      "description": "Create node X. Its next pointer starts at null, and the original A → B link stays in place.",
+      "duration": 4700,
+      "objects": [
+        {
+          "id": "head",
+          "type": "text",
+          "position": {
+            "x": 180,
+            "y": 161
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "HEAD"
+        },
+        {
+          "id": "node-a",
+          "type": "rectangle",
+          "position": {
+            "x": 180,
+            "y": 232
+          },
+          "dimensions": {
+            "width": 110,
+            "height": 58
+          },
+          "color": "#83ad62",
+          "label": "A"
+        },
+        {
+          "id": "node-b",
+          "type": "rectangle",
+          "position": {
+            "x": 615,
+            "y": 232
+          },
+          "dimensions": {
+            "width": 110,
+            "height": 58
+          },
+          "color": "#83ad62",
+          "label": "B"
+        },
+        {
+          "id": "b-next",
+          "type": "arrow",
+          "position": {
+            "x": 671,
+            "y": 232
+          },
+          "dimensions": {
+            "dx": 45,
+            "dy": 0,
+            "strokeWidth": 5
+          },
+          "color": "#304d35"
+        },
+        {
+          "id": "null",
+          "type": "text",
+          "position": {
+            "x": 746,
+            "y": 232
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "NULL"
+        },
+        {
+          "id": "a-next",
+          "type": "arrow",
+          "position": {
+            "x": 238,
+            "y": 232
+          },
+          "dimensions": {
+            "dx": 318,
+            "dy": 0,
+            "strokeWidth": 5
+          },
+          "color": "#304d35",
+          "label": "A.next"
+        },
+        {
+          "id": "node-x",
+          "type": "rectangle",
+          "position": {
+            "x": 397,
+            "y": 325
+          },
+          "dimensions": {
+            "width": 110,
+            "height": 58
+          },
+          "color": "#89bbd0",
+          "label": "X",
+          "highlight": true
+        },
+        {
+          "id": "x-null",
+          "type": "text",
+          "position": {
+            "x": 535,
+            "y": 325
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "NULL"
+        },
+        {
+          "id": "x-next",
+          "type": "arrow",
+          "position": {
+            "x": 455,
+            "y": 325
+          },
+          "dimensions": {
+            "dx": 47,
+            "dy": 0,
+            "strokeWidth": 5
+          },
+          "color": "#896343"
+        },
+        {
+          "id": "note",
+          "type": "text",
+          "position": {
+            "x": 400,
+            "y": 391
+          },
+          "dimensions": {
+            "fontSize": 19
+          },
+          "color": "#304d35",
+          "label": "Create X before changing any links"
+        }
+      ]
+    },
+    {
+      "description": "Set X.next to B first. Now X points to the rest of the list, while A still points to B.",
+      "duration": 5100,
+      "objects": [
+        {
+          "id": "head",
+          "type": "text",
+          "position": {
+            "x": 180,
+            "y": 161
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "HEAD"
+        },
+        {
+          "id": "node-a",
+          "type": "rectangle",
+          "position": {
+            "x": 180,
+            "y": 232
+          },
+          "dimensions": {
+            "width": 110,
+            "height": 58
+          },
+          "color": "#83ad62",
+          "label": "A"
+        },
+        {
+          "id": "node-b",
+          "type": "rectangle",
+          "position": {
+            "x": 615,
+            "y": 232
+          },
+          "dimensions": {
+            "width": 110,
+            "height": 58
+          },
+          "color": "#83ad62",
+          "label": "B"
+        },
+        {
+          "id": "b-next",
+          "type": "arrow",
+          "position": {
+            "x": 671,
+            "y": 232
+          },
+          "dimensions": {
+            "dx": 45,
+            "dy": 0,
+            "strokeWidth": 5
+          },
+          "color": "#304d35"
+        },
+        {
+          "id": "null",
+          "type": "text",
+          "position": {
+            "x": 746,
+            "y": 232
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "NULL"
+        },
+        {
+          "id": "a-next",
+          "type": "arrow",
+          "position": {
+            "x": 238,
+            "y": 232
+          },
+          "dimensions": {
+            "dx": 318,
+            "dy": 0,
+            "strokeWidth": 5
+          },
+          "color": "#304d35",
+          "label": "A.next"
+        },
+        {
+          "id": "node-x",
+          "type": "rectangle",
+          "position": {
+            "x": 397,
+            "y": 325
+          },
+          "dimensions": {
+            "width": 110,
+            "height": 58
+          },
+          "color": "#ebc66d",
+          "label": "X",
+          "highlight": true
+        },
+        {
+          "id": "x-next",
+          "type": "arrow",
+          "position": {
+            "x": 449,
+            "y": 308
+          },
+          "dimensions": {
+            "dx": 120,
+            "dy": -61,
+            "strokeWidth": 5
+          },
+          "color": "#896343",
+          "label": "X.next"
+        },
+        {
+          "id": "note",
+          "type": "text",
+          "position": {
+            "x": 400,
+            "y": 391
+          },
+          "dimensions": {
+            "fontSize": 19
+          },
+          "color": "#304d35",
+          "label": "First: X.next = A.next"
+        }
+      ]
+    },
+    {
+      "description": "Set A.next to X. Starting at A, follow the new chain through X and B. B.next is still null.",
+      "duration": 5600,
+      "objects": [
+        {
+          "id": "head",
+          "type": "text",
+          "position": {
+            "x": 180,
+            "y": 161
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "HEAD"
+        },
+        {
+          "id": "node-a",
+          "type": "rectangle",
+          "position": {
+            "x": 180,
+            "y": 232
+          },
+          "dimensions": {
+            "width": 110,
+            "height": 58
+          },
+          "color": "#83ad62",
+          "label": "A"
+        },
+        {
+          "id": "node-b",
+          "type": "rectangle",
+          "position": {
+            "x": 615,
+            "y": 232
+          },
+          "dimensions": {
+            "width": 110,
+            "height": 58
+          },
+          "color": "#83ad62",
+          "label": "B"
+        },
+        {
+          "id": "b-next",
+          "type": "arrow",
+          "position": {
+            "x": 671,
+            "y": 232
+          },
+          "dimensions": {
+            "dx": 45,
+            "dy": 0,
+            "strokeWidth": 5
+          },
+          "color": "#304d35"
+        },
+        {
+          "id": "null",
+          "type": "text",
+          "position": {
+            "x": 746,
+            "y": 232
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "NULL"
+        },
+        {
+          "id": "node-x",
+          "type": "rectangle",
+          "position": {
+            "x": 397,
+            "y": 232
+          },
+          "dimensions": {
+            "width": 110,
+            "height": 58
+          },
+          "color": "#83ad62",
+          "label": "X",
+          "highlight": true
+        },
+        {
+          "id": "a-next",
+          "type": "arrow",
+          "position": {
+            "x": 238,
+            "y": 232
+          },
+          "dimensions": {
+            "dx": 100,
+            "dy": 0,
+            "strokeWidth": 5
+          },
+          "color": "#304d35",
+          "label": "A.next"
+        },
+        {
+          "id": "x-next",
+          "type": "arrow",
+          "position": {
+            "x": 455,
+            "y": 232
+          },
+          "dimensions": {
+            "dx": 101,
+            "dy": 0,
+            "strokeWidth": 5
+          },
+          "color": "#896343",
+          "label": "X.next"
+        },
+        {
+          "id": "note",
+          "type": "text",
+          "position": {
+            "x": 400,
+            "y": 365
+          },
+          "dimensions": {
+            "fontSize": 19
+          },
+          "color": "#304d35",
+          "label": "Then: A.next = X"
+        }
+      ]
+    }
+  ]
+}

@@ -2,16 +2,35 @@
   font-family: system-ui, sans-serif;
   color: #17271f;
   background: #f7faf7;
+  line-height: 1.55;
 }
 
 body {
   margin: 0;
 }
 
-nav, main {
+.site-header {
+  border-bottom: 1px solid #d3e0d8;
+  background: #fff;
+}
+
+.site-header-inner, main {
   max-width: 64rem;
   margin: auto;
   padding: 1rem 1.5rem;
+}
+
+main {
+  padding-block: clamp(1.5rem, 5vw, 3rem);
+}
+
+.site-brand {
+  display: inline-block;
+  margin-bottom: 0.6rem;
+  font-size: 1.125rem;
+  color: #17271f;
+  font-weight: 750;
+  text-decoration: none;
 }
 
 nav {
@@ -20,10 +39,141 @@ nav {
   gap: 0.75rem 1.25rem;
 }
 
-nav a {
+a {
   color: #275844;
 }
 
 nav a[aria-current="page"] {
   font-weight: 700;
+}
+
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: white;
+  transform: translateY(-150%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+:focus-visible {
+  outline: 3px solid #245b84;
+  outline-offset: 4px;
+}
+
+h1, h2 {
+  line-height: 1.15;
+}
+
+h1 {
+  margin-top: 0;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+button, .button {
+  display: inline-block;
+  border: 1px solid #275844;
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #275844;
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #fff;
+  color: #275844;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.visual-content {
+  max-width: 46rem;
+  border: 1px solid #d3e0d8;
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: #fff;
+}
+
+.visual-content h2 {
+  margin-top: 0;
+}
+
+.force-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+}
+
+.force-controls label {
+  font-weight: 650;
+}
+
+.force-controls output {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.force-controls input {
+  display: block;
+  width: 100%;
+  margin: 0.5rem 0 0;
+  accent-color: #275844;
+}
+
+.force-net {
+  font-weight: 700;
+}
+
+.force-stage {
+  display: block;
+  width: 100%;
+  border-radius: 0.75rem;
+  background: #eff6f0;
+}
+
+.force-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+
+.motion-status {
+  color: #455d51;
+}
+
+.force-lab figure {
+  margin: 1.25rem 0;
+}
+
+.force-lab figcaption {
+  font-weight: 650;
+}
+
+.force-lab canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .playing {
+    animation: play-feedback 240ms ease-out;
+  }
+}
+
+@keyframes play-feedback {
+  50% { background-color: #39735b; }
 }
