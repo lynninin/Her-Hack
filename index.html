@@ -1,0 +1,241 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Retro Arcade - Pixel Battle Quiz</title>
+
+    <link rel="stylesheet" href="./style.css">
+
+</head>
+
+<body>
+
+    <main class="game-container">
+
+        <!-- GAME TITLE -->
+        <header class="game-header">
+
+            <h1>PIXEL BATTLE</h1>
+
+            <p class="subtitle">
+                LEARN. FIGHT. WIN.
+            </p>
+
+        </header>
+
+
+        <!-- PDF UPLOAD SECTION -->
+        <section class="upload-section">
+
+            <h2>UPLOAD YOUR STUDY MATERIAL</h2>
+
+            <p>
+                Upload a PDF to generate your battle questions!
+            </p>
+
+            <div class="upload-controls">
+
+                <input
+                    type="file"
+                    id="pdfInput"
+                    accept=".pdf,application/pdf"
+                >
+
+                <button id="uploadButton">
+                    GENERATE QUIZ
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- GAME ARENA -->
+        <section class="game-arena">
+
+            <!-- PLAYER -->
+            <div class="fighter player">
+
+                <h2>PLAYER 1</h2>
+
+                <div class="hp-container">
+
+                    <div class="hp-label">
+                        PLAYER HP
+                    </div>
+
+                    <div class="hp-bar">
+                        <div
+                            id="playerHP"
+                            class="hp-fill player-hp"
+                            style="width: 100%;">
+                        </div>
+                    </div>
+
+                    <p id="playerHPText">
+                        100 / 100
+                    </p>
+
+                </div>
+
+                <img
+                    id="playerImage"
+                    class="character-image"
+                    src="assets/standing.png"
+                    alt="Player character"
+                >
+
+            </div>
+
+
+            <!-- VS -->
+            <div class="versus">
+
+                <span>VS</span>
+
+            </div>
+
+
+            <!-- ENEMY -->
+            <div class="fighter enemy">
+
+                <h2>ENEMY</h2>
+
+                <div class="hp-container">
+
+                    <div class="hp-label">
+                        ENEMY HP
+                    </div>
+
+                    <div class="hp-bar">
+                        <div
+                            id="enemyHP"
+                            class="hp-fill enemy-hp"
+                            style="width: 100%;">
+                        </div>
+                    </div>
+
+                    <p id="enemyHPText">
+                        100 / 100
+                    </p>
+
+                </div>
+
+                <img
+                    id="enemyImage"
+                    class="character-image"
+                    src="assets/standing.png"
+                    alt="Enemy character"
+                >
+
+            </div>
+
+        </section>
+
+
+        <!-- GAME MESSAGE -->
+        <section class="game-status">
+
+            <p id="gameMessage">
+                WELCOME TO PIXEL BATTLE!
+            </p>
+
+        </section>
+
+
+        <!-- GAME CONTROLS -->
+        <section class="game-controls">
+
+            <button
+                id="startButton"
+                disabled
+            >
+                START GAME
+            </button>
+
+            <button
+                id="restartButton"
+                hidden
+            >
+                PLAY AGAIN
+            </button>
+
+        </section>
+
+
+        <!-- QUIZ SECTION -->
+        <section class="quiz-section">
+
+            <div class="quiz-header">
+
+                <h2>FIGHTING QUIZ</h2>
+
+                <p id="questionProgress">
+                    Question 0 / 0
+                </p>
+
+            </div>
+
+            <div class="question-box">
+
+                <h3 id="questionText">
+                    Upload your PDF to generate questions!
+                </h3>
+
+            </div>
+
+            <div
+                id="answerButtons"
+                class="answer-buttons">
+            </div>
+
+            <p id="scoreText">
+                Correct: 0 | Wrong: 0
+            </p>
+
+        </section>
+
+
+        <!-- AI LEARNING ANALYSIS -->
+        <section class="analysis-section">
+
+            <h2>POST-BATTLE ANALYSIS</h2>
+
+            <div id="analysisResult">
+
+                <p>
+                    Your learning analysis will appear here
+                    after the battle.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer class="game-footer">
+
+            <p>
+                PIXEL BATTLE © 2026
+            </p>
+
+            <p>
+                KEEP LEARNING. KEEP FIGHTING.
+            </p>
+
+        </footer>
+
+    </main>
+
+
+    <!-- MAIN JAVASCRIPT -->
+    <script type="module" src="./js/main.js"></script>
+
+</body>
+
+</html>
