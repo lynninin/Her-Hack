@@ -328,56 +328,277 @@ Rules:
     nextSteps: Array.isArray(ai.nextSteps) ? ai.nextSteps : [],
   };
 }
+//For the animation
+const KNOWLEDGE_FOREST_SCHEMA = {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  title: "Knowledge Forest animation lesson",
+  description: "Data contract for one standalone SVG lesson on an 800 x 450 viewBox.",
+  type: "object",
+  properties: {
+    conceptId: { type: "string", minLength: 1, maxLength: 80 },
+    title: { type: "string", minLength: 1, maxLength: 100 },
+    description: { type: "string", minLength: 1, maxLength: 500 },
+    renderer: { const: "svg" },
+    steps: {
+      type: "array",
+      minItems: 1,
+      maxItems: 30,
+      items: { $ref: "#/$defs/step" },
+    },
+  },
+  required: ["conceptId", "title", "description", "renderer", "steps"],
+  $defs: {
+    position: {
+      type: "object",
+      properties: {
+        x: { type: "number", minimum: -800, maximum: 1600 },
+        y: { type: "number", minimum: -450, maximum: 900 },
+      },
+      required: ["x", "y"],
+    },
+    circleDimensions: {
+      type: "object",
+      properties: {
+        radius: { type: "number", minimum: 1, maximum: 1600 },
+      },
+      required: ["radius"],
+    },
+    rectangleDimensions: {
+      type: "object",
+      properties: {
+        width: { type: "number", minimum: 1, maximum: 1600 },
+        height: { type: "number", minimum: 1, maximum: 1600 },
+      },
+      required: ["width", "height"],
+    },
+    vectorDimensions: {
+      type: "object",
+      properties: {
+        dx: { type: "number", minimum: -1600, maximum: 1600 },
+        dy: { type: "number", minimum: -1600, maximum: 1600 },
+        strokeWidth: { type: "number", minimum: 1, maximum: 1600 },
+      },
+      required: ["dx", "dy", "strokeWidth"],
+    },
+    textDimensions: {
+      type: "object",
+      properties: {
+        fontSize: { type: "number", minimum: 1, maximum: 1600 },
+      },
+      required: ["fontSize"],
+    },
+    visualObject: {
+      type: "object",
+      description:
+        "An object ID is unique within a step. Across a lesson, reuse the same ID and type to animate an object.",
+      required: ["id", "type", "position", "dimensions", "color"],
+      properties: {
+        id: {
+          type: "string",
+          minLength: 1,
+          maxLength: 64,
+          pattern: "^[A-Za-z][A-Za-z0-9_-]{0,63}$",
+        },
+        type: { enum: ["circle", "rectangle", "line", "arrow", "text"] },
+        position: { $ref: "#/$defs/position" },
+        dimensions: { type: "object" },
+        color: { type: "string", pattern: "^#[0-9A-Fa-f]{6}$" },
+        label: { type: "string", minLength: 1, maxLength: 160 },
+        rotation: { type: "number", minimum: -360, maximum: 360 },
+        highlight: { type: "boolean" },
+      },
+    },
+    step: {
+      type: "object",
+      properties: {
+        description: { type: "string", minLength: 1, maxLength: 500 },
+        duration: { type: "number", minimum: 300, maximum: 30000 },
+        objects: {
+          type: "array",
+          maxItems: 60,
+          items: { $ref: "#/$defs/visualObject" },
+        },
+      },
+      required: ["description", "duration", "objects"],
+    },
+  },
+};
 
-// ---------------------------------------------------------------------------
-// TASK 4: Generate educational reels + diagram
-// ---------------------------------------------------------------------------
+const EXAMPLE_ANIMATION_LESSON = {
+  conceptId: "linked-list-insertion",
+  title: "A New Link in the Chain",
+  description:
+    "Insert node X between A and B in a singly linked list without losing the rest of the chain.",
+  renderer: "svg",
+  steps: [
+    {
+      description: "A is the head. Follow A.next to B. B.next is null, so B is the last node.",
+      duration: 4300,
+      objects: [
+        {
+          id: "head",
+          type: "text",
+          position: { x: 180, y: 161 },
+          dimensions: { fontSize: 17 },
+          color: "#304d35",
+          label: "HEAD",
+        },
+        {
+          id: "node-a",
+          type: "rectangle",
+          position: { x: 180, y: 232 },
+          dimensions: { width: 110, height: 58 },
+          color: "#83ad62",
+          label: "A",
+        },
+        {
+          id: "node-b",
+          type: "rectangle",
+          position: { x: 615, y: 232 },
+          dimensions: { width: 110, height: 58 },
+          color: "#83ad62",
+          label: "B",
+        },
+        {
+          id: "b-next",
+          type: "arrow",
+          position: { x: 671, y: 232 },
+          dimensions: { dx: 45, dy: 0, strokeWidth: 5 },
+          color: "#304d35",
+        },
+        {
+          id: "null",
+          type: "text",
+          position: { x: 746, y: 232 },
+          dimensions: { fontSize: 17 },
+          color: "#304d35",
+          label: "NULL",
+        },
+        {
+          id: "a-next",
+          type: "arrow",
+          position: { x: 238, y: 232 },
+          dimensions: { dx: 318, dy: 0, strokeWidth: 5 },
+          color: "#304d35",
+          label: "A.next",
+        },
+        {
+          id: "note",
+          type: "text",
+          position: { x: 400, y: 365 },
+          dimensions: { fontSize: 19 },
+          color: "#304d35",
+          label: "Start with A -> B -> null",
+        },
+      ],
+    },
+  ],
+};
+
+function validateAnimationLesson(lesson) {
+  assert(lesson && typeof lesson === "object", "lesson must be an object");
+  assert(typeof lesson.conceptId === "string" && lesson.conceptId.trim(), "missing conceptId");
+  assert(typeof lesson.title === "string" && lesson.title.trim(), "missing title");
+  assert(typeof lesson.description === "string" && lesson.description.trim(), "missing description");
+  assert(lesson.renderer === "svg", 'renderer must be "svg"');
+  assert(
+    Array.isArray(lesson.steps) && lesson.steps.length >= 1 && lesson.steps.length <= 30,
+    "steps must have 1..30 items"
+  );
+
+  const seenTypeById = new Map();
+  const idRegex = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
+  const hexRegex = /^#[0-9A-Fa-f]{6}$/;
+
+  for (const step of lesson.steps) {
+    assert(typeof step.description === "string" && step.description.trim(), "step missing description");
+    assert(
+      typeof step.duration === "number" && step.duration >= 300 && step.duration <= 30000,
+      "step duration out of range (300..30000)"
+    );
+    assert(Array.isArray(step.objects) && step.objects.length <= 60, "step objects exceeds 60");
+
+    const stepIds = new Set();
+    for (const obj of step.objects) {
+      assert(typeof obj.id === "string" && idRegex.test(obj.id), `invalid object id: ${obj.id}`);
+      assert(!stepIds.has(obj.id), `duplicate object id in step: ${obj.id}`);
+      stepIds.add(obj.id);
+
+      const prevType = seenTypeById.get(obj.id);
+      if (prevType) {
+        assert(prevType === obj.type, `object ${obj.id} changed type from ${prevType} to ${obj.type}`);
+      } else {
+        seenTypeById.set(obj.id, obj.type);
+      }
+
+      assert(
+        ["circle", "rectangle", "line", "arrow", "text"].includes(obj.type),
+        `invalid object type: ${obj.type}`
+      );
+      assert(
+        obj.position && typeof obj.position.x === "number" && typeof obj.position.y === "number",
+        `object ${obj.id} missing position`
+      );
+      assert(obj.dimensions && typeof obj.dimensions === "object", `object ${obj.id} missing dimensions`);
+      assert(typeof obj.color === "string" && hexRegex.test(obj.color), `invalid color on ${obj.id}`);
+
+      if (obj.type === "circle") {
+        assert(typeof obj.dimensions.radius === "number", `circle ${obj.id} needs radius`);
+      } else if (obj.type === "rectangle") {
+        assert(
+          typeof obj.dimensions.width === "number" && typeof obj.dimensions.height === "number",
+          `rectangle ${obj.id} needs width & height`
+        );
+      } else if (obj.type === "line" || obj.type === "arrow") {
+        assert(
+          typeof obj.dimensions.dx === "number" &&
+            typeof obj.dimensions.dy === "number" &&
+            typeof obj.dimensions.strokeWidth === "number",
+          `${obj.type} ${obj.id} needs dx, dy, and strokeWidth`
+        );
+      } else if (obj.type === "text") {
+        assert(typeof obj.dimensions.fontSize === "number", `text ${obj.id} needs fontSize`);
+        assert(typeof obj.label === "string" && obj.label.length >= 1, `text ${obj.id} needs label`);
+      }
+    }
+  }
+
+  return lesson;
+}
 
 /**
- * Reels are swipeable cards. The diagram is returned as DATA (nodes/edges),
- * not code or SVG, so your front end can render it safely.
- *
- * @param {{ concept: object, focus?: string, cards?: number }} input
- *   focus: optional misconception to target (from analyzeQuizResult)
+ * Single function for Lynn's Knowledge Forest SVG animation lesson contract.
+ * @param {{ question: string, conceptId?: string, context?: string }} input
  */
-export async function generateReels({ concept, focus = "", cards = 4 }) {
-  assert(concept?.title, "concept is required");
+export async function generateAnimationLesson({ question, conceptId = "", context = "" }) {
+  assert(typeof question === "string" && question.trim().length > 0, "question is required");
 
   const prompt = `
-Create short, fun educational content for this concept.
+Generate one standalone Knowledge Forest animation lesson JSON on an 800 x 450 viewBox.
+Return ONLY valid JSON matching the schema and example.
 
-Concept: ${JSON.stringify({ title: concept.title, summary: concept.summary })}
-${focus ? `The learner probably believes: "${focus}". Gently correct this.` : ""}
+Requirements:
+- "renderer" must be "svg".
+- Keep coordinates comfortably inside x in [40, 760] and y in [40, 410] for clean framing on an 800 x 450 canvas.
+- Reuse the same object "id" and "type" across steps whenever an element moves, changes color/highlight, or animates.
+- Object "id" must match ^[A-Za-z][A-Za-z0-9_-]{0,63}$ and be unique within each step.
+- Object "color" must be a 6-digit hex string like "#83ad62".
+- "text" objects must include "label" and dimensions.fontSize.
+- "circle" uses dimensions.radius; "rectangle" uses dimensions.width and dimensions.height; "line" and "arrow" use dimensions.dx, dimensions.dy, and dimensions.strokeWidth.
 
-Return ONLY JSON in exactly this shape:
-{
-  "reels": [
-    { "headline": "max 8 words", "body": "max 25 words, plain language", "emoji": "one emoji", "visualIdea": "a simple visual to show" }
-  ],
-  "diagram": {
-    "type": "flow" | "cycle" | "hierarchy" | "comparison",
-    "title": "string",
-    "nodes": [ { "id": "n1", "label": "max 4 words" } ],
-    "edges": [ { "from": "n1", "to": "n2", "label": "optional, max 3 words" } ]
-  }
+${conceptId ? `Requested conceptId: ${conceptId}\n` : ""}Question:
+${question}
+${context ? `\nContext:\n${context}\n` : ""}
+JSON Schema:
+${JSON.stringify(KNOWLEDGE_FOREST_SCHEMA)}
+
+Example Output:
+${JSON.stringify(EXAMPLE_ANIMATION_LESSON)}
+`;
+
+  const out = await callGeminiJson([textPart(prompt)], { temperature: 0.3 });
+  return validateAnimationLesson(out);
 }
-
-Rules:
-- ${cards} reel cards: hook, explanation, example, common mistake.
-- Diagram: 3 to 8 nodes. Every edge must reference existing node ids.
-- Only use facts consistent with the concept summary. Keep it friendly.`;
-
-  const out = await callGeminiJson([textPart(prompt)], { temperature: 0.7 });
-
-  assert(Array.isArray(out.reels) && out.reels.length > 0, "no reels");
-  // Diagram is optional: drop it if it is malformed rather than failing.
-  const d = out.diagram;
-  const nodeIds = new Set((d?.nodes || []).map((n) => n.id));
-  const diagramOk =
-    d && nodeIds.size >= 2 && (d.edges || []).every((e) => nodeIds.has(e.from) && nodeIds.has(e.to));
-  return { reels: out.reels, diagram: diagramOk ? d : null };
-}
-
 // ---------------------------------------------------------------------------
 // Optional: one router so a single backend endpoint can call everything.
 // Usage: handleRequest({ action: "extractPdfInfo", pdfBase64: "..." })
