@@ -1,0 +1,155 @@
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import crypto from "node:crypto";
+import {
+  extractPdfInfo,
+  generateDiagnosisQuiz,
+  analyzeQuizResult,
+  generateAnimationLesson,
+} from "./gemini.js";
+
+const app = express();
+const PORT = Number(process.env.PORT) || 3000;
+
+// In-memory store so Nuoyi's game can submit { quizId, answers }
+// even if it doesn't send the full quiz object back.
+const quizStore = new Map();
+
+app.use(cors());
+app.use(express.json({ limit: "25mb" }));
+
+// Health check
+app.get("/api/health", (_req, res) => {
+  res.json({
+    ok: true,
+    hasApiKey: Boolean(process.env.GEMINI_API_KEY),
+    model: process.env.GEMINI_MODEL || "gemini-4-hydrogen",
+  });
+});
+
+// 1. POST /api/extract — Yuki's subject + concept tree from PDF
+app.post("/api/extract", async (req, res) => {
+  try {
+    const { pdfBase64, maxConcepts = 12 } = req.body || {};
+    if (!pdfBase64 || typeof pdfBase64 !== "string") {
+      return res.status(400).json({ error: "pdfBase64 (base64 string) is required." });
+    }
+
+    // Strip data URL prefix if frontend sent "data:application/pdf;base64,..."
+    const cleanBase64 = pdfBase64.replace(/^data:application\/pdf;base64,/, "");
+    const extracted = await extractPdfInfo({ pdfBase64: cleanBase64, maxConcepts });
+
+    const subjectName = (extracted.subject || extracted.title || "General").trim();
+    const subjectSlug =
+      subjectName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "general";
+
+    return res.json({
+      title: extracted.title,
+      subject: subjectName,
+      subjectIsland: {
+        name: subjectName,
+        slug: subjectSlug,
+        conceptCount: extracted.concepts.length,
+      },
+      concepts: extracted.concepts,
+    });
+  } catch (err) {
+    console.error("[POST /api/extract]", err);
+    return res.status(500).json({ error: err.message || "Failed to extract PDF info." });
+  }
+});
+
+// 2. POST /api/quiz — Generate diagnosis quiz for Nuoyi's game
+app.post("/api/quiz", async (req, res) => {
+  try {
+    const { concepts, questionsPerConcept = 1 } = req.body || {};
+    if (!Array.isArray(concepts) || concepts.length === 0) {
+      return res.status(400).json({ error: "concepts array is required." });
+    }
+
+    const quiz = await generateDiagnosisQuiz({ concepts, questionsPerConcept });
+    const quizId = `quiz_${crypto.randomUUID().slice(0, 8)}`;
+
+    // Save server-side so /api/analyze can grade by quizId alone if needed
+    quizStore.set(quizId, { quiz, concepts });
+
+    return res.json({
+      quizId,
+      questions: quiz.questions,
+    });
+  } catch (err) {
+    console.error("[POST /api/quiz]", err);
+    return res.status(500).json({ error: err.message || "Failed to generate quiz." });
+  }
+});
+
+// 3. POST /api/analyze — Compute accuracy + misconception diagnosis for Yuki & game summary
+app.post("/api/analyze", async (req, res) => {
+  try {
+    const { quizId, concepts, quiz, answers } = req.body || {};
+    if (!answers || typeof answers !== "object") {
+      return res.status(400).json({ error: "answers object ({ [questionId]: optionIndex }) is required." });
+    }
+
+    const stored = quizId ? quizStore.get(quizId) : null;
+    const resolvedQuiz = quiz?.questions?.length ? quiz : stored?.quiz;
+    const resolvedConcepts = Array.isArray(concepts) && concepts.length ? concepts : stored?.concepts || [];
+
+    if (!resolvedQuiz?.questions?.length) {
+      return res.status(400).json({
+        error: "quiz (with questions) or a valid quizId from /api/quiz is required.",
+      });
+    }
+
+    const analysis = await analyzeQuizResult({
+      concepts: resolvedConcepts,
+      quiz: resolvedQuiz,
+      answers,
+    });
+
+    const totalAsked = analysis.scores.reduce((sum, s) => sum + s.asked, 0);
+    const totalCorrect = analysis.scores.reduce((sum, s) => sum + s.correct, 0);
+
+    return res.json({
+      quizId: quizId || null,
+      accuracy: {
+        overallPercent: analysis.overallPercent,
+        totalCorrect,
+        totalAsked,
+        byConcept: analysis.scores,
+      },
+      overallPercent: analysis.overallPercent,
+      scores: analysis.scores,
+      focusAreas: analysis.focusAreas,
+      summary: analysis.summary,
+      nextSteps: analysis.nextSteps,
+    });
+  } catch (err) {
+    console.error("[POST /api/analyze]", err);
+    return res.status(500).json({ error: err.message || "Failed to analyze quiz results." });
+  }
+});
+
+// 4. POST /api/animation — Generate Lynn's Knowledge Forest SVG lesson JSON
+app.post("/api/animation", async (req, res) => {
+  try {
+    const { question, conceptId = "", context = "" } = req.body || {};
+    if (!question || typeof question !== "string" || !question.trim()) {
+      return res.status(400).json({ error: "question string is required." });
+    }
+
+    const lesson = await generateAnimationLesson({ question, conceptId, context });
+    return res.json(lesson);
+  } catch (err) {
+    console.error("[POST /api/animation]", err);
+    return res.status(500).json({ error: err.message || "Failed to generate animation lesson." });
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`Her-Hack backend running at http://localhost:${PORT}`);
+});
