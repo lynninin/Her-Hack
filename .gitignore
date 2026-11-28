@@ -1,0 +1,14 @@
+node_modules/
+npm-debug.log*
+
+.env
+.env.*
+!.env.example
+.envrc
+.dev.vars
+.dev.vars.*
+secrets/
+*.key
+*.pem
+*.p12
+*.pfx
