@@ -1,18 +1,14 @@
 
-import { CombatSystem } from "./combatSystem.js";
-import { QuestionManager } from "./questionManage.js";
-import { ScoreManager } from "./scoreManage.js";
+import CombatSystem from "./combatSystem.js";
 
-export class GameEngine {
-    constructor(questions = []) {
+export default class GameEngine {
+    constructor() {
         this.combat = new CombatSystem();
 
-        this.questionManager =
-            new QuestionManager(questions);
+        this.status = "waiting";
 
-        this.scoreManager = new ScoreManager();
-
-        this.status = "playing";
+        this.playerState = "standing";
+        this.enemyState = "standing";
 
         this.characterImages = {
             standing: "assets/standing.png",
@@ -24,161 +20,125 @@ export class GameEngine {
 
         this.images = {};
 
-        this.playerState = "standing";
-        this.enemyState = "standing";
+        this.loadImages();
     }
 
-    async loadImages() {
-        const entries = Object.entries(
-            this.characterImages
-        );
+    // Load all five character images
+    loadImages() {
+        Object.entries(this.characterImages).forEach(
+            ([state, path]) => {
+                const img = new Image();
 
-        await Promise.all(
-            entries.map(([name, src]) => {
-                return new Promise(resolve => {
-                    const img = new Image();
+                img.src = path;
 
-                    img.onload = () => {
-                        this.images[name] = img;
-                        resolve();
-                    };
+                img.onload = () => {
+                    console.log(`${state} image loaded`);
+                };
 
-                    img.onerror = () => {
-                        console.warn(
-                            `Could not load image: ${src}`
-                        );
-                        resolve();
-                    };
+                img.onerror = () => {
+                    console.error(`Cannot load image: ${path}`);
+                };
 
-                    img.src = src;
-                });
-            })
+                this.images[state] = img;
+            }
         );
     }
 
-    async startGame() {
+    startGame() {
         this.combat.reset();
-        this.questionManager.reset();
-        this.scoreManager.reset();
 
         this.status = "playing";
 
         this.playerState = "standing";
         this.enemyState = "standing";
 
-        await this.loadImages();
-
-        if (!this.questionManager.hasMoreQuestions()) {
-            throw new Error("No questions available");
-        }
-
-        return this.getGameInfo();
+        return this.getGameState();
     }
 
-    getCurrentQuestion() {
+    // Called when the player answers correctly
+    correctAnswer() {
         if (this.status !== "playing") return null;
 
-        return this.questionManager.getCurrentQuestion();
+        this.playerState = "attacking";
+        this.enemyState = "hurt";
+
+        this.combat.playerAttack();
+
+        this.checkWinner();
+
+        return this.getGameState();
     }
 
-    submitAnswer(selectedIndex) {
+    // Called when the player answers incorrectly
+    wrongAnswer() {
         if (this.status !== "playing") return null;
 
-        const question =
-            this.questionManager.getCurrentQuestion();
+        this.enemyState = "attacking";
+        this.playerState = "hurt";
 
-        if (!question) return null;
+        this.combat.enemyAttack();
 
-        if (
-            !Number.isInteger(selectedIndex) ||
-            selectedIndex < 0 ||
-            selectedIndex >= question.options.length
-        ) {
-            return null;
-        }
+        this.checkWinner();
 
-        const isCorrect =
-            this.questionManager.checkAnswer(selectedIndex);
+        return this.getGameState();
+    }
 
-        this.scoreManager.recordAnswer(
-            question.id,
-            selectedIndex,
-            isCorrect
-        );
-
-        if (isCorrect) {
-            this.combat.playerAttack();
-
-            this.playerState = "attacking";
-            this.enemyState = "hurt";
-        } else {
-            this.combat.enemyAttack();
-
-            this.playerState = "hurt";
-            this.enemyState = "attacking";
-        }
-
-        // Check victory conditions first.
+    checkWinner() {
         if (this.combat.isPlayerWinner()) {
-            this.status = "win";
+            this.status = "victory";
 
             this.playerState = "victory";
             this.enemyState = "defeat";
+
         } else if (this.combat.isGameOver()) {
             this.status = "gameover";
 
             this.playerState = "defeat";
             this.enemyState = "victory";
         }
-
-        const result = {
-            isCorrect,
-            correctIndex: question.correctIndex,
-            health: this.combat.getHealth(),
-            score: this.scoreManager.getScore(),
-            status: this.status,
-            playerState: this.playerState,
-            enemyState: this.enemyState
-        };
-
-        // Advance only if the battle is still active.
-        if (this.status === "playing") {
-            this.questionManager.nextQuestion();
-
-            if (!this.questionManager.hasMoreQuestions()) {
-                this.status = "questionsFinished";
-                result.status = "questionsFinished";
-            }
-        }
-
-        return result;
     }
 
-    getImage(state) {
-        return this.images[state] || null;
+    resetCharacterStates() {
+        if (this.status !== "playing") return;
+
+        this.playerState = "standing";
+        this.enemyState = "standing";
     }
 
-    getAnswers() {
-        return this.scoreManager.getAnswers();
+    getPlayerImage() {
+        return this.images[this.playerState];
     }
 
-    getGameInfo() {
+    getEnemyImage() {
+        return this.images[this.enemyState];
+    }
+
+    getGameState() {
         return {
             status: this.status,
-            health: this.combat.getHealth(),
-            score: this.scoreManager.getScore(),
-            question: this.getCurrentQuestion(),
-            progress: this.questionManager.getProgress(),
+
+            playerHP: this.combat.playerHP,
+            enemyHP: this.combat.enemyHP,
+
             playerState: this.playerState,
-            enemyState: this.enemyState
+            enemyState: this.enemyState,
+
+            playerImage: this.getPlayerImage(),
+            enemyImage: this.getEnemyImage(),
+
+            isWinner: this.combat.isPlayerWinner(),
+            isGameOver: this.combat.isGameOver()
         };
     }
 
-    async reset() {
-        return this.startGame();
-    }
+    resetGame() {
+        this.combat.reset();
 
-    isGameOver() {
-        return this.status !== "playing";
+        this.status = "waiting";
+
+        this.playerState = "standing";
+        this.enemyState = "standing";
+
+        return this.getGameState();
     }
 }

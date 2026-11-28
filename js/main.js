@@ -1,528 +1,401 @@
 
-import { GameEngine } from "./gameEngine.js";
-
 import {
     extractPdfInfo,
     generateDiagnosisQuiz,
-    analyzeQuizResult
+    analyzeQuizResult,
+    fileToBase64,
+    checkBackend
 } from "./api.js";
 
-// ------------------------------------
-// GAME DATA
-// ------------------------------------
+import GameEngine from "./gameEngine.js";
+import QuestionManager from "./questionManage.js";
+import ScoreManager from "./scoreManage.js";
 
-let game = null;
+const game = new GameEngine();
+const questionManager = new QuestionManager();
+const scoreManager = new ScoreManager();
+
 let concepts = [];
-let quiz = null;
-let analysisStarted = false;
-
-const $ = id => document.getElementById(id);
-
-// ------------------------------------
-// HTML ELEMENTS
-// ------------------------------------
+let quizId = null;
+let quizQuestions = [];
 
 const elements = {
-    pdfInput: $("pdf-input"),
-    uploadButton: $("upload-button"),
-    startButton: $("start-button"),
-    restartButton: $("restart-button"),
+    pdfInput: document.getElementById("pdfInput"),
+    uploadButton: document.getElementById("uploadButton"),
 
-    uploadMessage: $("upload-message"),
+    startButton: document.getElementById("startButton"),
+    restartButton: document.getElementById("restartButton"),
 
-    playerHP: $("player-hp"),
-    enemyHP: $("enemy-hp"),
+    playerImage: document.getElementById("playerImage"),
+    enemyImage: document.getElementById("enemyImage"),
 
-    playerBar: $("player-bar"),
-    enemyBar: $("enemy-bar"),
+    playerHP: document.getElementById("playerHP"),
+    enemyHP: document.getElementById("enemyHP"),
 
-    playerImage: $("player-image"),
-    enemyImage: $("enemy-image"),
+    playerHPText: document.getElementById("playerHPText"),
+    enemyHPText: document.getElementById("enemyHPText"),
 
-    question: $("question"),
-    options: $("options"),
+    questionText: document.getElementById("questionText"),
+    answerButtons: document.getElementById("answerButtons"),
 
-    message: $("message"),
-    score: $("score"),
-    progress: $("progress"),
+    gameMessage: document.getElementById("gameMessage"),
+    questionProgress: document.getElementById("questionProgress"),
+    scoreText: document.getElementById("scoreText"),
 
-    analysis: $("analysis")
+    analysisResult: document.getElementById("analysisResult")
 };
 
-// ------------------------------------
-// PDF TO BASE64
-// ------------------------------------
+// Check required HTML elements
+function checkElements() {
+    const missing = Object.entries(elements)
+        .filter(([key, value]) => !value)
+        .map(([key]) => key);
 
-function fileToBase64(file) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
+    if (missing.length) {
+        console.error("Missing HTML elements:", missing);
+        return false;
+    }
 
-        reader.onload = () => {
-            const base64 = reader.result.split(",")[1];
-            resolve(base64);
-        };
+    return true;
+}
 
-        reader.onerror = () => {
-            reject(new Error("Could not read PDF"));
-        };
+function updateDisplay() {
+    const state = game.getGameState();
 
-        reader.readAsDataURL(file);
+    elements.playerHP.style.width =
+        `${state.playerHP}%`;
+
+    elements.enemyHP.style.width =
+        `${state.enemyHP}%`;
+
+    elements.playerHPText.textContent =
+        `${state.playerHP} / 100`;
+
+    elements.enemyHPText.textContent =
+        `${state.enemyHP} / 100`;
+
+    if (state.playerImage) {
+        elements.playerImage.src =
+            state.playerImage.src;
+    }
+
+    if (state.enemyImage) {
+        elements.enemyImage.src =
+            state.enemyImage.src;
+    }
+
+    elements.scoreText.textContent =
+        `Correct: ${scoreManager.correct} | Wrong: ${scoreManager.wrong}`;
+}
+
+function renderQuestion() {
+    const question = questionManager.getCurrentQuestion();
+
+    if (!question) {
+    if (game.combat.playerHP > 0) {
+        game.status = "victory";
+        game.playerState = "victory";
+        game.enemyState = "defeat";
+    } else {
+        game.status = "gameover";
+        game.playerState = "defeat";
+        game.enemyState = "victory";
+    }
+
+    finishGame();
+    updateDisplay();
+    return;
+    }
+
+    elements.questionText.textContent =
+        question.prompt;
+
+    const progress = questionManager.getProgress();
+
+    elements.questionProgress.textContent =
+        `Question ${progress.current} / ${progress.total}`;
+
+    elements.answerButtons.innerHTML = "";
+
+    question.options.forEach((option, index) => {
+        const button = document.createElement("button");
+
+        button.textContent = option;
+        button.className = "answer-btn";
+
+        button.addEventListener("click", () => {
+            handleAnswer(index);
+        });
+
+        elements.answerButtons.appendChild(button);
     });
 }
 
-// ------------------------------------
-// UPLOAD PDF
-// ------------------------------------
+function setAnswerButtonsDisabled(disabled) {
+    const buttons =
+        elements.answerButtons.querySelectorAll("button");
 
-async function handlePDFUpload() {
+    buttons.forEach(button => {
+        button.disabled = disabled;
+    });
+}
+
+function handleAnswer(selectedIndex) {
+    if (game.status !== "playing") return;
+
+    const question = questionManager.getCurrentQuestion();
+
+    if (!question) return;
+
+    setAnswerButtonsDisabled(true);
+
+    const result = scoreManager.recordAnswer(
+        question,
+        selectedIndex
+    );
+
+    if (result.isCorrect) {
+        elements.gameMessage.textContent =
+            "CORRECT! Player attacks!";
+
+        game.correctAnswer();
+
+    } else {
+        elements.gameMessage.textContent =
+            "WRONG! Enemy attacks!";
+
+        game.wrongAnswer();
+    }
+
+    updateDisplay();
+
+    const state = game.getGameState();
+
+    if (state.status === "victory") {
+        finishGame();
+        return;
+    }
+
+    if (state.status === "gameover") {
+        finishGame();
+        return;
+    }
+
+    // Move to the next question after the animation
+    setTimeout(() => {
+        game.resetCharacterStates();
+        updateDisplay();
+
+        questionManager.nextQuestion();
+
+        renderQuestion();
+    }, 900);
+}
+
+async function finishGame() {
+    setAnswerButtonsDisabled(true);
+
+    const state = game.getGameState();
+
+    if (state.status === "victory") {
+        elements.gameMessage.textContent =
+            "PLAYER WINS! YOU DEFEATED THE ENEMY!";
+
+    } else {
+        elements.gameMessage.textContent =
+            "GAME OVER! THE ENEMY WINS!";
+    }
+
+    elements.questionText.textContent =
+        "Battle finished!";
+
+    elements.answerButtons.innerHTML = "";
+
+    elements.restartButton.hidden = false;
+
+    await showAnalysis();
+}
+
+async function showAnalysis() {
+    elements.analysisResult.textContent =
+        "Generating your learning analysis...";
+
+    try {
+        const analysis = await analyzeQuizResult(
+            quizId,
+            concepts,
+            quizQuestions,
+            scoreManager.getAnswers()
+        );
+
+        elements.analysisResult.innerHTML = "";
+
+        const heading = document.createElement("h3");
+        heading.textContent = "AI Learning Analysis";
+
+        const summary = document.createElement("p");
+        summary.textContent = analysis.summary || "";
+
+        const accuracy = document.createElement("p");
+        accuracy.textContent =
+            `Accuracy: ${analysis.overallPercent ?? 0}%`;
+
+        const focus = document.createElement("div");
+
+        (analysis.focusAreas || []).forEach(area => {
+            const item = document.createElement("p");
+
+            item.textContent =
+                `${area.title}: ${area.howToFix || area.suspectedMisconception || ""}`;
+
+            focus.appendChild(item);
+        });
+
+        const steps = document.createElement("ul");
+
+        (analysis.nextSteps || []).forEach(step => {
+            const li = document.createElement("li");
+            li.textContent = step;
+            steps.appendChild(li);
+        });
+
+        elements.analysisResult.append(
+            heading,
+            summary,
+            accuracy,
+            focus,
+            steps
+        );
+
+    } catch (error) {
+        console.error(error);
+
+        elements.analysisResult.textContent =
+            "Unable to generate AI analysis. Please try again later.";
+    }
+}
+
+// Upload PDF and generate questions
+async function handleUpload() {
     const file = elements.pdfInput.files[0];
 
     if (!file) {
-        elements.uploadMessage.textContent =
-            "Please select a PDF first.";
+        alert("Please upload a PDF first.");
         return;
     }
 
     if (file.type !== "application/pdf") {
-        elements.uploadMessage.textContent =
-            "Please upload a PDF file.";
+        alert("Please select a PDF file.");
         return;
     }
 
+    elements.uploadButton.disabled = true;
+    elements.gameMessage.textContent =
+        "Extracting knowledge points...";
+
     try {
-        elements.uploadButton.disabled = true;
+        const base64 = await fileToBase64(file);
 
-        elements.uploadMessage.textContent =
-            "Extracting knowledge points...";
+        const extracted = await extractPdfInfo(base64);
 
-        const pdfBase64 = await fileToBase64(file);
+        concepts = extracted.concepts;
 
-        const result = await extractPdfInfo(pdfBase64);
+        elements.gameMessage.textContent =
+            "Generating quiz questions...";
 
-        if (!result.concepts?.length) {
-            throw new Error("No knowledge points found.");
-        }
+        const quizData =
+            await generateDiagnosisQuiz(concepts);
 
-        concepts = result.concepts;
+        quizId = quizData.quizId;
 
-        elements.uploadMessage.textContent =
-            `${concepts.length} knowledge points extracted successfully!`;
+        quizQuestions = quizData.questions;
+
+        questionManager.setQuestions(quizQuestions);
+
+        elements.gameMessage.textContent =
+            "Quiz ready! Press START GAME.";
 
         elements.startButton.disabled = false;
 
     } catch (error) {
         console.error(error);
 
-        elements.uploadMessage.textContent =
-            error.message;
+        elements.gameMessage.textContent =
+            `Error: ${error.message}`;
 
     } finally {
         elements.uploadButton.disabled = false;
     }
 }
 
-// ------------------------------------
-// GENERATE QUIZ
-// ------------------------------------
-
-async function createQuiz() {
-    quiz = await generateDiagnosisQuiz(
-        concepts,
-        1
-    );
-
-    if (!quiz.questions?.length) {
-        throw new Error("No questions generated.");
-    }
-
-    // Validate all questions before starting.
-    for (const question of quiz.questions) {
-        if (
-            !question.prompt ||
-            !Array.isArray(question.options) ||
-            !Number.isInteger(question.correctIndex) ||
-            !question.options[question.correctIndex]
-        ) {
-            throw new Error(
-                `Invalid question format: ${question.id}`
-            );
-        }
-    }
-
-    return quiz;
-}
-
-// ------------------------------------
-// START GAME
-// ------------------------------------
-
-async function startGame() {
-    try {
-        if (!concepts.length) {
-            elements.message.textContent =
-                "Please upload a PDF first.";
-            return;
-        }
-
-        elements.startButton.disabled = true;
-        elements.message.textContent =
-            "GENERATING QUESTIONS...";
-
-        elements.options.innerHTML = "";
-        elements.analysis.innerHTML = "";
-
-        await createQuiz();
-
-        game = new GameEngine(quiz.questions);
-
-        await game.startGame();
-
-        analysisStarted = false;
-
-        elements.startButton.hidden = true;
-        elements.restartButton.hidden = true;
-
-        elements.message.textContent = "FIGHT!";
-        elements.message.className = "game-message";
-
-        renderGame();
-
-    } catch (error) {
-        console.error(error);
-
-        elements.message.textContent =
-            error.message;
-
-    } finally {
-        elements.startButton.disabled = false;
-    }
-}
-
-// ------------------------------------
-// UPDATE HP
-// ------------------------------------
-
-function updateHealth(health) {
-    elements.playerHP.textContent =
-        health.playerHP;
-
-    elements.enemyHP.textContent =
-        health.enemyHP;
-
-    elements.playerBar.style.width =
-        `${health.playerHP}%`;
-
-    elements.enemyBar.style.width =
-        `${health.enemyHP}%`;
-}
-
-// ------------------------------------
-// UPDATE CHARACTER IMAGES
-// ------------------------------------
-
-function updateImages(playerState, enemyState) {
-    const playerImage = game.getImage(playerState);
-    const enemyImage = game.getImage(enemyState);
-
-    if (playerImage) {
-        elements.playerImage.src = playerImage.src;
-    }
-
-    if (enemyImage) {
-        elements.enemyImage.src = enemyImage.src;
-    }
-
-    elements.playerImage.className = playerState;
-    elements.enemyImage.className = enemyState;
-}
-
-// ------------------------------------
-// UPDATE SCORE
-// ------------------------------------
-
-function updateScore(score) {
-    elements.score.textContent =
-        `Correct: ${score.correct} | Wrong: ${score.wrong} | Accuracy: ${score.accuracy}%`;
-}
-
-// ------------------------------------
-// RENDER GAME
-// ------------------------------------
-
-function renderGame() {
-    if (!game) return;
-
-    const info = game.getGameInfo();
-
-    updateHealth(info.health);
-    updateImages(info.playerState, info.enemyState);
-    updateScore(info.score);
-
-    elements.progress.textContent =
-        `QUESTION ${info.progress.current} / ${info.progress.total}`;
-
-    const question = info.question;
-
-    if (!question) {
+function startGame() {
+    if (!quizQuestions.length) {
+        alert("Please upload a PDF and generate questions first.");
         return;
     }
 
-    elements.question.textContent =
-        question.prompt;
+    scoreManager.reset();
+    questionManager.reset();
 
-    elements.options.innerHTML = "";
+    game.startGame();
 
-    question.options.forEach((option, index) => {
-        const button = document.createElement("button");
+    elements.startButton.disabled = true;
+    elements.restartButton.hidden = true;
 
-        button.className = "answer-btn";
-        button.textContent = option;
+    elements.analysisResult.textContent = "";
 
-        button.addEventListener("click", () => {
-            handleAnswer(index);
-        });
+    elements.gameMessage.textContent =
+        "FIGHT!";
 
-        elements.options.appendChild(button);
-    });
+    updateDisplay();
+    renderQuestion();
 }
 
-// ------------------------------------
-// HANDLE ANSWER
-// ------------------------------------
+function restartGame() {
+    scoreManager.reset();
+    questionManager.reset();
 
-function handleAnswer(index) {
-    if (!game || game.status !== "playing") return;
+    game.resetGame();
 
-    // Prevent multiple clicks.
-    const buttons =
-        elements.options.querySelectorAll("button");
+    elements.restartButton.hidden = true;
+    elements.startButton.disabled = false;
 
-    buttons.forEach(button => {
-        button.disabled = true;
-    });
+    elements.gameMessage.textContent =
+        "Ready for another battle!";
 
-    const result = game.submitAnswer(index);
+    elements.analysisResult.textContent = "";
 
-    if (!result) return;
+    updateDisplay();
+    renderQuestion();
+}
 
-    updateHealth(result.health);
-    updateScore(result.score);
-
-    updateImages(
-        result.playerState,
-        result.enemyState
+// Event listeners
+if (checkElements()) {
+    elements.uploadButton.addEventListener(
+        "click",
+        handleUpload
     );
 
-    // Show correct answer feedback.
-    if (result.isCorrect) {
-        elements.message.textContent =
-            "CORRECT! PLAYER ATTACKS!";
-        elements.message.className = "game-message correct";
-    } else {
-        elements.message.textContent =
-            "WRONG! ENEMY COUNTERATTACKS!";
-        elements.message.className = "game-message wrong";
-    }
+    elements.startButton.addEventListener(
+        "click",
+        startGame
+    );
 
-    const correctOption =
-        quiz.questions.find(
-            q => q.id === Object.keys(game.getAnswers()).at(-1)
-        );
+    elements.restartButton.addEventListener(
+        "click",
+        restartGame
+    );
 
-    const correctAnswer =
-        quiz.questions.find(
-            q => q.id === Object.keys(game.getAnswers()).at(-1)
-        );
+    elements.startButton.disabled = true;
+    elements.restartButton.hidden = true;
 
-    const currentQuestion =
-        quiz.questions.find(
-            q => String(q.id) ===
-            String(Object.keys(game.getAnswers()).at(-1))
-        );
+    updateDisplay();
 
-    if (currentQuestion) {
-        const answerText =
-            currentQuestion.options[currentQuestion.correctIndex];
-
-        elements.message.textContent +=
-            result.isCorrect
-                ? ""
-                : ` Correct answer: ${answerText}`;
-    }
-
-    setTimeout(() => {
-        if (result.status === "win") {
-            finishGame("PLAYER WINS!", "win");
-
-        } else if (result.status === "gameover") {
-            finishGame("GAME OVER!", "gameover");
-
-        } else if (result.status === "questionsFinished") {
-            finishGame("QUESTIONS FINISHED!", "finished");
-
-        } else {
-            elements.message.className = "game-message";
-            renderGame();
-        }
-    }, 900);
-}
-
-// ------------------------------------
-// END GAME
-// ------------------------------------
-
-async function finishGame(message, resultType) {
-    elements.message.textContent = message;
-
-    elements.question.textContent =
-        message;
-
-    elements.options.innerHTML = "";
-
-    if (resultType === "win") {
-        elements.message.className =
-            "game-message victory-message";
-    } else if (resultType === "gameover") {
-        elements.message.className =
-            "game-message defeat-message";
-    }
-
-    elements.restartButton.hidden = false;
-
-    // Analyze results only once.
-    if (!analysisStarted) {
-        analysisStarted = true;
-        await showAnalysis();
-    }
-}
-
-// ------------------------------------
-// AI RESULT ANALYSIS
-// ------------------------------------
-
-async function showAnalysis() {
-    try {
-        elements.analysis.textContent =
-            "Analyzing your answers...";
-
-        const result = await analyzeQuizResult(
-            concepts,
-            quiz,
-            game.getAnswers()
-        );
-
-        elements.analysis.innerHTML = "";
-
-        const title = document.createElement("h3");
-        title.textContent = "QUIZ ANALYSIS";
-
-        const summary = document.createElement("p");
-        summary.textContent = result.summary;
-
-        const percentage = document.createElement("p");
-        percentage.textContent =
-            `Overall accuracy: ${result.overallPercent}%`;
-
-        elements.analysis.append(
-            title,
-            percentage,
-            summary
-        );
-
-        (result.focusAreas || []).forEach(area => {
-            const item = document.createElement("div");
-
-            const heading = document.createElement("h4");
-            heading.textContent = area.title;
-
-            const misconception = document.createElement("p");
-            misconception.textContent =
-                `Possible misconception: ${area.suspectedMisconception}`;
-
-            const suggestion = document.createElement("p");
-            suggestion.textContent =
-                `How to improve: ${area.howToFix}`;
-
-            item.append(
-                heading,
-                misconception,
-                suggestion
-            );
-
-            elements.analysis.appendChild(item);
+    checkBackend()
+        .then(() => {
+            console.log("Backend connected!");
+        })
+        .catch(() => {
+            console.log("Backend not available yet.");
         });
-
-        if (result.nextSteps?.length) {
-            const nextTitle = document.createElement("h4");
-            nextTitle.textContent = "NEXT STEPS";
-
-            elements.analysis.appendChild(nextTitle);
-
-            result.nextSteps.forEach(step => {
-                const p = document.createElement("p");
-                p.textContent = `• ${step}`;
-                elements.analysis.appendChild(p);
-            });
-        }
-
-    } catch (error) {
-        console.error("Analysis error:", error);
-
-        elements.analysis.textContent =
-            "Quiz analysis is currently unavailable.";
-    }
 }
-
-// ------------------------------------
-// RESTART
-// ------------------------------------
-
-async function restartGame() {
-    if (!concepts.length) return;
-
-    try {
-        elements.restartButton.disabled = true;
-
-        elements.analysis.innerHTML = "";
-        elements.message.textContent = "RESTARTING...";
-
-        game = new GameEngine(quiz.questions);
-
-        await game.startGame();
-
-        analysisStarted = false;
-
-        elements.restartButton.hidden = true;
-
-        elements.message.textContent = "FIGHT!";
-        elements.message.className = "game-message";
-
-        renderGame();
-
-    } catch (error) {
-        console.error(error);
-        elements.message.textContent = error.message;
-
-    } finally {
-        elements.restartButton.disabled = false;
-    }
-}
-
-// ------------------------------------
-// EVENT LISTENERS
-// ------------------------------------
-
-elements.uploadButton.addEventListener(
-    "click",
-    handlePDFUpload
-);
-
-elements.startButton.addEventListener(
-    "click",
-    startGame
-);
-
-elements.restartButton.addEventListener(
-    "click",
-    restartGame
-);

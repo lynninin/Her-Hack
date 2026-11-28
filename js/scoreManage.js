@@ -1,43 +1,52 @@
 
-export class ScoreManager {
+export default class ScoreManager {
     constructor() {
         this.reset();
     }
 
     reset() {
-        this.correctAnswers = 0;
-        this.wrongAnswers = 0;
-        this.totalAnswered = 0;
+        this.correct = 0;
+        this.wrong = 0;
+        this.total = 0;
         this.answers = {};
+        this.answerHistory = [];
     }
 
-    recordAnswer(questionId, selectedIndex, isCorrect) {
-        this.totalAnswered++;
+    recordAnswer(question, selectedIndex) {
+        const isCorrect =
+            selectedIndex === question.correctIndex;
+
+        this.answers[question.id] = selectedIndex;
+
+        this.answerHistory.push({
+            questionId: question.id,
+            selectedIndex,
+            correctIndex: question.correctIndex,
+            isCorrect
+        });
+
+        this.total++;
 
         if (isCorrect) {
-            this.correctAnswers++;
+            this.correct++;
         } else {
-            this.wrongAnswers++;
+            this.wrong++;
         }
 
-        this.answers[questionId] = selectedIndex;
-    }
-
-    getScore() {
         return {
-            correct: this.correctAnswers,
-            wrong: this.wrongAnswers,
-            total: this.totalAnswered,
+            isCorrect,
+            correct: this.correct,
+            wrong: this.wrong,
+            total: this.total,
             accuracy: this.getAccuracy()
         };
     }
 
     getAccuracy() {
-        if (this.totalAnswered === 0) return 0;
+        if (this.total === 0) return 0;
 
         return Math.round(
-            this.correctAnswers /
-            this.totalAnswered * 100
+            (this.correct / this.total) * 100
         );
     }
 
@@ -45,10 +54,12 @@ export class ScoreManager {
         return { ...this.answers };
     }
 
-    reset() {
-        this.correctAnswers = 0;
-        this.wrongAnswers = 0;
-        this.totalAnswered = 0;
-        this.answers = {};
+    getSummary() {
+        return {
+            correct: this.correct,
+            wrong: this.wrong,
+            total: this.total,
+            accuracy: this.getAccuracy()
+        };
     }
 }

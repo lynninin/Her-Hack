@@ -1,14 +1,10 @@
 
-export class CombatSystem {
+export default class CombatSystem {
     constructor() {
         this.maxHP = 100;
+        this.playerHP = 100;
+        this.enemyHP = 100;
         this.damage = 20;
-        this.reset();
-    }
-
-    reset() {
-        this.playerHP = this.maxHP;
-        this.enemyHP = this.maxHP;
     }
 
     playerAttack() {
@@ -17,7 +13,7 @@ export class CombatSystem {
             this.enemyHP - this.damage
         );
 
-        return this.getHealth();
+        return this.enemyHP;
     }
 
     enemyAttack() {
@@ -26,22 +22,30 @@ export class CombatSystem {
             this.playerHP - this.damage
         );
 
-        return this.getHealth();
-    }
-
-    getHealth() {
-        return {
-            playerHP: this.playerHP,
-            enemyHP: this.enemyHP,
-            maxHP: this.maxHP
-        };
+        return this.playerHP;
     }
 
     isPlayerWinner() {
-        return this.enemyHP <= 0;
+        return this.enemyHP === 0;
     }
 
     isGameOver() {
-        return this.playerHP <= 0;
+        return this.playerHP === 0;
+    }
+
+    reset() {
+        this.playerHP = this.maxHP;
+        this.enemyHP = this.maxHP;
+    }
+
+    getStatus() {
+        return {
+            playerHP: this.playerHP,
+            enemyHP: this.enemyHP,
+            playerPercent: this.playerHP / this.maxHP * 100,
+            enemyPercent: this.enemyHP / this.maxHP * 100,
+            winner: this.isPlayerWinner(),
+            gameOver: this.isGameOver()
+        };
     }
 }
