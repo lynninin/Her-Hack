@@ -4,7 +4,8 @@ import {
     generateDiagnosisQuiz,
     analyzeQuizResult,
     fileToBase64,
-    checkBackend
+    checkBackend,
+    submitAnswer
 } from "./api.js";
 
 import GameEngine from "./gameEngine.js";
