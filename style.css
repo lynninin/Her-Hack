@@ -11,16 +11,13 @@
 
 body {
     min-height: 100vh;
+    background: radial-gradient(
+        circle at center,
+        #29204f 0%,
+        #100d22 75%
+    );
 
-    background:
-        radial-gradient(
-            circle at center,
-            #29204f 0%,
-            #100d22 75%
-        );
-
-    color: #ffffff;
-
+    color: white;
     font-family: "Courier New", monospace;
 
     display: flex;
@@ -39,7 +36,6 @@ body {
     max-width: 1000px;
 
     background: #211a3d;
-
     border: 5px solid #facc15;
 
     box-shadow:
@@ -47,7 +43,6 @@ body {
         0 0 30px #9333ea;
 
     padding: 25px;
-
     text-align: center;
 }
 
@@ -62,29 +57,23 @@ body {
 
 .subtitle {
     color: #c084fc;
-
     font-size: 12px;
-
     letter-spacing: 4px;
-
     margin-bottom: 10px;
 }
 
 .game-header h1 {
     color: #facc15;
-
     font-size: clamp(28px, 5vw, 48px);
 
     text-shadow:
         4px 4px #9333ea,
-        6px 6px #000000;
+        6px 6px black;
 }
 
 .header-description {
     color: #c4b5fd;
-
     margin-top: 12px;
-
     font-size: 13px;
 }
 
@@ -95,55 +84,38 @@ body {
 
 .upload-section {
     background: #17132c;
-
     border: 2px solid #7c3aed;
-
     padding: 20px;
-
     margin-bottom: 25px;
 }
 
 .upload-section h2 {
     color: #facc15;
-
     font-size: 17px;
-
     margin-bottom: 12px;
 }
 
 .upload-section p {
     color: #c4b5fd;
-
     font-size: 13px;
-
     margin-bottom: 12px;
 }
 
 #pdf-input {
     width: 100%;
-
     color: white;
-
     padding: 12px;
-
     border: 1px dashed #a78bfa;
-
     margin-bottom: 12px;
 }
 
 .upload-btn {
     background: #6d28d9;
-
     color: white;
-
     border: 2px solid #c084fc;
-
     padding: 12px 25px;
-
     font-family: inherit;
-
     font-weight: bold;
-
     cursor: pointer;
 }
 
@@ -162,65 +134,49 @@ body {
 
 .health-container {
     display: flex;
-
     justify-content: space-between;
-
     gap: 25px;
-
-    margin-bottom: 25px;
+    margin-bottom: 20px;
 }
 
 .health-box {
     flex: 1;
-
     text-align: left;
 }
 
 .health-heading {
     display: flex;
-
     justify-content: space-between;
-
     align-items: center;
-
     margin-bottom: 8px;
 }
 
 .health-heading h3 {
     font-size: 16px;
-
     color: #facc15;
 }
 
 .health-heading span {
     font-size: 18px;
-
     font-weight: bold;
 }
 
 .health-box p {
     color: #c4b5fd;
-
     font-size: 11px;
-
     margin-top: 6px;
 }
 
 .health-track {
     height: 22px;
-
     background: #100d22;
-
     border: 2px solid white;
-
     overflow: hidden;
 }
 
 .health-fill {
     height: 100%;
-
     width: 100%;
-
     transition: width 0.5s ease;
 }
 
@@ -234,204 +190,95 @@ body {
 
 
 /* ==================================
-   FIGHTING ARENA
+   BATTLE ARENA
+   ONE COMPLETE IMAGE
 ================================== */
 
 .game-arena {
-    min-height: 330px;
+    width: 100%;
+    max-width: 850px;
 
-    position: relative;
+    height: 320px;
 
-    display: flex;
-
-    justify-content: space-around;
-
-    align-items: center;
-
-    padding: 25px 15px;
+    margin: 0 auto;
 
     overflow: hidden;
 
-    border: 4px solid #a78bfa;
-
-    background:
-        linear-gradient(
-            180deg,
-            rgba(20, 12, 48, 0.35),
-            rgba(12, 8, 28, 0.85)
-        ),
-        repeating-linear-gradient(
-            0deg,
-            #30204f,
-            #30204f 3px,
-            #211735 3px,
-            #211735 6px
-        );
-}
-
-.game-arena::before {
-    content: "";
-
-    position: absolute;
-
-    inset: 0;
-
-    pointer-events: none;
-
-    background:
-        linear-gradient(
-            transparent 96%,
-            rgba(255, 255, 255, 0.08) 100%
-        );
-
-    background-size: 100% 5px;
-}
-
-.character {
-    position: relative;
-
-    z-index: 1;
+    border: 3px solid #a78bfa;
+    background: #100d22;
 
     display: flex;
-
-    flex-direction: column;
-
+    justify-content: center;
     align-items: center;
-
-    gap: 12px;
-
-    width: 40%;
 }
 
-.character img {
+#arena-image {
+    display: block;
+
     width: 100%;
-
-    max-width: 220px;
-
-    height: 230px;
+    height: 100%;
 
     object-fit: contain;
-
-    image-rendering: pixelated;
-
-    transition: transform 0.25s ease;
-}
-
-.character h3 {
-    color: #facc15;
-
-    font-size: 17px;
-
-    text-shadow: 2px 2px #000000;
-}
-
-.versus {
-    position: relative;
-
-    z-index: 2;
-
-    color: #facc15;
-
-    font-size: clamp(25px, 5vw, 45px);
-
-    font-weight: bold;
-
-    text-shadow:
-        3px 3px #ef4444,
-        5px 5px #000000;
+    object-position: center;
 }
 
 
 /* ==================================
-   CHARACTER ANIMATIONS
+   IMAGE ANIMATIONS
 ================================== */
 
-#player-image.attacking {
-    animation: playerAttack 0.45s ease;
+#arena-image.attacking {
+    animation: arenaAttack 0.45s ease;
 }
 
-#enemy-image.attacking {
-    animation: enemyAttack 0.45s ease;
+#arena-image.hurt {
+    animation: arenaHurt 0.45s ease;
 }
 
-#player-image.hurt,
-#enemy-image.hurt {
-    animation: hurtAnimation 0.45s ease;
+#arena-image.victory {
+    animation: arenaVictory 0.8s ease;
 }
 
-#player-image.victory {
-    animation: victoryAnimation 0.8s ease;
+#arena-image.defeat {
+    animation: arenaDefeat 0.8s ease forwards;
 }
 
-#enemy-image.victory {
-    animation: victoryAnimation 0.8s ease;
-}
-
-#player-image.defeat,
-#enemy-image.defeat {
-    animation: defeatAnimation 0.8s ease forwards;
-}
-
-@keyframes playerAttack {
-    0% {
-        transform: translateX(0);
-    }
-
-    50% {
-        transform: translateX(45px);
-    }
-
-    100% {
-        transform: translateX(0);
-    }
-}
-
-@keyframes enemyAttack {
-    0% {
-        transform: translateX(0);
-    }
-
-    50% {
-        transform: translateX(-45px);
-    }
-
-    100% {
-        transform: translateX(0);
-    }
-}
-
-@keyframes hurtAnimation {
+@keyframes arenaAttack {
     0%, 100% {
         transform: translateX(0);
-        filter: brightness(1);
-    }
-
-    25%, 75% {
-        transform: translateX(-8px);
-        filter: brightness(2);
     }
 
     50% {
         transform: translateX(8px);
-        filter: brightness(0.5);
     }
 }
 
-@keyframes victoryAnimation {
+@keyframes arenaHurt {
+    0%, 100% {
+        filter: brightness(1);
+        transform: translateX(0);
+    }
+
+    50% {
+        filter: brightness(0.7);
+        transform: translateX(5px);
+    }
+}
+
+@keyframes arenaVictory {
     0%, 100% {
         transform: translateY(0);
     }
 
     50% {
-        transform: translateY(-25px);
+        transform: translateY(-10px);
     }
 }
 
-@keyframes defeatAnimation {
+@keyframes arenaDefeat {
     to {
-        transform: rotate(15deg) translateY(15px);
         filter: grayscale(1);
-        opacity: 0.7;
+        opacity: 0.75;
     }
 }
 
@@ -446,11 +293,8 @@ body {
 
 .game-message {
     color: #facc15;
-
     font-size: 20px;
-
     margin-bottom: 12px;
-
     text-shadow: 2px 2px #9333ea;
 }
 
@@ -464,21 +308,17 @@ body {
 
 .victory-message {
     color: #facc15;
-
     font-size: 28px;
-
-    animation: victoryAnimation 0.8s infinite;
+    animation: arenaVictory 0.8s infinite;
 }
 
 .defeat-message {
     color: #fb7185;
-
     font-size: 28px;
 }
 
 #progress {
     color: #c4b5fd;
-
     font-size: 13px;
 }
 
@@ -489,25 +329,18 @@ body {
 
 .quiz-container {
     background: #151128;
-
     border: 3px solid #7c3aed;
-
     padding: 22px;
-
     margin-top: 15px;
 }
 
 .quiz-heading {
     display: flex;
-
     justify-content: space-between;
-
     gap: 10px;
 
     color: #c084fc;
-
     font-size: 11px;
-
     letter-spacing: 2px;
 
     margin-bottom: 18px;
@@ -515,53 +348,39 @@ body {
 
 #question {
     font-size: 19px;
-
     line-height: 1.5;
-
     color: white;
-
     margin-bottom: 22px;
 }
 
 .options-container {
     display: grid;
-
     grid-template-columns: 1fr 1fr;
-
     gap: 12px;
 }
 
 .answer-btn {
     padding: 15px;
-
     background: #4c1d95;
-
     border: 3px solid #a78bfa;
-
     color: white;
 
     font-family: inherit;
-
     font-size: 14px;
-
     font-weight: bold;
 
     cursor: pointer;
-
     transition: 0.2s;
 }
 
 .answer-btn:hover:not(:disabled) {
     background: #7c3aed;
-
     border-color: #facc15;
-
     transform: translateY(-3px);
 }
 
 .answer-btn:disabled {
     opacity: 0.5;
-
     cursor: not-allowed;
 }
 
@@ -572,25 +391,19 @@ body {
 
 .score-section {
     background: #17132c;
-
     border: 2px solid #22c55e;
-
     padding: 15px;
-
     margin-top: 20px;
 }
 
 .score-section h3 {
     color: #4ade80;
-
     font-size: 14px;
-
     margin-bottom: 8px;
 }
 
 #score {
     color: white;
-
     font-size: 13px;
 }
 
@@ -606,25 +419,20 @@ body {
 .start-btn,
 .restart-btn {
     width: 100%;
-
     max-width: 280px;
 
     padding: 16px;
 
     background: #b45309;
-
     color: white;
 
     border: 3px solid #facc15;
 
     font-family: inherit;
-
     font-weight: bold;
-
     font-size: 16px;
 
     cursor: pointer;
-
     transition: 0.2s;
 }
 
@@ -635,16 +443,19 @@ body {
 .start-btn:hover:not(:disabled),
 .restart-btn:hover:not(:disabled) {
     transform: scale(1.04);
-
     filter: brightness(1.2);
 }
 
 .start-btn:disabled,
 .restart-btn:disabled {
     opacity: 0.5;
-
     cursor: not-allowed;
 }
+
+
+/* ==================================
+   HIDDEN ELEMENTS
+================================== */
 
 [hidden] {
     display: none !important;
@@ -657,35 +468,28 @@ body {
 
 .analysis-section {
     margin-top: 25px;
-
     padding: 20px;
 
     background: #17132c;
-
     border: 2px solid #c084fc;
 
     text-align: left;
-
     line-height: 1.7;
 }
 
 .analysis-section h3 {
     color: #facc15;
-
     margin-bottom: 12px;
 }
 
 .analysis-section h4 {
     color: #c084fc;
-
     margin-top: 15px;
 }
 
 .analysis-section p {
     color: #e9d5ff;
-
     font-size: 13px;
-
     margin-top: 8px;
 }
 
@@ -696,11 +500,8 @@ body {
 
 .game-footer {
     margin-top: 25px;
-
     color: #a78bfa;
-
     font-size: 11px;
-
     letter-spacing: 3px;
 }
 
@@ -732,21 +533,7 @@ body {
     }
 
     .game-arena {
-        min-height: 230px;
-
-        padding: 10px 5px;
-    }
-
-    .character img {
-        height: 155px;
-    }
-
-    .character h3 {
-        font-size: 12px;
-    }
-
-    .options-container {
-        grid-template-columns: 1fr;
+        height: 210px;
     }
 
     #question {
@@ -755,5 +542,9 @@ body {
 
     .quiz-heading {
         font-size: 9px;
+    }
+
+    .options-container {
+        grid-template-columns: 1fr;
     }
 }
