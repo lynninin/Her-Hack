@@ -13,7 +13,7 @@
  * checking Google's models page.
  */
 
-const DEFAULT_MODEL = "gemini-4-hydrogen";
+const DEFAULT_MODEL = "gemini-3.8-flash";
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 // ---------------------------------------------------------------------------
@@ -184,42 +184,38 @@ Concepts (JSON):
 ${JSON.stringify(slim)}
 
 {
-  "game_id": "game_xxx where x is a digit ",
-  "topic": "topic of the pdf",
   "questions": [
     {
-      "id": 1,
-      "question": "Your question 1",
+      "id": "q1",
+      "conceptId": "c1",
+      "prompt": "Your question",
       "options": [
-        "A)...",
-        "B)...",
-        "C)...",
-        "D)..."
+        "Option A",
+        "Option B",
+        "Option C",
+        "Option D"
       ],
-      "correct_answer": "A/B/C/D",
-      "difficulty": "easy/medium/hard"
-    },
-    {
-      "id": 2,
-      "question": "Which keyword declares a variable?",
-      "options": [
-        "function",
-        "let",
-        "return",
-        "import"
+      "correctIndex": 0,
+      "optionMisconceptions": [
+        null,
+        "Misconception behind option B",
+        "Misconception behind option C",
+        "Misconception behind option D"
       ],
-      "correct_answer": "let",
-      "difficulty": "easy"
+      "explanation": "Explanation of the correct answer"
     }
   ]
 }
-
-
 Rules:
-- ${questionsPerConcept} question(s) per concept, conceptId must match a given id.
-- 4 options each. Wrong options must be plausible and each reflect a DIFFERENT common misconception.
-- optionMisconceptions has the same length as options; use null for the correct option.
-- Test understanding (predict, apply, compare), not just definitions.
+- Generate the requested number of questions per concept.
+- Every question must have a conceptId matching one of the supplied concepts.
+- Every question must have a unique string id.
+- Use exactly 4 options per question.
+- correctIndex must be a zero-based integer (0, 1, 2, or 3).
+- optionMisconceptions must have exactly 4 entries.
+- The correct option's misconception must be null.
+- Each incorrect option must represent a different plausible misconception.
+- Include a brief explanation of the correct answer.
 - Use only facts consistent with the concept summaries.`;
 
   const out = await callGeminiJson([textPart(prompt)], { temperature: 0.6 });
@@ -229,103 +225,69 @@ Rules:
 // ---------------------------------------------------------------------------
 // TASK 3: Analyse quiz results and find areas of focus
 // ---------------------------------------------------------------------------
-
 /**
- * Scores are computed in plain code (reliable). Gemini only writes the
- * human-friendly interpretation from those facts.
+ * Asks Gemini why the learner's wrong answers are incorrect compared to the right answers.
+ * Assumes `callGeminiJson` and `textPart` already exist in gemini.js.
  *
- * @param {{ concepts: Array, quiz: {questions:Array}, answers: Record<string, number> }} input
- *   answers maps questionId -> chosen option index
+ * @param {{ mistakes: Array, concepts?: Array }} input
  */
-export async function analyzeQuizResult({ concepts, quiz, answers }) {
-  assert(quiz?.questions?.length, "quiz is required");
-  assert(answers && typeof answers === "object", "answers are required");
-
-  // 1) Deterministic scoring per concept.
-  const perConcept = {};
-  const wrongDetails = [];
-  for (const q of quiz.questions) {
-    const chosen = answers[q.id];
-    const correct = chosen === q.correctIndex;
-    const bucket = (perConcept[q.conceptId] ||= { asked: 0, correct: 0 });
-    bucket.asked += 1;
-    if (correct) bucket.correct += 1;
-    else if (Number.isInteger(chosen) && q.options[chosen] !== undefined) {
-      wrongDetails.push({
-        conceptId: q.conceptId,
-        question: q.prompt,
-        chosen: q.options[chosen],
-        correctAnswer: q.options[q.correctIndex],
-        revealedMisconception: q.optionMisconceptions?.[chosen] || null,
-      });
-    }
+export async function diagnoseWrongAnswers({ mistakes, concepts = [] }) {
+  if (!Array.isArray(mistakes)) {
+    throw new Error("mistakes must be an array");
   }
 
-  const titleById = Object.fromEntries(concepts.map((c) => [c.id, c.title]));
-  const scores = Object.entries(perConcept).map(([conceptId, s]) => ({
-    conceptId,
-    title: titleById[conceptId] || conceptId,
-    asked: s.asked,
-    correct: s.correct,
-    percent: Math.round((s.correct / s.asked) * 100),
-  }));
-  const overallPercent = Math.round(
-    (scores.reduce((n, s) => n + s.correct, 0) /
-      Math.max(1, scores.reduce((n, s) => n + s.asked, 0))) * 100
-  );
-
-  // Nothing wrong -> no need to call the AI.
-  if (wrongDetails.length === 0) {
+  if (mistakes.length === 0) {
     return {
-      overallPercent,
-      scores,
-      focusAreas: [],
-      summary: "Great work! No gaps found in this quiz.",
-      nextSteps: ["Move on to the next topic or try harder questions."],
+      summary: "Great job—every answer was right!",
+      diagnoses: [],
     };
   }
 
-  // 2) Gemini interprets the mistakes.
+  const titleById = Object.fromEntries(
+    concepts.map((c) => [String(c.id), c.title])
+  );
+
+  const slimMistakes = mistakes.map((m) => ({
+    questionId: m.questionId,
+    conceptId: m.conceptId,
+    conceptTitle: m.conceptId ? titleById[String(m.conceptId)] || m.conceptId : null,
+    question: m.question,
+    wrongAnswer: m.wrongAnswer,
+    correctAnswer: m.correctAnswer,
+    revealedMisconception: m.revealedMisconception || null,
+  }));
+
   const prompt = `
-A learner took a diagnosis quiz. Interpret their mistakes kindly and specifically.
+Explain why each wrong answer is incorrect compared to the correct answer.
 
-Scores per concept: ${JSON.stringify(scores)}
-Mistakes: ${JSON.stringify(wrongDetails)}
+Mistakes (JSON):
+${JSON.stringify(slimMistakes)}
 
-Return ONLY JSON in exactly this shape:
+Return ONLY JSON in this exact shape:
 {
-  "summary": "2 encouraging sentences",
-  "focusAreas": [
+  "summary": "2 brief, encouraging sentences summarizing the main error pattern",
+  "diagnoses": [
     {
+      "questionId": "q1",
       "conceptId": "c1",
-      "priority": 1,
-      "suspectedMisconception": "what the learner probably believes",
-      "evidence": "which answers suggest this",
-      "howToFix": "one concrete suggestion"
+      "wrongAnswer": "what the user picked",
+      "correctAnswer": "the right answer",
+      "whyWrong": "clear 1-2 sentence explanation of why the wrong answer fails and what the learner may be thinking",
+      "howToFix": "one short tip to get it right next time"
     }
-  ],
-  "nextSteps": ["short action 1", "short action 2"]
+  ]
 }
 
 Rules:
-- Only include concepts that appear in the mistakes. priority 1 = most urgent.
-- Say "probably" or "may" because this is an inference, not a certainty.
-- Be encouraging, never judgmental.`;
+- Include one diagnosis object for every item in Mistakes.
+- Use "may" or "probably" when guessing the learner's reasoning.
+- Keep tone helpful and non-judgmental.`;
 
-  const ai = await callGeminiJson([textPart(prompt)], { temperature: 0.5 });
-
-  const known = new Set(concepts.map((c) => c.id));
-  const focusAreas = (ai.focusAreas || [])
-    .filter((f) => known.has(f.conceptId))
-    .map((f) => ({ ...f, title: titleById[f.conceptId] }))
-    .sort((a, b) => (a.priority || 9) - (b.priority || 9));
+  const out = await callGeminiJson([textPart(prompt)], { temperature: 0.4 });
 
   return {
-    overallPercent,
-    scores,
-    focusAreas,
-    summary: ai.summary || "",
-    nextSteps: Array.isArray(ai.nextSteps) ? ai.nextSteps : [],
+    summary: typeof out?.summary === "string" ? out.summary : "",
+    diagnoses: Array.isArray(out?.diagnoses) ? out.diagnoses : [],
   };
 }
 //For the animation

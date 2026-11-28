@@ -5,9 +5,14 @@ import crypto from "node:crypto";
 import {
   extractPdfInfo,
   generateDiagnosisQuiz,
-  analyzeQuizResult,
+  diagnoseWrongAnswers,
   generateAnimationLesson,
 } from "./gemini.js";
+
+import {
+  gradeOneQuestion,
+  gradeQuizAnswers
+} from "./grader.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -87,52 +92,154 @@ app.post("/api/quiz", async (req, res) => {
   }
 });
 
-// 3. POST /api/analyze — Compute accuracy + misconception diagnosis for Yuki & game summary
-app.post("/api/analyze", async (req, res) => {
+// POST /api/answer
+// Grades ONE question at a time.
+
+app.post("/api/answer", async (req, res) => {
   try {
-    const { quizId, concepts, quiz, answers } = req.body || {};
-    if (!answers || typeof answers !== "object") {
-      return res.status(400).json({ error: "answers object ({ [questionId]: optionIndex }) is required." });
-    }
+    const {
+      quizId,
+      questionId,
+      answerIndex,
+      attemptId
+    } = req.body || {};
 
-    const stored = quizId ? quizStore.get(quizId) : null;
-    const resolvedQuiz = quiz?.questions?.length ? quiz : stored?.quiz;
-    const resolvedConcepts = Array.isArray(concepts) && concepts.length ? concepts : stored?.concepts || [];
-
-    if (!resolvedQuiz?.questions?.length) {
+    // Validate request
+    if (!quizId || !questionId || !attemptId) {
       return res.status(400).json({
-        error: "quiz (with questions) or a valid quizId from /api/quiz is required.",
+        error: "quizId, questionId and attemptId are required."
       });
     }
 
-    const analysis = await analyzeQuizResult({
-      concepts: resolvedConcepts,
-      quiz: resolvedQuiz,
-      answers,
-    });
+    if (
+      answerIndex !== null &&
+      !Number.isInteger(answerIndex)
+    ) {
+      return res.status(400).json({
+        error: "answerIndex must be an integer or null."
+      });
+    }
 
-    const totalAsked = analysis.scores.reduce((sum, s) => sum + s.asked, 0);
-    const totalCorrect = analysis.scores.reduce((sum, s) => sum + s.correct, 0);
+    // Find quiz
+    const stored = quizStore.get(quizId);
 
+    if (!stored) {
+      return res.status(404).json({
+        error: "Quiz not found."
+      });
+    }
+
+    // Find question
+    const question = stored.quiz.questions.find(
+      q => String(q.id) === String(questionId)
+    );
+
+    if (!question) {
+      return res.status(404).json({
+        error: "Question not found."
+      });
+    }
+
+    // Grade answer
+    const result = gradeOneQuestion(
+      question,
+      answerIndex
+    );
+
+    // TODO: Save result to your database here.
+    // await saveAnswerToDatabase({
+    //   quizId,
+    //   attemptId,
+    //   ...result
+    // });
+
+    // Return feedback
     return res.json({
-      quizId: quizId || null,
-      accuracy: {
-        overallPercent: analysis.overallPercent,
-        totalCorrect,
-        totalAsked,
-        byConcept: analysis.scores,
-      },
-      overallPercent: analysis.overallPercent,
-      scores: analysis.scores,
-      focusAreas: analysis.focusAreas,
-      summary: analysis.summary,
-      nextSteps: analysis.nextSteps,
+      questionId: result.questionId,
+      isCorrect: result.isCorrect,
+      chosenAnswer: result.chosenAnswer,
+      correctAnswer: result.correctAnswer,
+      explanation: result.explanation
     });
+
   } catch (err) {
-    console.error("[POST /api/analyze]", err);
-    return res.status(500).json({ error: err.message || "Failed to analyze quiz results." });
+    console.error("[POST /api/answer]", err);
+
+    return res.status(500).json({
+      error: err.message || "Failed to grade answer."
+    });
   }
 });
+
+// 3. POST /api/analyze — Compute accuracy + misconception diagnosis for Yuki & game summary
+
+app.post("/api/analyze", async (req, res) => {
+  try {
+    const { quizId, concepts, quiz, answers } = req.body || {};
+
+    if (
+      !answers ||
+      typeof answers !== "object" ||
+      Array.isArray(answers)
+    ) {
+      return res.status(400).json({
+        error: "answers object is required."
+      });
+    }
+
+    const stored = quizId ? quizStore.get(quizId) : null;
+
+    const resolvedQuiz =
+      quiz?.questions?.length ? quiz : stored?.quiz;
+
+    const resolvedConcepts =
+      Array.isArray(concepts) && concepts.length
+        ? concepts
+        : stored?.concepts || [];
+
+    if (!resolvedQuiz?.questions?.length) {
+      return res.status(400).json({
+        error: "Quiz or valid quizId is required."
+      });
+    }
+
+    // 1. Grade the entire quiz using JavaScript
+    const graded = gradeQuizAnswers({
+      questions: resolvedQuiz.questions,
+      answers
+    });
+
+    // 2. Ask Gemini to diagnose mistakes
+    const diagnosis = await diagnoseWrongAnswers({
+      mistakes: graded.mistakes,
+      concepts: resolvedConcepts
+    });
+
+    // 3. Return combined results
+    return res.json({
+      quizId: quizId || null,
+
+      accuracy: {
+        correctCount: graded.correctCount,
+        totalQuestions: graded.totalQuestions,
+        accuracyPercent: graded.accuracyPercent
+      },
+
+      results: graded.results,
+      mistakes: graded.mistakes,
+
+      diagnosis: diagnosis
+    });
+
+  } catch (err) {
+    console.error("[POST /api/analyze]", err);
+
+    return res.status(500).json({
+      error: err.message || "Failed to analyze quiz."
+    });
+  }
+});
+
 
 // 4. POST /api/animation — Generate Lynn's Knowledge Forest SVG lesson JSON
 app.post("/api/animation", async (req, res) => {
