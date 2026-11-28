@@ -1,112 +1,240 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Arcade Learning Fighter</title>
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
 
-    <link rel="stylesheet" href="style.css">
+    <title>Pixel Fighter Quiz</title>
+
+    <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
 
-    <header>
-        <h1>ARCADE FIGHTER</h1>
-        <p class="subtitle">LEARN • FIGHT • WIN</p>
-    </header>
-
     <main class="game-container">
 
-        <!-- Game Status -->
-        <section class="game-status">
-            <span id="gameStatus">READY TO FIGHT?</span>
-        </section>
+        <!-- GAME TITLE -->
 
-        <!-- Fighting Arena -->
-        <section class="arena">
+        <header class="game-header">
+            <p class="subtitle">RETRO ARCADE QUIZ GAME</p>
 
-            <!-- Player -->
-            <div class="fighter player">
-                <div class="health-container">
-                    <span>PLAYER</span>
-                    <div class="health-bar">
-                        <div id="playerHealth" class="health-fill"></div>
-                    </div>
-                </div>
+            <h1>PIXEL FIGHTER</h1>
 
-                <div class="fighter-placeholder">
-                    🥊
-                </div>
+            <p class="header-description">
+                Answer correctly. Fight your enemy. Become the champion!
+            </p>
+        </header>
 
-                <p>PLAYER 1</p>
-            </div>
 
-            <!-- VS -->
-            <div class="versus">VS</div>
+        <!-- PDF UPLOAD -->
 
-            <!-- Enemy -->
-            <div class="fighter enemy">
-                <div class="health-container">
-                    <span>OPPONENT</span>
-                    <div class="health-bar">
-                        <div id="enemyHealth" class="health-fill"></div>
-                    </div>
-                </div>
+        <section class="upload-section">
 
-                <div class="fighter-placeholder">
-                    🥋
-                </div>
+            <h2>UPLOAD YOUR STUDY MATERIAL</h2>
 
-                <p>CPU PLAYER</p>
-            </div>
-
-        </section>
-
-        <!-- Question Area -->
-        <section class="question-panel">
-
-            <h2>KNOWLEDGE BATTLE</h2>
-
-            <p id="questionText">
-                Your challenge will appear here!
+            <p>
+                Upload a PDF to generate your quiz questions.
             </p>
 
+            <input
+                type="file"
+                id="pdf-input"
+                accept=".pdf,application/pdf"
+            >
+
+            <button
+                id="upload-button"
+                class="upload-btn"
+                type="button"
+            >
+                UPLOAD PDF
+            </button>
+
+            <p id="upload-message">
+                No PDF uploaded yet.
+            </p>
+
+        </section>
+
+
+        <!-- HEALTH BARS -->
+
+        <section class="health-container">
+
+            <div class="health-box player-health">
+
+                <div class="health-heading">
+                    <h3>PLAYER 1</h3>
+                    <span id="player-hp">100</span>
+                </div>
+
+                <div class="health-track">
+                    <div
+                        id="player-bar"
+                        class="health-fill player-fill"
+                    ></div>
+                </div>
+
+                <p>PLAYER HP</p>
+
+            </div>
+
+
+            <div class="health-box enemy-health">
+
+                <div class="health-heading">
+                    <h3>ENEMY</h3>
+                    <span id="enemy-hp">100</span>
+                </div>
+
+                <div class="health-track">
+                    <div
+                        id="enemy-bar"
+                        class="health-fill enemy-fill"
+                    ></div>
+                </div>
+
+                <p>ENEMY HP</p>
+
+            </div>
+
+        </section>
+
+
+        <!-- FIGHTING ARENA -->
+
+        <section class="game-arena">
+
+            <div class="character player-character">
+
+                <img
+                    id="player-image"
+                    src="assets/standing.png"
+                    alt="Player character"
+                >
+
+                <h3>PLAYER</h3>
+
+            </div>
+
+
+            <div class="versus">
+                VS
+            </div>
+
+
+            <div class="character enemy-character">
+
+                <img
+                    id="enemy-image"
+                    src="assets/standing.png"
+                    alt="Enemy character"
+                >
+
+                <h3>ENEMY</h3>
+
+            </div>
+
+        </section>
+
+
+        <!-- GAME MESSAGE -->
+
+        <section class="battle-message">
+
+            <h2 id="message">
+                READY TO FIGHT!
+            </h2>
+
+            <p id="progress">
+                QUESTION 0 / 0
+            </p>
+
+        </section>
+
+
+        <!-- QUIZ -->
+
+        <section class="quiz-container">
+
+            <div class="quiz-heading">
+                <span>QUESTION</span>
+                <span>SELECT YOUR ANSWER</span>
+            </div>
+
+            <h2 id="question">
+                Upload your PDF to begin.
+            </h2>
+
             <div id="options" class="options-container">
-                <p>Waiting for questions...</p>
+                <!-- Answer buttons generated by main.js -->
             </div>
 
         </section>
 
-        <!-- Score -->
-        <section class="score-panel">
-            <div>
-                <span>SCORE</span>
-                <h2 id="score">0</h2>
-            </div>
 
-            <div>
-                <span>ROUND</span>
-                <h2 id="round">0</h2>
-            </div>
+        <!-- SCORE -->
 
-            <div>
-                <span>ACCURACY</span>
-                <h2 id="accuracy">0%</h2>
-            </div>
+        <section class="score-section">
+
+            <h3>BATTLE STATISTICS</h3>
+
+            <p id="score">
+                Correct: 0 | Wrong: 0 | Accuracy: 0%
+            </p>
+
         </section>
 
-        <!-- Game Controls -->
-        <section class="controls">
-            <button id="startButton">START GAME</button>
+
+        <!-- GAME CONTROLS -->
+
+        <section class="game-controls">
+
+            <button
+                id="start-button"
+                class="start-btn"
+                type="button"
+                disabled
+            >
+                START GAME
+            </button>
+
+            <button
+                id="restart-button"
+                class="restart-btn"
+                type="button"
+                hidden
+            >
+                PLAY AGAIN
+            </button>
+
         </section>
+
+
+        <!-- AI ANALYSIS -->
+
+        <section
+            id="analysis"
+            class="analysis-section"
+        ></section>
+
+
+        <!-- FOOTER -->
+
+        <footer class="game-footer">
+            <p>INSERT COIN TO CONTINUE</p>
+        </footer>
 
     </main>
 
-    <footer>
-        <p>ARCADE LEARNING FIGHTER © 2026</p>
-    </footer>
+
+    <script type="module" src="./main.js"></script>
 
 </body>
 
