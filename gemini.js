@@ -1,0 +1,378 @@
+/**
+ * gemini.js — all Gemini API work in ONE file.
+ *
+ * Exports:
+ *   1. extractPdfInfo({ pdfBase64 })            -> knowledge points (tree)
+ *   2. generateDiagnosisQuiz({ concepts })      -> quiz that exposes misconceptions
+ *   3. analyzeQuizResult({ concepts, quiz, answers }) -> scores + areas of focus
+ *   4. generateReels({ concept })               -> reel cards + diagram spec
+ *
+ * Works in Deno (Base44 backend functions) and Node 18+ (global fetch).
+ * Set the secret GEMINI_API_KEY. Never put the key in front-end code.
+ * Model names change often: set GEMINI_MODEL or edit DEFAULT_MODEL after
+ * checking Google's models page.
+ */
+
+const DEFAULT_MODEL = "gemini-3.5-flash";
+const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+
+// ---------------------------------------------------------------------------
+// Core helper: one place that talks to Gemini
+// ---------------------------------------------------------------------------
+
+function getEnv(name) {
+  if (typeof Deno !== "undefined" && Deno.env) return Deno.env.get(name);
+  if (typeof process !== "undefined" && process.env) return process.env[name];
+  return undefined;
+}
+
+/** Strip ```json fences in case the model adds them, then parse. */
+function parseJsonLoose(text) {
+  const cleaned = String(text).replace(/```json|```/g, "").trim();
+  return JSON.parse(cleaned);
+}
+
+/**
+ * Calls Gemini and returns parsed JSON.
+ * parts: array of Gemini "parts" (text and/or inline_data).
+ * Retries once if the response is not valid JSON.
+ */
+async function callGeminiJson(parts, { temperature = 0.4, retries = 1 } = {}) {
+  const apiKey = getEnv("GEMINI_API_KEY");
+  if (!apiKey) throw new Error("Missing GEMINI_API_KEY secret");
+  const model = getEnv("GEMINI_MODEL") || DEFAULT_MODEL;
+
+  let lastError;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(`${API_BASE}/${model}:generateContent`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature,
+          },
+        }),
+      });
+
+      if (!res.ok) {
+        const body = await res.text();
+        throw new Error(`Gemini HTTP ${res.status}: ${body.slice(0, 300)}`);
+      }
+
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || "")
+        .join("");
+      if (!text) throw new Error("Gemini returned no text");
+      return parseJsonLoose(text);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError;
+}
+
+const textPart = (text) => ({ text });
+const pdfPart = (base64) => ({
+  inline_data: { mime_type: "application/pdf", data: base64 },
+});
+
+// ---------------------------------------------------------------------------
+// Small validators (never trust AI output blindly)
+// ---------------------------------------------------------------------------
+
+function assert(cond, msg) {
+  if (!cond) throw new Error(`Invalid Gemini output: ${msg}`);
+}
+
+function validateConcepts(out) {
+  assert(out && Array.isArray(out.concepts) && out.concepts.length > 0, "no concepts");
+  const ids = new Set();
+  for (const c of out.concepts) {
+    assert(c.id && c.title && c.summary, "concept missing id/title/summary");
+    ids.add(c.id);
+  }
+  // Fix dangling parent references instead of failing the whole run.
+  for (const c of out.concepts) {
+    if (c.parentId && !ids.has(c.parentId)) c.parentId = null;
+    c.difficulty = Math.min(5, Math.max(1, Number(c.difficulty) || 3));
+  }
+  return out;
+}
+
+function validateQuiz(out, conceptIds) {
+  assert(out && Array.isArray(out.questions) && out.questions.length > 0, "no questions");
+  for (const q of out.questions) {
+    assert(q.id && q.prompt, "question missing id/prompt");
+    assert(Array.isArray(q.options) && q.options.length >= 2, "question needs options");
+    assert(Number.isInteger(q.correctIndex) && q.options[q.correctIndex], "bad correctIndex");
+    assert(conceptIds.has(q.conceptId), `unknown conceptId ${q.conceptId}`);
+    // Make sure misconception tags line up with options.
+    if (!Array.isArray(q.optionMisconceptions) || q.optionMisconceptions.length !== q.options.length) {
+      q.optionMisconceptions = q.options.map(() => null);
+    }
+    q.optionMisconceptions[q.correctIndex] = null;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// TASK 1: Extract knowledge points from a PDF
+// ---------------------------------------------------------------------------
+
+/**
+ * @param {{ pdfBase64: string, maxConcepts?: number }} input
+ * @returns {Promise<{title:string, concepts:Array}>}
+ * Each concept: { id, parentId, title, summary, difficulty(1-5), sourceHint }
+ */
+export async function extractPdfInfo({ pdfBase64, maxConcepts = 12 }) {
+  assert(pdfBase64, "pdfBase64 is required");
+
+  const prompt = `
+You are building a study knowledge tree from the attached document.
+Use ONLY facts found in the document. Do not invent content.
+
+Return ONLY JSON in exactly this shape:
+{
+  "title": string,
+  "concepts": [
+    {
+      "id": "c1",
+      "parentId": null,
+      "title": "short name",
+      "summary": "max 2 simple sentences",
+      "difficulty": 1,
+      "sourceHint": "page number or section name if known, else empty string"
+    }
+  ]
+}
+
+Rules:
+- 6 to ${maxConcepts} concepts, at most 2 levels deep (parentId is null or another concept's id).
+- ids must be unique: c1, c2, c3...
+- difficulty is an integer 1 (easy) to 5 (hard).
+- Order concepts from foundational to advanced.`;
+
+  const out = await callGeminiJson([pdfPart(pdfBase64), textPart(prompt)]);
+  return validateConcepts(out);
+}
+
+// ---------------------------------------------------------------------------
+// TASK 2: Generate a diagnosis quiz
+// ---------------------------------------------------------------------------
+
+/**
+ * @param {{ concepts: Array, questionsPerConcept?: number }} input
+ * Each wrong option is tagged with the misconception it would reveal.
+ */
+export async function generateDiagnosisQuiz({ concepts, questionsPerConcept = 1 }) {
+  assert(Array.isArray(concepts) && concepts.length, "concepts are required");
+  const conceptIds = new Set(concepts.map((c) => c.id));
+
+  const slim = concepts.map(({ id, title, summary }) => ({ id, title, summary }));
+
+  const prompt = `
+Create a DIAGNOSIS quiz. The goal is not just to score the learner but to find
+WHY they get things wrong.
+
+Concepts (JSON):
+${JSON.stringify(slim)}
+
+Return ONLY JSON in exactly this shape:
+{
+  "questions": [
+    {
+      "id": "q1",
+      "conceptId": "c1",
+      "prompt": "question text",
+      "options": ["A", "B", "C", "D"],
+      "correctIndex": 0,
+      "optionMisconceptions": [null, "short description of the wrong belief this option reveals", "...", "..."],
+      "explanation": "1-2 sentences on why the correct answer is right"
+    }
+  ]
+}
+
+Rules:
+- ${questionsPerConcept} question(s) per concept, conceptId must match a given id.
+- 4 options each. Wrong options must be plausible and each reflect a DIFFERENT common misconception.
+- optionMisconceptions has the same length as options; use null for the correct option.
+- Test understanding (predict, apply, compare), not just definitions.
+- Use only facts consistent with the concept summaries.`;
+
+  const out = await callGeminiJson([textPart(prompt)], { temperature: 0.6 });
+  return validateQuiz(out, conceptIds);
+}
+
+// ---------------------------------------------------------------------------
+// TASK 3: Analyse quiz results and find areas of focus
+// ---------------------------------------------------------------------------
+
+/**
+ * Scores are computed in plain code (reliable). Gemini only writes the
+ * human-friendly interpretation from those facts.
+ *
+ * @param {{ concepts: Array, quiz: {questions:Array}, answers: Record<string, number> }} input
+ *   answers maps questionId -> chosen option index
+ */
+export async function analyzeQuizResult({ concepts, quiz, answers }) {
+  assert(quiz?.questions?.length, "quiz is required");
+  assert(answers && typeof answers === "object", "answers are required");
+
+  // 1) Deterministic scoring per concept.
+  const perConcept = {};
+  const wrongDetails = [];
+  for (const q of quiz.questions) {
+    const chosen = answers[q.id];
+    const correct = chosen === q.correctIndex;
+    const bucket = (perConcept[q.conceptId] ||= { asked: 0, correct: 0 });
+    bucket.asked += 1;
+    if (correct) bucket.correct += 1;
+    else if (Number.isInteger(chosen) && q.options[chosen] !== undefined) {
+      wrongDetails.push({
+        conceptId: q.conceptId,
+        question: q.prompt,
+        chosen: q.options[chosen],
+        correctAnswer: q.options[q.correctIndex],
+        revealedMisconception: q.optionMisconceptions?.[chosen] || null,
+      });
+    }
+  }
+
+  const titleById = Object.fromEntries(concepts.map((c) => [c.id, c.title]));
+  const scores = Object.entries(perConcept).map(([conceptId, s]) => ({
+    conceptId,
+    title: titleById[conceptId] || conceptId,
+    asked: s.asked,
+    correct: s.correct,
+    percent: Math.round((s.correct / s.asked) * 100),
+  }));
+  const overallPercent = Math.round(
+    (scores.reduce((n, s) => n + s.correct, 0) /
+      Math.max(1, scores.reduce((n, s) => n + s.asked, 0))) * 100
+  );
+
+  // Nothing wrong -> no need to call the AI.
+  if (wrongDetails.length === 0) {
+    return {
+      overallPercent,
+      scores,
+      focusAreas: [],
+      summary: "Great work! No gaps found in this quiz.",
+      nextSteps: ["Move on to the next topic or try harder questions."],
+    };
+  }
+
+  // 2) Gemini interprets the mistakes.
+  const prompt = `
+A learner took a diagnosis quiz. Interpret their mistakes kindly and specifically.
+
+Scores per concept: ${JSON.stringify(scores)}
+Mistakes: ${JSON.stringify(wrongDetails)}
+
+Return ONLY JSON in exactly this shape:
+{
+  "summary": "2 encouraging sentences",
+  "focusAreas": [
+    {
+      "conceptId": "c1",
+      "priority": 1,
+      "suspectedMisconception": "what the learner probably believes",
+      "evidence": "which answers suggest this",
+      "howToFix": "one concrete suggestion"
+    }
+  ],
+  "nextSteps": ["short action 1", "short action 2"]
+}
+
+Rules:
+- Only include concepts that appear in the mistakes. priority 1 = most urgent.
+- Say "probably" or "may" because this is an inference, not a certainty.
+- Be encouraging, never judgmental.`;
+
+  const ai = await callGeminiJson([textPart(prompt)], { temperature: 0.5 });
+
+  const known = new Set(concepts.map((c) => c.id));
+  const focusAreas = (ai.focusAreas || [])
+    .filter((f) => known.has(f.conceptId))
+    .map((f) => ({ ...f, title: titleById[f.conceptId] }))
+    .sort((a, b) => (a.priority || 9) - (b.priority || 9));
+
+  return {
+    overallPercent,
+    scores,
+    focusAreas,
+    summary: ai.summary || "",
+    nextSteps: Array.isArray(ai.nextSteps) ? ai.nextSteps : [],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// TASK 4: Generate educational reels + diagram
+// ---------------------------------------------------------------------------
+
+/**
+ * Reels are swipeable cards. The diagram is returned as DATA (nodes/edges),
+ * not code or SVG, so your front end can render it safely.
+ *
+ * @param {{ concept: object, focus?: string, cards?: number }} input
+ *   focus: optional misconception to target (from analyzeQuizResult)
+ */
+export async function generateReels({ concept, focus = "", cards = 4 }) {
+  assert(concept?.title, "concept is required");
+
+  const prompt = `
+Create short, fun educational content for this concept.
+
+Concept: ${JSON.stringify({ title: concept.title, summary: concept.summary })}
+${focus ? `The learner probably believes: "${focus}". Gently correct this.` : ""}
+
+Return ONLY JSON in exactly this shape:
+{
+  "reels": [
+    { "headline": "max 8 words", "body": "max 25 words, plain language", "emoji": "one emoji", "visualIdea": "a simple visual to show" }
+  ],
+  "diagram": {
+    "type": "flow" | "cycle" | "hierarchy" | "comparison",
+    "title": "string",
+    "nodes": [ { "id": "n1", "label": "max 4 words" } ],
+    "edges": [ { "from": "n1", "to": "n2", "label": "optional, max 3 words" } ]
+  }
+}
+
+Rules:
+- ${cards} reel cards: hook, explanation, example, common mistake.
+- Diagram: 3 to 8 nodes. Every edge must reference existing node ids.
+- Only use facts consistent with the concept summary. Keep it friendly.`;
+
+  const out = await callGeminiJson([textPart(prompt)], { temperature: 0.7 });
+
+  assert(Array.isArray(out.reels) && out.reels.length > 0, "no reels");
+  // Diagram is optional: drop it if it is malformed rather than failing.
+  const d = out.diagram;
+  const nodeIds = new Set((d?.nodes || []).map((n) => n.id));
+  const diagramOk =
+    d && nodeIds.size >= 2 && (d.edges || []).every((e) => nodeIds.has(e.from) && nodeIds.has(e.to));
+  return { reels: out.reels, diagram: diagramOk ? d : null };
+}
+
+// ---------------------------------------------------------------------------
+// Optional: one router so a single backend endpoint can call everything.
+// Usage: handleRequest({ action: "extractPdfInfo", pdfBase64: "..." })
+// ---------------------------------------------------------------------------
+
+export async function handleRequest(body) {
+  switch (body?.action) {
+    case "extractPdfInfo": return extractPdfInfo(body);
+    case "generateDiagnosisQuiz": return generateDiagnosisQuiz(body);
+    case "analyzeQuizResult": return analyzeQuizResult(body);
+    case "generateReels": return generateReels(body);
+    default: throw new Error(`Unknown action: ${body?.action}`);
+  }
+}
