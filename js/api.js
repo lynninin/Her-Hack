@@ -1,3 +1,4 @@
+export const API_BASE_URL = "https://her-hack.onrender.com";
 const API_BASE_URL = "https://her-hack.onrender.com";
 
 // General API request helper

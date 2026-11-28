@@ -1,0 +1,854 @@
+{
+  "conceptId": "historical-timeline",
+  "title": "The Road to the Moon",
+  "description": "Follow four milestones in the United States’ path to a crewed Moon landing. Equal distances represent equal spans of time.",
+  "renderer": "svg",
+  "steps": [
+    {
+      "description": "Events appear from earliest to latest. More space between markers means more time passed.",
+      "duration": 3900,
+      "objects": [
+        {
+          "id": "axis",
+          "type": "line",
+          "position": {
+            "x": 75,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 665,
+            "dy": 0,
+            "strokeWidth": 4
+          },
+          "color": "#304d35"
+        },
+        {
+          "id": "past",
+          "type": "text",
+          "position": {
+            "x": 63,
+            "y": 264
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#304d35",
+          "label": "Earlier"
+        },
+        {
+          "id": "future",
+          "type": "text",
+          "position": {
+            "x": 742,
+            "y": 264
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#304d35",
+          "label": "Later"
+        },
+        {
+          "id": "note",
+          "type": "text",
+          "position": {
+            "x": 400,
+            "y": 175
+          },
+          "dimensions": {
+            "fontSize": 21
+          },
+          "color": "#304d35",
+          "label": "Read the timeline from left to right"
+        }
+      ]
+    },
+    {
+      "description": "On May 25, 1961, President John F. Kennedy proposed landing a person on the Moon and returning them safely by the end of the decade.",
+      "duration": 4900,
+      "objects": [
+        {
+          "id": "axis",
+          "type": "line",
+          "position": {
+            "x": 75,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 665,
+            "dy": 0,
+            "strokeWidth": 4
+          },
+          "color": "#304d35"
+        },
+        {
+          "id": "past",
+          "type": "text",
+          "position": {
+            "x": 63,
+            "y": 264
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#304d35",
+          "label": "Earlier"
+        },
+        {
+          "id": "future",
+          "type": "text",
+          "position": {
+            "x": 742,
+            "y": 264
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#304d35",
+          "label": "Later"
+        },
+        {
+          "id": "goal-stem",
+          "type": "line",
+          "position": {
+            "x": 105,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": -46,
+            "strokeWidth": 3
+          },
+          "color": "#a77329"
+        },
+        {
+          "id": "goal-marker",
+          "type": "circle",
+          "position": {
+            "x": 105,
+            "y": 233
+          },
+          "dimensions": {
+            "radius": 11
+          },
+          "color": "#ebc66d",
+          "highlight": true
+        },
+        {
+          "id": "goal-title",
+          "type": "text",
+          "position": {
+            "x": 105,
+            "y": 142
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "Moon goal"
+        },
+        {
+          "id": "goal-date",
+          "type": "text",
+          "position": {
+            "x": 105,
+            "y": 169
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#504a35",
+          "label": "May 25, 1961"
+        },
+        {
+          "id": "cursor",
+          "type": "arrow",
+          "position": {
+            "x": 105,
+            "y": 203
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": 18,
+            "strokeWidth": 4
+          },
+          "color": "#a77329",
+          "rotation": 0
+        }
+      ]
+    },
+    {
+      "description": "On February 20, 1962, John Glenn became the first American to orbit Earth. Notice how close this marker is to the 1961 goal.",
+      "duration": 5000,
+      "objects": [
+        {
+          "id": "axis",
+          "type": "line",
+          "position": {
+            "x": 75,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 665,
+            "dy": 0,
+            "strokeWidth": 4
+          },
+          "color": "#304d35"
+        },
+        {
+          "id": "past",
+          "type": "text",
+          "position": {
+            "x": 63,
+            "y": 264
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#304d35",
+          "label": "Earlier"
+        },
+        {
+          "id": "future",
+          "type": "text",
+          "position": {
+            "x": 742,
+            "y": 264
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#304d35",
+          "label": "Later"
+        },
+        {
+          "id": "goal-stem",
+          "type": "line",
+          "position": {
+            "x": 105,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": -46,
+            "strokeWidth": 3
+          },
+          "color": "#896343"
+        },
+        {
+          "id": "goal-marker",
+          "type": "circle",
+          "position": {
+            "x": 105,
+            "y": 233
+          },
+          "dimensions": {
+            "radius": 8
+          },
+          "color": "#83ad62",
+          "highlight": false
+        },
+        {
+          "id": "goal-title",
+          "type": "text",
+          "position": {
+            "x": 105,
+            "y": 142
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "Moon goal"
+        },
+        {
+          "id": "goal-date",
+          "type": "text",
+          "position": {
+            "x": 105,
+            "y": 169
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#504a35",
+          "label": "May 25, 1961"
+        },
+        {
+          "id": "glenn-stem",
+          "type": "line",
+          "position": {
+            "x": 158,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": 48,
+            "strokeWidth": 3
+          },
+          "color": "#a77329"
+        },
+        {
+          "id": "glenn-marker",
+          "type": "circle",
+          "position": {
+            "x": 158,
+            "y": 233
+          },
+          "dimensions": {
+            "radius": 11
+          },
+          "color": "#ebc66d",
+          "highlight": true
+        },
+        {
+          "id": "glenn-title",
+          "type": "text",
+          "position": {
+            "x": 158,
+            "y": 311
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "Glenn orbits Earth"
+        },
+        {
+          "id": "glenn-date",
+          "type": "text",
+          "position": {
+            "x": 158,
+            "y": 338
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#504a35",
+          "label": "Feb 20, 1962"
+        },
+        {
+          "id": "cursor",
+          "type": "arrow",
+          "position": {
+            "x": 158,
+            "y": 203
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": 18,
+            "strokeWidth": 4
+          },
+          "color": "#a77329",
+          "rotation": 0
+        }
+      ]
+    },
+    {
+      "description": "On December 24, 1968, Apollo 8 entered lunar orbit. The long gap after Glenn’s flight shows how much more time passed before this milestone.",
+      "duration": 5400,
+      "objects": [
+        {
+          "id": "axis",
+          "type": "line",
+          "position": {
+            "x": 75,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 665,
+            "dy": 0,
+            "strokeWidth": 4
+          },
+          "color": "#304d35"
+        },
+        {
+          "id": "past",
+          "type": "text",
+          "position": {
+            "x": 63,
+            "y": 264
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#304d35",
+          "label": "Earlier"
+        },
+        {
+          "id": "future",
+          "type": "text",
+          "position": {
+            "x": 742,
+            "y": 264
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#304d35",
+          "label": "Later"
+        },
+        {
+          "id": "goal-stem",
+          "type": "line",
+          "position": {
+            "x": 105,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": -46,
+            "strokeWidth": 3
+          },
+          "color": "#896343"
+        },
+        {
+          "id": "goal-marker",
+          "type": "circle",
+          "position": {
+            "x": 105,
+            "y": 233
+          },
+          "dimensions": {
+            "radius": 8
+          },
+          "color": "#83ad62",
+          "highlight": false
+        },
+        {
+          "id": "goal-title",
+          "type": "text",
+          "position": {
+            "x": 105,
+            "y": 142
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "Moon goal"
+        },
+        {
+          "id": "goal-date",
+          "type": "text",
+          "position": {
+            "x": 105,
+            "y": 169
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#504a35",
+          "label": "May 25, 1961"
+        },
+        {
+          "id": "glenn-stem",
+          "type": "line",
+          "position": {
+            "x": 158,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": 48,
+            "strokeWidth": 3
+          },
+          "color": "#896343"
+        },
+        {
+          "id": "glenn-marker",
+          "type": "circle",
+          "position": {
+            "x": 158,
+            "y": 233
+          },
+          "dimensions": {
+            "radius": 8
+          },
+          "color": "#83ad62",
+          "highlight": false
+        },
+        {
+          "id": "glenn-title",
+          "type": "text",
+          "position": {
+            "x": 158,
+            "y": 311
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "Glenn orbits Earth"
+        },
+        {
+          "id": "glenn-date",
+          "type": "text",
+          "position": {
+            "x": 158,
+            "y": 338
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#504a35",
+          "label": "Feb 20, 1962"
+        },
+        {
+          "id": "orbit-stem",
+          "type": "line",
+          "position": {
+            "x": 649,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": -46,
+            "strokeWidth": 3
+          },
+          "color": "#a77329"
+        },
+        {
+          "id": "orbit-marker",
+          "type": "circle",
+          "position": {
+            "x": 649,
+            "y": 233
+          },
+          "dimensions": {
+            "radius": 11
+          },
+          "color": "#ebc66d",
+          "highlight": true
+        },
+        {
+          "id": "orbit-title",
+          "type": "text",
+          "position": {
+            "x": 649,
+            "y": 142
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "Apollo 8 orbits Moon"
+        },
+        {
+          "id": "orbit-date",
+          "type": "text",
+          "position": {
+            "x": 649,
+            "y": 169
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#504a35",
+          "label": "Dec 24, 1968"
+        },
+        {
+          "id": "cursor",
+          "type": "arrow",
+          "position": {
+            "x": 649,
+            "y": 203
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": 18,
+            "strokeWidth": 4
+          },
+          "color": "#a77329",
+          "rotation": 0
+        }
+      ]
+    },
+    {
+      "description": "Apollo 11 landed on July 20, 1969, about seven months after Apollo 8 orbited the Moon. Compare this short span with the gap from 1962 to 1968.",
+      "duration": 5500,
+      "objects": [
+        {
+          "id": "axis",
+          "type": "line",
+          "position": {
+            "x": 75,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 665,
+            "dy": 0,
+            "strokeWidth": 4
+          },
+          "color": "#304d35"
+        },
+        {
+          "id": "past",
+          "type": "text",
+          "position": {
+            "x": 63,
+            "y": 264
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#304d35",
+          "label": "Earlier"
+        },
+        {
+          "id": "future",
+          "type": "text",
+          "position": {
+            "x": 742,
+            "y": 264
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#304d35",
+          "label": "Later"
+        },
+        {
+          "id": "goal-stem",
+          "type": "line",
+          "position": {
+            "x": 105,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": -46,
+            "strokeWidth": 3
+          },
+          "color": "#896343"
+        },
+        {
+          "id": "goal-marker",
+          "type": "circle",
+          "position": {
+            "x": 105,
+            "y": 233
+          },
+          "dimensions": {
+            "radius": 8
+          },
+          "color": "#83ad62",
+          "highlight": false
+        },
+        {
+          "id": "goal-title",
+          "type": "text",
+          "position": {
+            "x": 105,
+            "y": 142
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "Moon goal"
+        },
+        {
+          "id": "goal-date",
+          "type": "text",
+          "position": {
+            "x": 105,
+            "y": 169
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#504a35",
+          "label": "May 25, 1961"
+        },
+        {
+          "id": "glenn-stem",
+          "type": "line",
+          "position": {
+            "x": 158,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": 48,
+            "strokeWidth": 3
+          },
+          "color": "#896343"
+        },
+        {
+          "id": "glenn-marker",
+          "type": "circle",
+          "position": {
+            "x": 158,
+            "y": 233
+          },
+          "dimensions": {
+            "radius": 8
+          },
+          "color": "#83ad62",
+          "highlight": false
+        },
+        {
+          "id": "glenn-title",
+          "type": "text",
+          "position": {
+            "x": 158,
+            "y": 311
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "Glenn orbits Earth"
+        },
+        {
+          "id": "glenn-date",
+          "type": "text",
+          "position": {
+            "x": 158,
+            "y": 338
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#504a35",
+          "label": "Feb 20, 1962"
+        },
+        {
+          "id": "orbit-stem",
+          "type": "line",
+          "position": {
+            "x": 649,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": -46,
+            "strokeWidth": 3
+          },
+          "color": "#896343"
+        },
+        {
+          "id": "orbit-marker",
+          "type": "circle",
+          "position": {
+            "x": 649,
+            "y": 233
+          },
+          "dimensions": {
+            "radius": 8
+          },
+          "color": "#83ad62",
+          "highlight": false
+        },
+        {
+          "id": "orbit-title",
+          "type": "text",
+          "position": {
+            "x": 649,
+            "y": 142
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "Apollo 8 orbits Moon"
+        },
+        {
+          "id": "orbit-date",
+          "type": "text",
+          "position": {
+            "x": 649,
+            "y": 169
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#504a35",
+          "label": "Dec 24, 1968"
+        },
+        {
+          "id": "landing-stem",
+          "type": "line",
+          "position": {
+            "x": 690,
+            "y": 233
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": 48,
+            "strokeWidth": 3
+          },
+          "color": "#a77329"
+        },
+        {
+          "id": "landing-marker",
+          "type": "circle",
+          "position": {
+            "x": 690,
+            "y": 233
+          },
+          "dimensions": {
+            "radius": 11
+          },
+          "color": "#ebc66d",
+          "highlight": true
+        },
+        {
+          "id": "landing-title",
+          "type": "text",
+          "position": {
+            "x": 690,
+            "y": 311
+          },
+          "dimensions": {
+            "fontSize": 17
+          },
+          "color": "#304d35",
+          "label": "Apollo 11 lands"
+        },
+        {
+          "id": "landing-date",
+          "type": "text",
+          "position": {
+            "x": 690,
+            "y": 338
+          },
+          "dimensions": {
+            "fontSize": 15
+          },
+          "color": "#504a35",
+          "label": "Jul 20, 1969"
+        },
+        {
+          "id": "cursor",
+          "type": "arrow",
+          "position": {
+            "x": 690,
+            "y": 203
+          },
+          "dimensions": {
+            "dx": 0,
+            "dy": 18,
+            "strokeWidth": 4
+          },
+          "color": "#a77329",
+          "rotation": 0
+        },
+        {
+          "id": "note",
+          "type": "text",
+          "position": {
+            "x": 400,
+            "y": 386
+          },
+          "dimensions": {
+            "fontSize": 20
+          },
+          "color": "#304d35",
+          "label": "Compare the gaps between the events"
+        }
+      ]
+    }
+  ]
+}

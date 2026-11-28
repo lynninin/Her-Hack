@@ -10,6 +10,7 @@ import {
 import GameEngine from "./gameEngine.js";
 import QuestionManager from "./questionManage.js";
 import ScoreManager from "./scoreManage.js";
+import { questPage, readStudyQuest, saveStudyQuest } from "./studyQuest.js";
 
 const game = new GameEngine();
 const questionManager = new QuestionManager();
@@ -202,11 +203,27 @@ function handleAnswer(selectedIndex) {
         elements.gameMessage.className =
             "game-message wrong";
 
+
+        elements.gameMessage.className =
+            "game-message wrong";
+
         changeScene("hurt");
         game.wrongAnswer();
     }
 
     updateDisplay();
+
+    if (game.status === "victory") {
+        finishGame("victory");
+        return;
+    }
+
+    if (game.status === "gameover") {
+        finishGame("defeat");
+        return;
+    }
+
+    const currentSession = gameSession;
 
     const state = game.getGameState();
 
@@ -314,32 +331,51 @@ async function showAnalysis() {
     elements.analysisResult.textContent =
         "Generating your learning analysis...";
 
+    const quiz = { quizId, concepts, questions: quizQuestions };
+    const currentSession = gameSession;
     try {
         const analysis = await analyzeQuizResult(
-            quizId,
-            concepts,
-            quizQuestions,
+            quiz.quizId,
+            quiz.concepts,
+            quiz.questions,
             scoreManager.getAnswers()
         );
+        if (currentSession !== gameSession || quiz.questions !== quizQuestions) return;
 
         elements.analysisResult.innerHTML = "";
 
         const summary = document.createElement("p");
-        summary.textContent = analysis.summary || "";
+        summary.textContent = analysis.summary ?? analysis.diagnosis?.summary ?? "";
 
         const accuracy = document.createElement("p");
         accuracy.textContent =
-            `Accuracy: ${analysis.overallPercent ?? 0}%`;
+            `Accuracy: ${analysis.accuracy?.accuracyPercent ?? analysis.overallPercent ?? analysis.accuracy?.overallPercent ?? 0}%`;
 
         const focus = document.createElement("div");
 
-        (analysis.focusAreas || []).forEach(area => {
+        const diagnoses = analysis.diagnosis?.diagnoses ?? [];
+        const focusAreas = analysis.focusAreas?.length ? analysis.focusAreas : (
+            analysis.mistakes?.map(mistake => ({
+                ...diagnoses.find(diagnosis => String(diagnosis.questionId) === String(mistake.questionId)),
+                conceptId: mistake.conceptId,
+                suspectedMisconception: mistake.revealedMisconception
+            })) ?? analysis.scores?.filter(score => score.correct < score.asked) ?? []
+        );
+        const linkedConcepts = new Set();
+        focusAreas.forEach(area => {
+            const conceptId = String(area.conceptId);
+            const concept = quiz.concepts.find(candidate => String(candidate.id) === conceptId);
             const item = document.createElement("p");
 
-            item.textContent =
-                `${area.title}: ${area.howToFix || area.suspectedMisconception || ""}`;
+            const title = area.title || concept?.title || "Review this concept";
+            const guidance = area.howToFix || area.whyWrong || area.suspectedMisconception;
+            item.textContent = guidance ? `${title}: ${guidance}` : title;
 
             focus.appendChild(item);
+            if (concept && !linkedConcepts.has(conceptId)) {
+                addStudyQuest(focus, area, concept, quiz);
+                linkedConcepts.add(conceptId);
+            }
         });
 
         const steps = document.createElement("ul");
@@ -358,10 +394,58 @@ async function showAnalysis() {
         );
 
     } catch (error) {
+        if (currentSession !== gameSession || quiz.questions !== quizQuestions) return;
         console.error(error);
 
         elements.analysisResult.textContent =
             "Unable to generate AI analysis. Please try again later.";
+    }
+}
+
+function addStudyQuest(focus, area, concept, quiz) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "study-quest-button";
+    button.textContent = `Animate: ${concept.title}`;
+
+    const status = document.createElement("p");
+    status.setAttribute("role", "status");
+    status.hidden = true;
+    button.addEventListener("click", () => {
+        try {
+            saveStudyQuest({
+                quiz,
+                request: {
+                    conceptId: String(concept.id),
+                    question: `Explain ${concept.title} in a short visual lesson.`,
+                    context: [concept.summary, area.suspectedMisconception || area.whyWrong, area.howToFix]
+                        .filter(Boolean).join("\n")
+                }
+            });
+        } catch {
+            status.textContent = "Could not save this quest. Check that session storage is available.";
+            status.hidden = false;
+            return;
+        }
+        location.assign(questPage);
+    });
+    focus.append(button, status);
+}
+
+function restorePracticeQuiz() {
+    if (location.hash !== "#practice") return;
+    const quiz = readStudyQuest()?.quiz;
+    if (!Array.isArray(quiz?.concepts) || !Array.isArray(quiz.questions)) return;
+
+    try {
+        questionManager.setQuestions(quiz.questions);
+        ({ concepts, quizId, questions: quizQuestions } = quiz);
+        elements.startButton.disabled = false;
+        elements.gameMessage.textContent = "Ready to practice! Press START GAME.";
+        elements.questionText.textContent = "Press START GAME to begin!";
+        elements.questionProgress.textContent = `Question 0 / ${quizQuestions.length}`;
+    } catch {
+        elements.gameMessage.textContent = "Could not restore your quiz. Upload a PDF to start again.";
     }
 }
 
@@ -524,6 +608,7 @@ if (checkElements()) {
     elements.analysisSection.hidden = true;
 
     changeScene("standing");
+    restorePracticeQuiz();
 
     updateDisplay();
 

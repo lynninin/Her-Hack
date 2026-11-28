@@ -1,3 +1,25 @@
+let mockDataRequest
+
+async function post(endpoint, data) {
+  if (!new URLSearchParams(location.search).has('live-api')) {
+    mockDataRequest ??= fetch(new URL('../shared/mockData.json', import.meta.url))
+      .then((response) => {
+        if (!response.ok) throw new Error('Could not load mock data.')
+        return response.json()
+      })
+      .catch((error) => {
+        mockDataRequest = undefined
+        throw error
+      })
+    const mockData = await mockDataRequest
+    const responses = {
+      extract: { concepts: mockData.concepts },
+      quiz: mockData.diagnosticQuiz,
+      analyze: mockData.quizAnalysis,
+      visual: mockData.visualSpec,
+      game: mockData.gameSpec,
+    }
+    return structuredClone(responses[endpoint])
 import mockData from '../shared/mockData.json'
 
 const mockResponses = {

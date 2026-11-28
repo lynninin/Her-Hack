@@ -71,6 +71,13 @@ body {
         6px 6px black;
 }
 
+.animation-quests-link {
+    display: inline-block;
+    margin-top: 12px;
+    color: #facc15;
+    text-underline-offset: 0.25em;
+}
+
 .header-description {
     color: #c4b5fd;
     margin-top: 12px;
@@ -229,6 +236,20 @@ body {
 
 #arena-image.attacking {
     animation: arenaAttack 0.45s ease;
+}
+
+#arena-image.hurt {
+    animation: arenaHurt 0.45s ease;
+}
+
+#arena-image.victory {
+    animation: arenaVictory 0.8s ease;
+}
+
+#arena-image.defeat {
+    animation: arenaDefeat 0.8s ease forwards;
+}
+
 }
 
 #arena-image.hurt {
@@ -475,6 +496,17 @@ body {
 
     text-align: left;
     line-height: 1.7;
+}
+
+.study-quest-button {
+    margin-top: 8px;
+    padding: 6px 12px;
+    border: 2px solid #facc15;
+    background: #251639;
+    color: #facc15;
+    box-shadow: 2px 2px #0e0a18;
+    font: inherit;
+    cursor: pointer;
 }
 
 .analysis-section h3 {
