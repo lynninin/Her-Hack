@@ -1,0 +1,304 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Knowledge Forest animation lesson",
+  "description": "Data contract for one standalone SVG lesson on an 800 × 450 viewBox.",
+  "type": "object",
+  "properties": {
+    "conceptId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "renderer": {
+      "const": "svg"
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    }
+  },
+  "required": [
+    "conceptId",
+    "title",
+    "description",
+    "renderer",
+    "steps"
+  ],
+  "$defs": {
+    "position": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -800,
+          "maximum": 1600
+        },
+        "y": {
+          "type": "number",
+          "minimum": -450,
+          "maximum": 900
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    },
+    "circleDimensions": {
+      "type": "object",
+      "properties": {
+        "radius": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1600
+        }
+      },
+      "required": [
+        "radius"
+      ]
+    },
+    "rectangleDimensions": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1600
+        },
+        "height": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1600
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ]
+    },
+    "vectorDimensions": {
+      "type": "object",
+      "properties": {
+        "dx": {
+          "type": "number",
+          "minimum": -1600,
+          "maximum": 1600
+        },
+        "dy": {
+          "type": "number",
+          "minimum": -1600,
+          "maximum": 1600
+        },
+        "strokeWidth": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1600
+        }
+      },
+      "required": [
+        "dx",
+        "dy",
+        "strokeWidth"
+      ]
+    },
+    "textDimensions": {
+      "type": "object",
+      "properties": {
+        "fontSize": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1600
+        }
+      },
+      "required": [
+        "fontSize"
+      ]
+    },
+    "visualObject": {
+      "type": "object",
+      "description": "An object ID is unique within a step. Across a lesson, reuse the same ID and type to animate an object. These cross-object invariants are checked by visualRenderer.js.",
+      "required": [
+        "id",
+        "type",
+        "position",
+        "dimensions",
+        "color"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+        },
+        "type": {
+          "enum": [
+            "circle",
+            "rectangle",
+            "line",
+            "arrow",
+            "text"
+          ]
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "dimensions": {
+          "type": "object"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "rotation": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360
+        },
+        "highlight": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "circle"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "dimensions": {
+                "$ref": "#/$defs/circleDimensions"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "rectangle"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "dimensions": {
+                "$ref": "#/$defs/rectangleDimensions"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "line",
+                  "arrow"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "dimensions": {
+                "$ref": "#/$defs/vectorDimensions"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "dimensions": {
+                "$ref": "#/$defs/textDimensions"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "label"
+            ]
+          }
+        }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 300,
+          "maximum": 30000,
+          "description": "Duration in milliseconds, including any transition."
+        },
+        "objects": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "$ref": "#/$defs/visualObject"
+          }
+        }
+      },
+      "required": [
+        "description",
+        "duration",
+        "objects"
+      ]
+    }
+  }
+}

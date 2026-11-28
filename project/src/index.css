@@ -15,7 +15,6 @@ body {
 }
 
 .site-header-inner, main {
-nav, main {
   max-width: 64rem;
   margin: auto;
   padding: 1rem 1.5rem;
@@ -41,7 +40,6 @@ nav {
 }
 
 a {
-nav a {
   color: #275844;
 }
 

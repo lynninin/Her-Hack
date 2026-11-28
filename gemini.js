@@ -1,19 +1,21 @@
+import { readFileSync } from "node:fs";
+import Ajv2020 from "ajv/dist/2020.js";
+
 /**
  * gemini.js — all Gemini API work in ONE file.
  *
  * Exports:
  *   1. extractPdfInfo({ pdfBase64 })            -> knowledge points (tree)
  *   2. generateDiagnosisQuiz({ concepts })      -> quiz that exposes misconceptions
- *   3. analyzeQuizResult({ concepts, quiz, answers }) -> scores + areas of focus
- *   4. generateReels({ concept })               -> reel cards + diagram spec
+ *   3. diagnoseWrongAnswers({ mistakes, concepts }) -> areas of focus
+ *   4. generateAnimationLesson({ question, conceptId, context }) -> SVG lesson spec
  *
- * Works in Deno (Base44 backend functions) and Node 18+ (global fetch).
  * Set the secret GEMINI_API_KEY. Never put the key in front-end code.
  * Model names change often: set GEMINI_MODEL or edit DEFAULT_MODEL after
  * checking Google's models page.
  */
 
-const DEFAULT_MODEL = "gemini-3.8-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 // ---------------------------------------------------------------------------
@@ -26,51 +28,63 @@ function getEnv(name) {
   return undefined;
 }
 
-/** Strip ```json fences in case the model adds them, then parse. */
-function parseJsonLoose(text) {
-  const cleaned = String(text).replace(/```json|```/g, "").trim();
-  return JSON.parse(cleaned);
+export function getGeminiModel() {
+  return getEnv("GEMINI_MODEL")?.trim().replace(/^models\//, "") || DEFAULT_MODEL;
+}
+
+function parseGeminiJson(text) {
+  // Strip only a whole-response fence so fences within JSON strings survive.
+  const trimmed = text.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return JSON.parse(fenced ? fenced[1] : trimmed);
+}
+
+function requestGemini(parts, { model, apiKey, signal, responseJsonSchema }) {
+  return fetch(`${API_BASE}/${model}:generateContent`, {
+    method: "POST",
+    signal,
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey,
+    },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts }],
+      generationConfig: { responseMimeType: "application/json", responseJsonSchema },
+    }),
+  });
 }
 
 /**
  * Calls Gemini and returns parsed JSON.
  * parts: array of Gemini "parts" (text and/or inline_data).
- * Retries once if the response is not valid JSON.
+ * Retries at most once, including when a parsed quiz fails validation.
  */
-async function callGeminiJson(parts, { temperature = 0.4, retries = 1 } = {}) {
-  const apiKey = getEnv("GEMINI_API_KEY");
+async function callGeminiJson(parts, { responseJsonSchema, validate = value => value } = {}) {
+  const apiKey = getEnv("GEMINI_API_KEY")?.trim();
   if (!apiKey) throw new Error("Missing GEMINI_API_KEY secret");
-  const model = getEnv("GEMINI_MODEL") || DEFAULT_MODEL;
+  const model = encodeURIComponent(getGeminiModel());
 
   let lastError;
-  for (let attempt = 0; attempt <= retries; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const res = await fetch(`${API_BASE}/${model}:generateContent`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature,
-          },
-        }),
-      });
+      const res = await requestGemini(parts, { model, apiKey, responseJsonSchema });
+      if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
 
-      if (!res.ok) {
-        const body = await res.text();
-        throw new Error(`Gemini HTTP ${res.status}: ${body.slice(0, 300)}`);
+      let data;
+      try {
+        data = await res.json();
+      } catch {
+        throw new Error("Gemini returned an invalid response.");
       }
-
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text || "")
-        .join("");
+      const text = candidateText(data?.candidates?.[0]);
       if (!text) throw new Error("Gemini returned no text");
-      return parseJsonLoose(text);
+      let parsed;
+      try {
+        parsed = parseGeminiJson(text);
+      } catch {
+        throw new Error("Gemini returned invalid JSON.");
+      }
+      return validate(parsed);
     } catch (err) {
       lastError = err;
     }
@@ -106,20 +120,72 @@ function validateConcepts(out) {
   return out;
 }
 
-function validateQuiz(out, conceptIds) {
+function candidateText(candidate) {
+  const parts = candidate?.content?.parts;
+  return Array.isArray(parts)
+    ? parts.map((part) => part?.thought !== true && typeof part?.text === "string" ? part.text : "").join("").trim()
+    : "";
+}
+
+const QUIZ_QUESTION_PROPERTIES = {
+  conceptId: { type: "string" },
+  prompt: { type: "string" },
+  options: { type: "array", minItems: 4, maxItems: 4, items: { type: "string" } },
+  correctIndex: { type: "integer", minimum: 0, maximum: 3 },
+  optionMisconceptions: {
+    type: "array", minItems: 4, maxItems: 4, items: { type: ["string", "null"] },
+  },
+  explanation: { type: "string" },
+};
+
+const QUIZ_RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    questions: {
+      type: "array",
+      minItems: 1,
+      items: {
+        type: "object",
+        properties: QUIZ_QUESTION_PROPERTIES,
+        required: Object.keys(QUIZ_QUESTION_PROPERTIES),
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["questions"],
+  additionalProperties: false,
+};
+
+const isNonBlank = (value) => typeof value === "string" && value.trim().length > 0;
+
+function validateQuiz(out, conceptIds, questionsPerConcept) {
   assert(out && Array.isArray(out.questions) && out.questions.length > 0, "no questions");
-  for (const q of out.questions) {
-    assert(q.id && q.prompt, "question missing id/prompt");
-    assert(Array.isArray(q.options) && q.options.length >= 2, "question needs options");
-    assert(Number.isInteger(q.correctIndex) && q.options[q.correctIndex], "bad correctIndex");
-    assert(conceptIds.has(q.conceptId), `unknown conceptId ${q.conceptId}`);
-    // Make sure misconception tags line up with options.
-    if (!Array.isArray(q.optionMisconceptions) || q.optionMisconceptions.length !== q.options.length) {
-      q.optionMisconceptions = q.options.map(() => null);
-    }
-    q.optionMisconceptions[q.correctIndex] = null;
-  }
-  return out;
+  const counts = new Map();
+  const questions = out.questions.map((q, index) => {
+    const number = index + 1;
+    assert(q && typeof q === "object" && !Array.isArray(q), `question ${number} must be an object`);
+    const { question: legacyPrompt, ...fields } = q;
+    const prompt = isNonBlank(q.prompt) ? q.prompt : legacyPrompt;
+    assert(isNonBlank(prompt), `question ${number} missing prompt`);
+    assert(conceptIds.has(q.conceptId), `question ${number} has an unknown conceptId`);
+    assert(Array.isArray(q.options) && q.options.length === 4 && q.options.every(isNonBlank),
+      `question ${number} needs four non-empty options`);
+    assert(Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < q.options.length,
+      `question ${number} has an invalid correctIndex`);
+    const tags = Array.isArray(q.optionMisconceptions) && q.optionMisconceptions.length === q.options.length
+      ? q.optionMisconceptions : [];
+    counts.set(q.conceptId, (counts.get(q.conceptId) ?? 0) + 1);
+    return {
+      ...fields,
+      id: `q${number}`,
+      prompt: prompt.trim(),
+      optionMisconceptions: q.options.map((_, choice) =>
+        choice !== q.correctIndex && isNonBlank(tags[choice]) ? tags[choice] : null),
+    };
+  });
+  assert([...conceptIds].every((id) => counts.get(id) === questionsPerConcept),
+    `expected ${questionsPerConcept} questions per concept`);
+  return { questions };
 }
 
 // ---------------------------------------------------------------------------
@@ -172,9 +238,10 @@ Rules:
  */
 export async function generateDiagnosisQuiz({ concepts, questionsPerConcept = 1 }) {
   assert(Array.isArray(concepts) && concepts.length, "concepts are required");
-  const conceptIds = new Set(concepts.map((c) => c.id));
+  assert(Number.isSafeInteger(questionsPerConcept) && questionsPerConcept > 0, "invalid questionsPerConcept");
+  const conceptIds = new Set(concepts.map((c) => String(c.id)));
 
-  const slim = concepts.map(({ id, title, summary }) => ({ id, title, summary }));
+  const slim = concepts.map(({ id, title, summary }) => ({ id: String(id), title, summary }));
 
   const prompt = `
 Create a DIAGNOSIS quiz. The goal is not just to score the learner but to find
@@ -183,33 +250,10 @@ WHY they get things wrong.
 Concepts (JSON):
 ${JSON.stringify(slim)}
 
-{
-  "questions": [
-    {
-      "id": "q1",
-      "conceptId": "c1",
-      "prompt": "Your question",
-      "options": [
-        "Option A",
-        "Option B",
-        "Option C",
-        "Option D"
-      ],
-      "correctIndex": 0,
-      "optionMisconceptions": [
-        null,
-        "Misconception behind option B",
-        "Misconception behind option C",
-        "Misconception behind option D"
-      ],
-      "explanation": "Explanation of the correct answer"
-    }
-  ]
-}
 Rules:
-- Generate the requested number of questions per concept.
-- Every question must have a conceptId matching one of the supplied concepts.
-- Every question must have a unique string id.
+- Return one JSON object with a questions array and exactly ${questionsPerConcept} questions per concept.
+- Copy the supplied concept's string id into conceptId. The API assigns question IDs.
+- Put the complete, non-empty question text in the prompt field.
 - Use exactly 4 options per question.
 - correctIndex must be a zero-based integer (0, 1, 2, or 3).
 - optionMisconceptions must have exactly 4 entries.
@@ -218,8 +262,10 @@ Rules:
 - Include a brief explanation of the correct answer.
 - Use only facts consistent with the concept summaries.`;
 
-  const out = await callGeminiJson([textPart(prompt)], { temperature: 0.6 });
-  return validateQuiz(out, conceptIds);
+  return callGeminiJson([textPart(prompt)], {
+    responseJsonSchema: QUIZ_RESPONSE_SCHEMA,
+    validate: (out) => validateQuiz(out, conceptIds, questionsPerConcept),
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -283,7 +329,7 @@ Rules:
 - Use "may" or "probably" when guessing the learner's reasoning.
 - Keep tone helpful and non-judgmental.`;
 
-  const out = await callGeminiJson([textPart(prompt)], { temperature: 0.4 });
+  const out = await callGeminiJson([textPart(prompt)]);
 
   return {
     summary: typeof out?.summary === "string" ? out.summary : "",
@@ -291,100 +337,96 @@ Rules:
   };
 }
 //For the animation
-const KNOWLEDGE_FOREST_SCHEMA = {
-  $schema: "https://json-schema.org/draft/2020-12/schema",
-  title: "Knowledge Forest animation lesson",
-  description: "Data contract for one standalone SVG lesson on an 800 x 450 viewBox.",
-  type: "object",
-  properties: {
-    conceptId: { type: "string", minLength: 1, maxLength: 80 },
-    title: { type: "string", minLength: 1, maxLength: 100 },
-    description: { type: "string", minLength: 1, maxLength: 500 },
-    renderer: { const: "svg" },
-    steps: {
-      type: "array",
-      minItems: 1,
-      maxItems: 30,
-      items: { $ref: "#/$defs/step" },
-    },
-  },
-  required: ["conceptId", "title", "description", "renderer", "steps"],
-  $defs: {
-    position: {
-      type: "object",
-      properties: {
-        x: { type: "number", minimum: -800, maximum: 1600 },
-        y: { type: "number", minimum: -450, maximum: 900 },
-      },
-      required: ["x", "y"],
-    },
-    circleDimensions: {
-      type: "object",
-      properties: {
-        radius: { type: "number", minimum: 1, maximum: 1600 },
-      },
-      required: ["radius"],
-    },
-    rectangleDimensions: {
-      type: "object",
-      properties: {
-        width: { type: "number", minimum: 1, maximum: 1600 },
-        height: { type: "number", minimum: 1, maximum: 1600 },
-      },
-      required: ["width", "height"],
-    },
-    vectorDimensions: {
-      type: "object",
-      properties: {
-        dx: { type: "number", minimum: -1600, maximum: 1600 },
-        dy: { type: "number", minimum: -1600, maximum: 1600 },
-        strokeWidth: { type: "number", minimum: 1, maximum: 1600 },
-      },
-      required: ["dx", "dy", "strokeWidth"],
-    },
-    textDimensions: {
-      type: "object",
-      properties: {
-        fontSize: { type: "number", minimum: 1, maximum: 1600 },
-      },
-      required: ["fontSize"],
-    },
-    visualObject: {
-      type: "object",
-      description:
-        "An object ID is unique within a step. Across a lesson, reuse the same ID and type to animate an object.",
-      required: ["id", "type", "position", "dimensions", "color"],
-      properties: {
-        id: {
-          type: "string",
-          minLength: 1,
-          maxLength: 64,
-          pattern: "^[A-Za-z][A-Za-z0-9_-]{0,63}$",
-        },
-        type: { enum: ["circle", "rectangle", "line", "arrow", "text"] },
-        position: { $ref: "#/$defs/position" },
-        dimensions: { type: "object" },
-        color: { type: "string", pattern: "^#[0-9A-Fa-f]{6}$" },
-        label: { type: "string", minLength: 1, maxLength: 160 },
-        rotation: { type: "number", minimum: -360, maximum: 360 },
-        highlight: { type: "boolean" },
-      },
-    },
-    step: {
-      type: "object",
-      properties: {
-        description: { type: "string", minLength: 1, maxLength: 500 },
-        duration: { type: "number", minimum: 300, maximum: 30000 },
-        objects: {
-          type: "array",
-          maxItems: 60,
-          items: { $ref: "#/$defs/visualObject" },
-        },
-      },
-      required: ["description", "duration", "objects"],
-    },
-  },
-};
+const animationSchema = JSON.parse(readFileSync(new URL("./visualSchema.json", import.meta.url), "utf8"));
+const validateAnimationSchema = new Ajv2020().compile(animationSchema);
+const ANIMATION_TIMEOUT_MS = 45_000;
+const LEGACY_ANIMATION_MODEL = "gemini-2.5-flash";
+const REPLACEMENT_ANIMATION_MODEL = "gemini-3.5-flash-lite";
+const RPC_STATUSES = new Set([
+  "INVALID_ARGUMENT", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND",
+  "FAILED_PRECONDITION", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED",
+  "ABORTED", "INTERNAL", "UNAVAILABLE", "UNKNOWN", "UNIMPLEMENTED",
+]);
+const RPC_REASONS = new Set([
+  "API_KEY_INVALID", "API_KEY_EXPIRED", "API_KEY_SERVICE_BLOCKED",
+  "API_KEY_HTTP_REFERRER_BLOCKED", "API_KEY_IP_ADDRESS_BLOCKED", "SERVICE_DISABLED",
+  "ACCESS_TOKEN_TYPE_UNSUPPORTED", "RATE_LIMIT_EXCEEDED", "QUOTA_EXCEEDED",
+  "MODEL_NOT_FOUND", "MODEL_OR_RESOURCE", "BILLING_DISABLED", "CONSUMER_INVALID",
+]);
+const FINISH_REASONS = new Set([
+  "STOP", "MAX_TOKENS", "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT",
+  "SPII", "MALFORMED_FUNCTION_CALL", "OTHER",
+]);
+const BLOCK_REASONS = new Set(["SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "IMAGE_SAFETY", "OTHER"]);
+
+export class AnimationGenerationError extends Error {
+  constructor(status, message, diagnostic) {
+    super(message);
+    this.status = status;
+    this.diagnostic = diagnostic;
+  }
+}
+
+function animationUpstreamError(response, data) {
+  const error = data?.error;
+  const upstreamStatus = response.status;
+  const diagnostic = {
+    stage: "upstream_http",
+    upstreamStatus,
+    upstreamCode: Number.isInteger(error?.code) && error.code >= 0 && error.code <= 599 ? error.code : undefined,
+    upstreamError: RPC_STATUSES.has(error?.status) ? error.status : undefined,
+    upstreamReason: Array.isArray(error?.details)
+      ? error.details.find((detail) => RPC_REASONS.has(detail?.reason))?.reason
+      : undefined,
+  };
+
+  if (upstreamStatus === 429 || diagnostic.upstreamError === "RESOURCE_EXHAUSTED") {
+    return new AnimationGenerationError(429, "The animation provider rate limit was reached. Try again later.", diagnostic);
+  }
+  const message = upstreamStatus === 404
+    ? "The configured animation model is unavailable."
+    : "The animation provider could not generate a lesson.";
+  return new AnimationGenerationError(502, message, diagnostic);
+}
+
+async function requestAnimationOutput(parts, { model, apiKey, signal }) {
+  // Newer Gemini models no longer accept custom sampling parameters.
+  const response = await requestGemini(parts, { model: encodeURIComponent(model), apiKey, signal });
+  let data;
+  try {
+    data = await response.json();
+  } catch (error) {
+    signal.throwIfAborted();
+    if (response.ok) {
+      throw new AnimationGenerationError(502, "Gemini returned invalid animation JSON.", {
+        stage: error instanceof SyntaxError ? "upstream_json" : "upstream_body",
+        upstreamStatus: response.status,
+      });
+    }
+  }
+  if (!response.ok) throw animationUpstreamError(response, data);
+
+  const candidate = data?.candidates?.[0];
+  const text = candidateText(candidate);
+  const diagnostic = {
+    upstreamStatus: response.status,
+    finishReason: FINISH_REASONS.has(candidate?.finishReason) ? candidate.finishReason : undefined,
+    blockReason: BLOCK_REASONS.has(data?.promptFeedback?.blockReason) ? data.promptFeedback.blockReason : undefined,
+  };
+  if (!text) {
+    throw new AnimationGenerationError(502, "The animation provider could not generate a lesson.", {
+      stage: "upstream_candidate", ...diagnostic,
+    });
+  }
+  try {
+    return parseGeminiJson(text);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    throw new AnimationGenerationError(502, "Gemini returned invalid animation JSON.", {
+      stage: "lesson_json", ...diagnostic,
+    });
+  }
+}
 
 const EXAMPLE_ANIMATION_LESSON = {
   conceptId: "linked-list-insertion",
@@ -458,70 +500,31 @@ const EXAMPLE_ANIMATION_LESSON = {
 };
 
 function validateAnimationLesson(lesson) {
-  assert(lesson && typeof lesson === "object", "lesson must be an object");
-  assert(typeof lesson.conceptId === "string" && lesson.conceptId.trim(), "missing conceptId");
-  assert(typeof lesson.title === "string" && lesson.title.trim(), "missing title");
-  assert(typeof lesson.description === "string" && lesson.description.trim(), "missing description");
-  assert(lesson.renderer === "svg", 'renderer must be "svg"');
-  assert(
-    Array.isArray(lesson.steps) && lesson.steps.length >= 1 && lesson.steps.length <= 30,
-    "steps must have 1..30 items"
-  );
+  if (!validateAnimationSchema(lesson)) {
+    // Schema paths and keywords contain no generated values.
+    const issues = validateAnimationSchema.errors.slice(0, 3).map(({ instancePath, keyword, params }) => ({
+      path: instancePath || "/",
+      keyword,
+      ...(keyword === "required" ? { missingProperty: params.missingProperty } : {}),
+    }));
+    throw new AnimationGenerationError(502, "Gemini returned a lesson that does not match the animation schema.", {
+      stage: "lesson_schema", upstreamStatus: 200, issues,
+    });
+  }
 
-  const seenTypeById = new Map();
-  const idRegex = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
-  const hexRegex = /^#[0-9A-Fa-f]{6}$/;
-
-  for (const step of lesson.steps) {
-    assert(typeof step.description === "string" && step.description.trim(), "step missing description");
-    assert(
-      typeof step.duration === "number" && step.duration >= 300 && step.duration <= 30000,
-      "step duration out of range (300..30000)"
-    );
-    assert(Array.isArray(step.objects) && step.objects.length <= 60, "step objects exceeds 60");
-
+  const typesById = new Map();
+  for (const [stepIndex, step] of lesson.steps.entries()) {
     const stepIds = new Set();
-    for (const obj of step.objects) {
-      assert(typeof obj.id === "string" && idRegex.test(obj.id), `invalid object id: ${obj.id}`);
-      assert(!stepIds.has(obj.id), `duplicate object id in step: ${obj.id}`);
-      stepIds.add(obj.id);
-
-      const prevType = seenTypeById.get(obj.id);
-      if (prevType) {
-        assert(prevType === obj.type, `object ${obj.id} changed type from ${prevType} to ${obj.type}`);
-      } else {
-        seenTypeById.set(obj.id, obj.type);
+    for (const [objectIndex, { id, type }] of step.objects.entries()) {
+      if (stepIds.has(id) || (typesById.has(id) && typesById.get(id) !== type)) {
+        throw new AnimationGenerationError(502, "Gemini returned a lesson with inconsistent object IDs.", {
+          stage: "lesson_object_ids", upstreamStatus: 200,
+          path: `/steps/${stepIndex}/objects/${objectIndex}`,
+          rule: stepIds.has(id) ? "unique_id_within_step" : "stable_type_across_steps",
+        });
       }
-
-      assert(
-        ["circle", "rectangle", "line", "arrow", "text"].includes(obj.type),
-        `invalid object type: ${obj.type}`
-      );
-      assert(
-        obj.position && typeof obj.position.x === "number" && typeof obj.position.y === "number",
-        `object ${obj.id} missing position`
-      );
-      assert(obj.dimensions && typeof obj.dimensions === "object", `object ${obj.id} missing dimensions`);
-      assert(typeof obj.color === "string" && hexRegex.test(obj.color), `invalid color on ${obj.id}`);
-
-      if (obj.type === "circle") {
-        assert(typeof obj.dimensions.radius === "number", `circle ${obj.id} needs radius`);
-      } else if (obj.type === "rectangle") {
-        assert(
-          typeof obj.dimensions.width === "number" && typeof obj.dimensions.height === "number",
-          `rectangle ${obj.id} needs width & height`
-        );
-      } else if (obj.type === "line" || obj.type === "arrow") {
-        assert(
-          typeof obj.dimensions.dx === "number" &&
-            typeof obj.dimensions.dy === "number" &&
-            typeof obj.dimensions.strokeWidth === "number",
-          `${obj.type} ${obj.id} needs dx, dy, and strokeWidth`
-        );
-      } else if (obj.type === "text") {
-        assert(typeof obj.dimensions.fontSize === "number", `text ${obj.id} needs fontSize`);
-        assert(typeof obj.label === "string" && obj.label.length >= 1, `text ${obj.id} needs label`);
-      }
+      stepIds.add(id);
+      typesById.set(id, type);
     }
   }
 
@@ -533,7 +536,20 @@ function validateAnimationLesson(lesson) {
  * @param {{ question: string, conceptId?: string, context?: string }} input
  */
 export async function generateAnimationLesson({ question, conceptId = "", context = "" }) {
-  assert(typeof question === "string" && question.trim().length > 0, "question is required");
+  if (typeof question !== "string" || !question.trim()) {
+    throw new AnimationGenerationError(400, "question string is required.");
+  }
+  if (typeof conceptId !== "string" || (conceptId && !conceptId.trim()) ||
+      [...conceptId].length > animationSchema.properties.conceptId.maxLength) {
+    throw new AnimationGenerationError(400, "conceptId must be a non-blank string of up to 80 characters when supplied.");
+  }
+  if (typeof context !== "string") {
+    throw new AnimationGenerationError(400, "context must be a string when supplied.");
+  }
+  const apiKey = getEnv("GEMINI_API_KEY")?.trim();
+  if (!apiKey) {
+    throw new AnimationGenerationError(503, "Animation generation is not configured.", { stage: "configuration" });
+  }
 
   const prompt = `
 Generate one standalone Knowledge Forest animation lesson JSON on an 800 x 450 viewBox.
@@ -552,13 +568,45 @@ ${conceptId ? `Requested conceptId: ${conceptId}\n` : ""}Question:
 ${question}
 ${context ? `\nContext:\n${context}\n` : ""}
 JSON Schema:
-${JSON.stringify(KNOWLEDGE_FOREST_SCHEMA)}
+${JSON.stringify(animationSchema)}
 
 Example Output:
 ${JSON.stringify(EXAMPLE_ANIMATION_LESSON)}
 `;
 
-  const out = await callGeminiJson([textPart(prompt)], { temperature: 0.3 });
+  const signal = AbortSignal.timeout(ANIMATION_TIMEOUT_MS);
+  const configuredModel = getGeminiModel();
+  const parts = [textPart(prompt)];
+  let out;
+  try {
+    try {
+      out = await requestAnimationOutput(parts, { model: configuredModel, apiKey, signal });
+    } catch (error) {
+      if (configuredModel !== LEGACY_ANIMATION_MODEL || !(error instanceof AnimationGenerationError) ||
+          error.status !== 502 || error.diagnostic?.stage !== "upstream_http" ||
+          error.diagnostic.upstreamStatus !== 404) {
+        throw error;
+      }
+      signal.throwIfAborted();
+      console.warn("[POST /api/animation]", JSON.stringify({
+        ...error.diagnostic,
+        stage: "legacy_model_fallback",
+        replacementModel: REPLACEMENT_ANIMATION_MODEL,
+      }));
+      out = await requestAnimationOutput(parts, { model: REPLACEMENT_ANIMATION_MODEL, apiKey, signal });
+    }
+    signal.throwIfAborted();
+  } catch (error) {
+    if (signal.aborted) {
+      throw new AnimationGenerationError(504, "Animation generation timed out. Try again.", { stage: "upstream_timeout" });
+    }
+    if (error instanceof AnimationGenerationError) throw error;
+    throw new AnimationGenerationError(502, "The animation provider could not generate a lesson.", { stage: "upstream_transport" });
+  }
+
+  if (conceptId && out && typeof out === "object" && !Array.isArray(out)) {
+    out.conceptId = conceptId;
+  }
   return validateAnimationLesson(out);
 }
 // ---------------------------------------------------------------------------

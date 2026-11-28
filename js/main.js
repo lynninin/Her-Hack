@@ -203,10 +203,6 @@ function handleAnswer(selectedIndex) {
         elements.gameMessage.className =
             "game-message wrong";
 
-
-        elements.gameMessage.className =
-            "game-message wrong";
-
         changeScene("hurt");
         game.wrongAnswer();
     }
@@ -219,15 +215,6 @@ function handleAnswer(selectedIndex) {
     }
 
     if (game.status === "gameover") {
-        finishGame("defeat");
-        return;
-    }
-
-    const currentSession = gameSession;
-
-    const state = game.getGameState();
-
-    if (state.playerHP <= 0 || state.status === "gameover") {
         finishGame("defeat");
         return;
     }
@@ -274,11 +261,6 @@ function endGame() {
 // ==================================
 
 async function finishGame(result) {
-    if (
-        game.status === "victory" ||
-        game.status === "gameover"
-    ) return;
-
     isAnswering = false;
 
     if (result === "victory") {

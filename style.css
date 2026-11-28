@@ -250,20 +250,6 @@ body {
     animation: arenaDefeat 0.8s ease forwards;
 }
 
-}
-
-#arena-image.hurt {
-    animation: arenaHurt 0.45s ease;
-}
-
-#arena-image.victory {
-    animation: arenaVictory 0.8s ease;
-}
-
-#arena-image.defeat {
-    animation: arenaDefeat 0.8s ease forwards;
-}
-
 @keyframes arenaAttack {
     0%, 100% {
         transform: translateX(0);

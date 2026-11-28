@@ -7,6 +7,8 @@ import {
   generateDiagnosisQuiz,
   diagnoseWrongAnswers,
   generateAnimationLesson,
+  AnimationGenerationError,
+  getGeminiModel,
 } from "./gemini.js";
 
 import {
@@ -29,7 +31,7 @@ app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
     hasApiKey: Boolean(process.env.GEMINI_API_KEY),
-    model: process.env.GEMINI_MODEL || "gemini-4-hydrogen",
+    model: getGeminiModel(),
   });
 });
 
@@ -74,6 +76,9 @@ app.post("/api/quiz", async (req, res) => {
     const { concepts, questionsPerConcept = 1 } = req.body || {};
     if (!Array.isArray(concepts) || concepts.length === 0) {
       return res.status(400).json({ error: "concepts array is required." });
+    }
+    if (!Number.isSafeInteger(questionsPerConcept) || questionsPerConcept < 1) {
+      return res.status(400).json({ error: "questionsPerConcept must be a positive integer." });
     }
 
     const quiz = await generateDiagnosisQuiz({ concepts, questionsPerConcept });
@@ -245,18 +250,34 @@ app.post("/api/analyze", async (req, res) => {
 app.post("/api/animation", async (req, res) => {
   try {
     const { question, conceptId = "", context = "" } = req.body || {};
-    if (!question || typeof question !== "string" || !question.trim()) {
-      return res.status(400).json({ error: "question string is required." });
-    }
-
     const lesson = await generateAnimationLesson({ question, conceptId, context });
     return res.json(lesson);
   } catch (err) {
-    console.error("[POST /api/animation]", err);
-    return res.status(500).json({ error: err.message || "Failed to generate animation lesson." });
+    if (err instanceof AnimationGenerationError) {
+      if (err.diagnostic) {
+        console.error("[POST /api/animation]", JSON.stringify({ status: err.status, ...err.diagnostic }));
+      }
+      return res.status(err.status).json({ error: err.message });
+    }
+    console.error("[POST /api/animation] Unexpected animation error");
+    return res.status(500).json({ error: "Failed to generate animation lesson." });
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Her-Hack backend running at http://localhost:${PORT}`);
+app.use("/api/animation", (err, _req, res, next) => {
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({ error: "Invalid JSON request body." });
+  }
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({ error: "Animation request body is too large." });
+  }
+  next(err);
 });
+
+export { app };
+
+if (import.meta.main) {
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Her-Hack backend listening on 0.0.0.0:${PORT}`);
+  });
+}
