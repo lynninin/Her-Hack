@@ -13,7 +13,7 @@
  * checking Google's models page.
  */
 
-const DEFAULT_MODEL = "gemini-3.5-flash";
+const DEFAULT_MODEL = "gemini-4-hydrogen";
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 // ---------------------------------------------------------------------------
@@ -140,15 +140,14 @@ Use ONLY facts found in the document. Do not invent content.
 
 Return ONLY JSON in exactly this shape:
 {
-  "title": string,
+  "title": "title of the pdf"
+  "subject": string,
   "concepts": [
     {
       "id": "c1",
       "parentId": null,
       "title": "short name",
-      "summary": "max 2 simple sentences",
-      "difficulty": 1,
-      "sourceHint": "page number or section name if known, else empty string"
+      "summary" : "important points"
     }
   ]
 }
@@ -184,20 +183,37 @@ WHY they get things wrong.
 Concepts (JSON):
 ${JSON.stringify(slim)}
 
-Return ONLY JSON in exactly this shape:
 {
+  "game_id": "game_xxx where x is a digit ",
+  "topic": "topic of the pdf",
   "questions": [
     {
-      "id": "q1",
-      "conceptId": "c1",
-      "prompt": "question text",
-      "options": ["A", "B", "C", "D"],
-      "correctIndex": 0,
-      "optionMisconceptions": [null, "short description of the wrong belief this option reveals", "...", "..."],
-      "explanation": "1-2 sentences on why the correct answer is right"
+      "id": 1,
+      "question": "Your question 1",
+      "options": [
+        "A)...",
+        "B)...",
+        "C)...",
+        "D)..."
+      ],
+      "correct_answer": "A/B/C/D",
+      "difficulty": "easy/medium/hard"
+    },
+    {
+      "id": 2,
+      "question": "Which keyword declares a variable?",
+      "options": [
+        "function",
+        "let",
+        "return",
+        "import"
+      ],
+      "correct_answer": "let",
+      "difficulty": "easy"
     }
   ]
 }
+
 
 Rules:
 - ${questionsPerConcept} question(s) per concept, conceptId must match a given id.
