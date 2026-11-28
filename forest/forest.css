@@ -1,0 +1,410 @@
+
+/* =========================
+   1. Global Design
+   ========================= */
+
+:root {
+    --sky: #dbe9f0;
+    --cream: #fff8e7;
+    --green: #638c52;
+    --border: #a8b98d;
+    --text: #34583e;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px 40px;
+    min-height: 100vh;
+
+    background-color: var(--sky);
+    color: var(--text);
+
+    font-family: Arial, sans-serif;
+}
+
+button {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+
+/* =========================
+   2. Navigation Bar
+   ========================= */
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 15px 0 25px;
+    border-bottom: 1px solid #b5cbd1;
+}
+
+.logo {
+    font-size: 26px;
+    font-weight: bold;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.nav-links button {
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-size: 16px;
+}
+
+.nav-links .profile {
+    background: var(--cream);
+    padding: 10px;
+    border-radius: 10px;
+}
+
+
+/* =========================
+   3. Page Heading
+   ========================= */
+
+.page-header {
+    text-align: center;
+    padding: 25px 0;
+}
+
+.page-header h1 {
+    font-size: 36px;
+    margin-bottom: 10px;
+}
+
+.page-header p {
+    color: #627f75;
+    font-size: 18px;
+}
+
+
+/* =========================
+   4. Statistics Dashboard
+   ========================= */
+
+.statistics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.stat-card {
+    background: var(--cream);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+}
+
+.stat-card h2 {
+    margin: 10px 0;
+    font-size: 28px;
+}
+
+.stat-card p {
+    margin: 0;
+    color: #718469;
+}
+
+.stat-icon {
+    color: var(--green);
+    font-size: 22px;
+}
+
+
+/* =========================
+   5. Sky and Clouds
+   ========================= */
+
+#world-page {
+    position: relative;
+    min-height: 450px;
+    overflow: hidden;
+}
+
+.cloud {
+    position: absolute;
+    width: 180px;
+    height: 70px;
+
+    background: #ffffff99;
+
+    clip-path: polygon(
+        0% 65%,
+        15% 65%,
+        15% 40%,
+        45% 40%,
+        45% 10%,
+        75% 10%,
+        75% 50%,
+        100% 50%,
+        100% 100%,
+        0% 100%
+    );
+
+    pointer-events: none;
+}
+
+.cloud-one {
+    top: 40px;
+    left: 5%;
+}
+
+.cloud-two {
+    top: 80px;
+    right: 5%;
+}
+
+.cloud-three {
+    top: 65%;
+    left: 35%;
+}
+
+
+/* =========================
+   6. Floating Islands
+   ========================= */
+
+#island-container {
+    position: relative;
+
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+
+    gap: 30px;
+    padding: 40px 0;
+}
+
+.island {
+    width: min(340px, 100%);
+
+    background: transparent;
+    border: none;
+    color: var(--text);
+
+    transition: filter 0.2s;
+
+    animation: floating 4s
+               ease-in-out infinite;
+}
+
+.island:hover {
+    filter: brightness(1.1);
+}
+
+.island:nth-child(even) {
+    animation-delay: -2s;
+}
+
+.island svg {
+    width: 100%;
+    display: block;
+}
+
+.island-label {
+    position: relative;
+    margin: -65px auto 0;
+
+    background: var(--cream);
+    border: 3px solid var(--border);
+    border-radius: 6px;
+
+    padding: 12px;
+    width: 95%;
+}
+
+.island-label h2 {
+    margin: 0;
+
+    font-family: "Pixelify Sans", monospace;
+    font-size: 26px;
+    text-transform: uppercase;
+}
+
+.island-label p {
+    margin: 5px 0 0;
+    color: #718469;
+    font-size: 18px;
+}
+
+@keyframes floating {
+
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-12px);
+    }
+}
+
+
+/* =========================
+   7. Subject Page
+   ========================= */
+
+#subject-page {
+    text-align: center;
+    padding: 30px 0;
+    overflow: auto;
+}
+
+#back-button {
+    display: block;
+
+    background: var(--cream);
+    color: var(--text);
+
+    border: 2px solid var(--border);
+    padding: 10px 20px;
+}
+
+#tree-container {
+    display: grid;
+    gap: 5px;
+
+    width: max-content;
+    margin: 30px auto;
+    padding: 15px;
+
+    background: #91b75c;
+    border-bottom: 20px solid #805c3d;
+}
+
+.tree-tile {
+    width: 120px;
+    min-height: 140px;
+    padding: 8px;
+
+    background: #a3c770;
+    border: 2px solid #82a951;
+    color: var(--text);
+}
+
+.tree-tile svg {
+    width: 100%;
+    height: 90px;
+}
+
+.tree-tile p {
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================
+   8. Review Reminder
+   ========================= */
+
+.review-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+
+    background: var(--cream);
+    padding: 18px;
+
+    border-radius: 8px;
+    margin-bottom: 15px;
+}
+
+.review-icon {
+    font-size: 28px;
+}
+
+.review-text {
+    flex: 1;
+}
+
+.review-text h3 {
+    margin: 0 0 5px;
+}
+
+.review-text p {
+    margin: 0;
+    color: #718469;
+}
+
+#review-button {
+    background: var(--green);
+    color: white;
+
+    border: none;
+    padding: 12px;
+    border-radius: 6px;
+}
+
+
+/* =========================
+   9. Upload Button
+   ========================= */
+
+#upload-button {
+    width: 100%;
+
+    background: var(--green);
+    color: white;
+
+    border: none;
+    border-radius: 8px;
+
+    padding: 20px;
+    font-size: 20px;
+}
+
+#upload-button:hover {
+    background: #749c61;
+}
+
+
+/* =========================
+   10. Responsive Layout
+   ========================= */
+
+@media (max-width: 600px) {
+
+    body { 
+        padding: 15px;
+    }
+
+    .statistics {
+        grid-template-columns: 1fr;
+    }
+
+    .nav-links {
+        gap: 8px;
+    }
+
+    .page-header h1 {
+        font-size: 28px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .island {
+        animation: none;
+    }
+}
+
+/* Pixel-art asset rendering */
+img,
+svg image {
+    image-rendering: pixelated;
+}

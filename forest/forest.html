@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Bloom - Knowledge Forest</title>
+
+    <link rel="stylesheet" href="forest.css">
+
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap"
+          rel="stylesheet">
+</head>
+
+<body>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+
+        <div class="logo">🌱 BLOOM</div>
+
+        <div class="nav-links">
+            <button id="home-button">My World</button>
+            <button id="study-button">Study</button>
+            <button class="profile">👤</button>
+        </div>
+
+    </nav>
+
+
+    <!-- Page Heading -->
+    <header class="page-header">
+
+        <h1>Your Knowledge World</h1>
+
+        <p>
+            Every concept is a seed.
+            Every discovery is growth.
+        </p>
+
+    </header>
+
+
+    <!-- Statistics Dashboard -->
+    <section class="statistics">
+
+        <div class="stat-card">
+            <span class="stat-icon">◷</span>
+            <h2 id="study-time">0 min</h2>
+            <p>Studied today</p>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-icon">🌱</span>
+            <h2 id="mastered-count">0/0</h2>
+            <p>Concepts mastered</p>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-icon">♨</span>
+            <h2 id="streak">0 days</h2>
+            <p>Learning streak</p>
+        </div>
+
+    </section>
+
+
+    <!-- PAGE 1: Knowledge World -->
+    <main id="world-page">
+
+        <div class="cloud cloud-one"></div>
+        <div class="cloud cloud-two"></div>
+        <div class="cloud cloud-three"></div>
+
+        <!-- JavaScript generates islands here -->
+        <div id="island-container"></div>
+
+    </main>
+
+
+    <!-- PAGE 2: Individual Subject -->
+    <main id="subject-page" hidden>
+
+        <button id="back-button">
+            ← Back to World
+        </button>
+
+        <h1 id="subject-title"></h1>
+
+        <p id="subject-progress"></p>
+
+        <!-- JavaScript generates concept trees -->
+        <div id="tree-container"></div>
+
+        <p id="concept-details">
+            Select a concept to view its progress.
+        </p>
+
+    </main>
+
+
+    <!-- Review Reminder -->
+    <section class="review-card">
+
+        <div class="review-icon">💧</div>
+
+        <div class="review-text">
+            <h3>Your forest needs some care!</h3>
+            <p id="review-count">
+                No concepts ready for review.
+            </p>
+        </div>
+
+        <button id="review-button">Review</button>
+
+    </section>
+
+
+    <!-- Upload Materials -->
+    <button id="upload-button">
+        + Upload Learning Materials
+    </button>
+
+
+    <!-- Connect JavaScript -->
+   <script type="module" src="forest.js"></script>
+   
+</body>
+
+</html>
