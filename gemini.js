@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import Ajv2020 from "ajv/dist/2020.js";
+
 /**
  * gemini.js — all Gemini API work in ONE file.
  *
@@ -37,16 +40,18 @@ function parseJsonLoose(text) {
  * parts: array of Gemini "parts" (text and/or inline_data).
  * Retries once if the response is not valid JSON.
  */
-async function callGeminiJson(parts, { temperature = 0.4, retries = 1 } = {}) {
+async function callGeminiJson(parts, { temperature = 0.4, retries = 1, signal } = {}) {
   const apiKey = getEnv("GEMINI_API_KEY");
   if (!apiKey) throw new Error("Missing GEMINI_API_KEY secret");
   const model = getEnv("GEMINI_MODEL") || DEFAULT_MODEL;
 
   let lastError;
   for (let attempt = 0; attempt <= retries; attempt++) {
+    signal?.throwIfAborted();
     try {
       const res = await fetch(`${API_BASE}/${model}:generateContent`, {
         method: "POST",
+        signal,
         headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": apiKey,
@@ -328,101 +333,16 @@ Rules:
     nextSteps: Array.isArray(ai.nextSteps) ? ai.nextSteps : [],
   };
 }
-//For the animation
-const KNOWLEDGE_FOREST_SCHEMA = {
-  $schema: "https://json-schema.org/draft/2020-12/schema",
-  title: "Knowledge Forest animation lesson",
-  description: "Data contract for one standalone SVG lesson on an 800 x 450 viewBox.",
-  type: "object",
-  properties: {
-    conceptId: { type: "string", minLength: 1, maxLength: 80 },
-    title: { type: "string", minLength: 1, maxLength: 100 },
-    description: { type: "string", minLength: 1, maxLength: 500 },
-    renderer: { const: "svg" },
-    steps: {
-      type: "array",
-      minItems: 1,
-      maxItems: 30,
-      items: { $ref: "#/$defs/step" },
-    },
-  },
-  required: ["conceptId", "title", "description", "renderer", "steps"],
-  $defs: {
-    position: {
-      type: "object",
-      properties: {
-        x: { type: "number", minimum: -800, maximum: 1600 },
-        y: { type: "number", minimum: -450, maximum: 900 },
-      },
-      required: ["x", "y"],
-    },
-    circleDimensions: {
-      type: "object",
-      properties: {
-        radius: { type: "number", minimum: 1, maximum: 1600 },
-      },
-      required: ["radius"],
-    },
-    rectangleDimensions: {
-      type: "object",
-      properties: {
-        width: { type: "number", minimum: 1, maximum: 1600 },
-        height: { type: "number", minimum: 1, maximum: 1600 },
-      },
-      required: ["width", "height"],
-    },
-    vectorDimensions: {
-      type: "object",
-      properties: {
-        dx: { type: "number", minimum: -1600, maximum: 1600 },
-        dy: { type: "number", minimum: -1600, maximum: 1600 },
-        strokeWidth: { type: "number", minimum: 1, maximum: 1600 },
-      },
-      required: ["dx", "dy", "strokeWidth"],
-    },
-    textDimensions: {
-      type: "object",
-      properties: {
-        fontSize: { type: "number", minimum: 1, maximum: 1600 },
-      },
-      required: ["fontSize"],
-    },
-    visualObject: {
-      type: "object",
-      description:
-        "An object ID is unique within a step. Across a lesson, reuse the same ID and type to animate an object.",
-      required: ["id", "type", "position", "dimensions", "color"],
-      properties: {
-        id: {
-          type: "string",
-          minLength: 1,
-          maxLength: 64,
-          pattern: "^[A-Za-z][A-Za-z0-9_-]{0,63}$",
-        },
-        type: { enum: ["circle", "rectangle", "line", "arrow", "text"] },
-        position: { $ref: "#/$defs/position" },
-        dimensions: { type: "object" },
-        color: { type: "string", pattern: "^#[0-9A-Fa-f]{6}$" },
-        label: { type: "string", minLength: 1, maxLength: 160 },
-        rotation: { type: "number", minimum: -360, maximum: 360 },
-        highlight: { type: "boolean" },
-      },
-    },
-    step: {
-      type: "object",
-      properties: {
-        description: { type: "string", minLength: 1, maxLength: 500 },
-        duration: { type: "number", minimum: 300, maximum: 30000 },
-        objects: {
-          type: "array",
-          maxItems: 60,
-          items: { $ref: "#/$defs/visualObject" },
-        },
-      },
-      required: ["description", "duration", "objects"],
-    },
-  },
-};
+const animationSchema = JSON.parse(readFileSync(new URL("./visualSchema.json", import.meta.url), "utf8"));
+const validateAnimationSchema = new Ajv2020().compile(animationSchema);
+const ANIMATION_TIMEOUT_MS = 45_000;
+
+export class AnimationGenerationError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
 
 const EXAMPLE_ANIMATION_LESSON = {
   conceptId: "linked-list-insertion",
@@ -496,70 +416,19 @@ const EXAMPLE_ANIMATION_LESSON = {
 };
 
 function validateAnimationLesson(lesson) {
-  assert(lesson && typeof lesson === "object", "lesson must be an object");
-  assert(typeof lesson.conceptId === "string" && lesson.conceptId.trim(), "missing conceptId");
-  assert(typeof lesson.title === "string" && lesson.title.trim(), "missing title");
-  assert(typeof lesson.description === "string" && lesson.description.trim(), "missing description");
-  assert(lesson.renderer === "svg", 'renderer must be "svg"');
-  assert(
-    Array.isArray(lesson.steps) && lesson.steps.length >= 1 && lesson.steps.length <= 30,
-    "steps must have 1..30 items"
-  );
+  if (!validateAnimationSchema(lesson)) {
+    throw new AnimationGenerationError(502, "Gemini returned a lesson that does not match the animation schema.");
+  }
 
-  const seenTypeById = new Map();
-  const idRegex = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
-  const hexRegex = /^#[0-9A-Fa-f]{6}$/;
-
+  const typesById = new Map();
   for (const step of lesson.steps) {
-    assert(typeof step.description === "string" && step.description.trim(), "step missing description");
-    assert(
-      typeof step.duration === "number" && step.duration >= 300 && step.duration <= 30000,
-      "step duration out of range (300..30000)"
-    );
-    assert(Array.isArray(step.objects) && step.objects.length <= 60, "step objects exceeds 60");
-
     const stepIds = new Set();
-    for (const obj of step.objects) {
-      assert(typeof obj.id === "string" && idRegex.test(obj.id), `invalid object id: ${obj.id}`);
-      assert(!stepIds.has(obj.id), `duplicate object id in step: ${obj.id}`);
-      stepIds.add(obj.id);
-
-      const prevType = seenTypeById.get(obj.id);
-      if (prevType) {
-        assert(prevType === obj.type, `object ${obj.id} changed type from ${prevType} to ${obj.type}`);
-      } else {
-        seenTypeById.set(obj.id, obj.type);
+    for (const { id, type } of step.objects) {
+      if (stepIds.has(id) || (typesById.has(id) && typesById.get(id) !== type)) {
+        throw new AnimationGenerationError(502, "Gemini returned a lesson with inconsistent object IDs.");
       }
-
-      assert(
-        ["circle", "rectangle", "line", "arrow", "text"].includes(obj.type),
-        `invalid object type: ${obj.type}`
-      );
-      assert(
-        obj.position && typeof obj.position.x === "number" && typeof obj.position.y === "number",
-        `object ${obj.id} missing position`
-      );
-      assert(obj.dimensions && typeof obj.dimensions === "object", `object ${obj.id} missing dimensions`);
-      assert(typeof obj.color === "string" && hexRegex.test(obj.color), `invalid color on ${obj.id}`);
-
-      if (obj.type === "circle") {
-        assert(typeof obj.dimensions.radius === "number", `circle ${obj.id} needs radius`);
-      } else if (obj.type === "rectangle") {
-        assert(
-          typeof obj.dimensions.width === "number" && typeof obj.dimensions.height === "number",
-          `rectangle ${obj.id} needs width & height`
-        );
-      } else if (obj.type === "line" || obj.type === "arrow") {
-        assert(
-          typeof obj.dimensions.dx === "number" &&
-            typeof obj.dimensions.dy === "number" &&
-            typeof obj.dimensions.strokeWidth === "number",
-          `${obj.type} ${obj.id} needs dx, dy, and strokeWidth`
-        );
-      } else if (obj.type === "text") {
-        assert(typeof obj.dimensions.fontSize === "number", `text ${obj.id} needs fontSize`);
-        assert(typeof obj.label === "string" && obj.label.length >= 1, `text ${obj.id} needs label`);
-      }
+      stepIds.add(id);
+      typesById.set(id, type);
     }
   }
 
@@ -571,7 +440,19 @@ function validateAnimationLesson(lesson) {
  * @param {{ question: string, conceptId?: string, context?: string }} input
  */
 export async function generateAnimationLesson({ question, conceptId = "", context = "" }) {
-  assert(typeof question === "string" && question.trim().length > 0, "question is required");
+  if (typeof question !== "string" || !question.trim()) {
+    throw new AnimationGenerationError(400, "question string is required.");
+  }
+  if (typeof conceptId !== "string" || (conceptId && !conceptId.trim()) ||
+      [...conceptId].length > animationSchema.properties.conceptId.maxLength) {
+    throw new AnimationGenerationError(400, "conceptId must be a non-blank string of up to 80 characters when supplied.");
+  }
+  if (typeof context !== "string") {
+    throw new AnimationGenerationError(400, "context must be a string when supplied.");
+  }
+  if (!getEnv("GEMINI_API_KEY")) {
+    throw new AnimationGenerationError(503, "Animation generation is not configured.");
+  }
 
   const prompt = `
 Generate one standalone Knowledge Forest animation lesson JSON on an 800 x 450 viewBox.
@@ -590,13 +471,30 @@ ${conceptId ? `Requested conceptId: ${conceptId}\n` : ""}Question:
 ${question}
 ${context ? `\nContext:\n${context}\n` : ""}
 JSON Schema:
-${JSON.stringify(KNOWLEDGE_FOREST_SCHEMA)}
+${JSON.stringify(animationSchema)}
 
 Example Output:
 ${JSON.stringify(EXAMPLE_ANIMATION_LESSON)}
 `;
 
-  const out = await callGeminiJson([textPart(prompt)], { temperature: 0.3 });
+  const signal = AbortSignal.timeout(ANIMATION_TIMEOUT_MS);
+  let out;
+  try {
+    out = await callGeminiJson([textPart(prompt)], { temperature: 0.3, retries: 0, signal });
+    signal.throwIfAborted();
+  } catch (error) {
+    if (signal.aborted) {
+      throw new AnimationGenerationError(504, "Animation generation timed out. Try again.");
+    }
+    if (error instanceof SyntaxError) {
+      throw new AnimationGenerationError(502, "Gemini returned invalid animation JSON.");
+    }
+    throw new AnimationGenerationError(502, "The animation provider could not generate a lesson.");
+  }
+
+  if (conceptId && out && typeof out === "object" && !Array.isArray(out)) {
+    out.conceptId = conceptId;
+  }
   return validateAnimationLesson(out);
 }
 // ---------------------------------------------------------------------------
