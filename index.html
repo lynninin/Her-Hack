@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Arcade Learning Fighter</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>ARCADE FIGHTER</h1>
+        <p class="subtitle">LEARN • FIGHT • WIN</p>
+    </header>
+
+    <main class="game-container">
+
+        <!-- Game Status -->
+        <section class="game-status">
+            <span id="gameStatus">READY TO FIGHT?</span>
+        </section>
+
+        <!-- Fighting Arena -->
+        <section class="arena">
+
+            <!-- Player -->
+            <div class="fighter player">
+                <div class="health-container">
+                    <span>PLAYER</span>
+                    <div class="health-bar">
+                        <div id="playerHealth" class="health-fill"></div>
+                    </div>
+                </div>
+
+                <div class="fighter-placeholder">
+                    🥊
+                </div>
+
+                <p>PLAYER 1</p>
+            </div>
+
+            <!-- VS -->
+            <div class="versus">VS</div>
+
+            <!-- Enemy -->
+            <div class="fighter enemy">
+                <div class="health-container">
+                    <span>OPPONENT</span>
+                    <div class="health-bar">
+                        <div id="enemyHealth" class="health-fill"></div>
+                    </div>
+                </div>
+
+                <div class="fighter-placeholder">
+                    🥋
+                </div>
+
+                <p>CPU PLAYER</p>
+            </div>
+
+        </section>
+
+        <!-- Question Area -->
+        <section class="question-panel">
+
+            <h2>KNOWLEDGE BATTLE</h2>
+
+            <p id="questionText">
+                Your challenge will appear here!
+            </p>
+
+            <div id="options" class="options-container">
+                <p>Waiting for questions...</p>
+            </div>
+
+        </section>
+
+        <!-- Score -->
+        <section class="score-panel">
+            <div>
+                <span>SCORE</span>
+                <h2 id="score">0</h2>
+            </div>
+
+            <div>
+                <span>ROUND</span>
+                <h2 id="round">0</h2>
+            </div>
+
+            <div>
+                <span>ACCURACY</span>
+                <h2 id="accuracy">0%</h2>
+            </div>
+        </section>
+
+        <!-- Game Controls -->
+        <section class="controls">
+            <button id="startButton">START GAME</button>
+        </section>
+
+    </main>
+
+    <footer>
+        <p>ARCADE LEARNING FIGHTER © 2026</p>
+    </footer>
+
+</body>
+
+</html>
