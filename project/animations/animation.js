@@ -1,5 +1,6 @@
 import { createVisualRenderer, validateVisual } from './visualRenderer.js'
 import { drawScenery, drawGuide } from './pixelArt.js'
+import { connectPlayground } from './playground.js'
 
 const lessonMeta = {
   'linked-list-insertion': { subject: 'Computer science', glyph: '↪' },
@@ -17,6 +18,7 @@ const elements = {
 
 const renderer = createVisualRenderer(get('lesson-svg'))
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+let bundledButtons = []
 let lesson
 let stepIndex = 0
 let elapsed = 0
@@ -101,16 +103,17 @@ function tick(now) {
   else timestamp = undefined
 }
 
-function chooseLesson(spec, buttons) {
+function chooseLesson(spec, selectedButton) {
   cancelFrame()
   lesson = spec
   playing = false
-  transition = undefined
+  rate = 1
+  elements.speed.value = String(rate)
   stepIndex = 0
   elements.title.textContent = spec.title
   elements.description.textContent = spec.description
   elements.svgTitle.textContent = spec.title
-  for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.lesson === spec.conceptId))
+  for (const button of bundledButtons) button.setAttribute('aria-pressed', String(button === selectedButton))
   enterStep(0, false)
 }
 
@@ -144,6 +147,7 @@ elements.previous.addEventListener('click', () => moveStep(stepIndex - 1))
 elements.next.addEventListener('click', () => moveStep(stepIndex + 1))
 elements.replay.addEventListener('click', replay)
 elements.speed.addEventListener('change', () => { rate = Number(elements.speed.value) })
+connectPlayground(chooseLesson)
 
 // Reserved for later integration. The default startup path only reads bundled JSON.
 export async function fetchVisualFromApi(conceptId, { signal } = {}) {
@@ -170,7 +174,7 @@ async function start() {
     throw new Error('Quest identifiers must be unique.')
   }
 
-  const buttons = lessons.map((spec) => {
+  bundledButtons = lessons.map((spec) => {
     const button = document.createElement('button')
     const glyph = document.createElement('span')
     const copy = document.createElement('span')
@@ -178,8 +182,8 @@ async function start() {
     const subject = document.createElement('small')
     const meta = lessonMeta[spec.conceptId] ?? { subject: 'Learning quest', glyph: '◇' }
     button.type = 'button'
-    button.dataset.lesson = spec.conceptId
     button.className = 'quest-button'
+    button.setAttribute('aria-pressed', 'false')
     glyph.className = 'quest-glyph'
     glyph.setAttribute('aria-hidden', 'true')
     glyph.textContent = meta.glyph
@@ -187,17 +191,16 @@ async function start() {
     subject.textContent = meta.subject
     copy.append(title, subject)
     button.append(glyph, copy)
+    button.addEventListener('click', () => chooseLesson(spec, button))
     return button
   })
 
-  for (const [index, button] of buttons.entries()) {
-    button.addEventListener('click', () => chooseLesson(lessons[index], buttons))
-  }
-  elements.menu.append(...buttons)
-  chooseLesson(lessons[0], buttons)
+  elements.menu.append(...bundledButtons)
+  if (!lesson) chooseLesson(lessons[0], bundledButtons[0])
 }
 
 start().catch((error) => {
+  if (lesson) return
   elements.title.textContent = 'Quest log unavailable'
   elements.description.textContent = error.message
   elements.step.textContent = 'Open this page through Live Server and reload to try again.'

@@ -71,6 +71,23 @@
             </select>
           </label>
         </div>
+
+        <details class="json-playground">
+          <summary>Developer JSON Playground</summary>
+          <form class="json-playground-form">
+            <label for="playground-json">Animation JSON specification</label>
+            <textarea id="playground-json" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+            <div class="json-playground-actions">
+              <button type="submit">Validate JSON</button>
+              <button id="playground-render" type="button" disabled>Render JSON</button>
+              <button type="reset">Clear</button>
+            </div>
+            <div class="json-playground-feedback" id="playground-feedback" role="status" aria-atomic="true" hidden>
+              <p id="playground-message"></p>
+              <ul id="playground-errors" hidden></ul>
+            </div>
+          </form>
+        </details>
       </section>
     </div>
   </main>

@@ -230,6 +230,46 @@ progress::-webkit-progress-value {
 .controls .play:not(:disabled):hover { background: #f5d483; }
 .speed { margin-left: auto; font-weight: 650; }
 .speed select { margin-left: 0.25rem; padding: 0.33rem; }
+
+.json-playground {
+  margin-top: 1rem;
+  border: 2px solid #8c6e43;
+  background: var(--paper);
+  box-shadow: 2px 2px #be9f6d;
+}
+.json-playground summary {
+  padding: 0.6rem 0.75rem;
+  font: 0.85rem/1.4 var(--pixel);
+  cursor: pointer;
+}
+.json-playground-form {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0 0.75rem 0.75rem;
+}
+.json-playground-form label { font-weight: 650; }
+.json-playground-form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem;
+  border: 2px solid #775b3e;
+  border-radius: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font: 0.9rem/1.5 ui-monospace, Consolas, monospace;
+  resize: vertical;
+}
+.json-playground-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.json-playground-actions button { padding: 0.3rem 0.65rem; }
+.json-playground-feedback {
+  padding: 0.5rem 0.65rem;
+  border: 2px solid #8c6e43;
+  overflow-wrap: anywhere;
+}
+.json-playground-feedback[data-state="success"] { background: #d9e4bc; }
+.json-playground-feedback[data-state="error"] { background: #f3dfc8; color: #703921; }
+.json-playground-feedback ul { margin: 0.35rem 0 0; padding-inline-start: 1.25rem; }
+
 @media (prefers-reduced-motion: no-preference) {
   .quest-button[aria-pressed="true"] .quest-glyph { animation: select-quest 260ms steps(4); }
   @keyframes select-quest { 45% { transform: translateY(-3px); } }
