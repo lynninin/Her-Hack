@@ -25,7 +25,7 @@ When you start the Gemini integration, copy `server/.env.example` to `server/.en
 
 | Owner | Branch | Scope |
 | --- | --- | --- |
-| Yuyang | `ai-backend` | `server/` and `src/services/`. PDF extraction, Gemini client and prompts, quiz generation and analysis, and visual and game specifications. |
+| Yuyang | `api_implementation` | `server/` and `src/services/`. PDF extraction, Gemini client and prompts, quiz generation and analysis, and visual and game specifications. |
 | Lynn | `animation` | `src/animations/`. Educational animations, interactive visualizations, and diagrams using SVG, Canvas, or CSS. |
 | Nuoyi | `games` | `src/games/`. STEM and humanities games, scoring, and learning assessment. |
 | Yuki | `ui-forest` | `src/pages/`, `src/components/`, `src/forest/`, `src/App.jsx`, `src/main.jsx`, and `src/index.css`. UI, routes, forest, and localStorage-backed progress. |
