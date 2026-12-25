@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000/home.html for the main navigation. The original Battle entry remains at http://localhost:3000/ for compatibility. For live AI generation, copy .env.example to .env and configure your own GEMINI_API_KEY. The bundled animation lessons and demo forest can be explored without an API key. Do not commit credentials.
+Open http://localhost:3000/ for Home, or http://localhost:3000/battle.html for Battle. For live AI generation, copy .env.example to .env and configure your own GEMINI_API_KEY. The bundled animation lessons and sample quiz can be explored without an API key. Battle answers are stored after each response in browser localStorage; Animation uses the most recent answered battle and My Forest reflects concept accuracy and lesson completion. Mastery means at least 80% accuracy; watching an animation records review, not mastery. Progress is browser-local and not synced to an account. Do not commit credentials.
 
 - `npm run build:frontend` generates the static frontend in `dist/`.
 - `npm start` starts the Express API and serves `dist/` if built.
@@ -23,8 +23,9 @@ The standalone static frontend retains the original Render API endpoint; local d
 
 ```text
 frontend/
-  home.html            Main navigation
-  index.html           Battle Challenge entry (existing URL)
+  index.html           Home / main navigation
+  home.html            Home (compatible URL)
+  battle.html          Battle Challenge
   games/               Game logic, assets, game styles
   animations/          Animation player, renderer, lesson data and schema
   forest/              Forest UI, progress and local storage

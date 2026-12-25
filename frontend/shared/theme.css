@@ -61,3 +61,10 @@
   .kf-hero { grid-template-columns: 1fr; gap: .5rem; }
   .kf-hero img { max-height: 140px; }
 }
+.kf-home-card .kf-card-progress { flex: 0; font-size: .85rem; color: var(--kf-muted); border-top: 1px solid var(--kf-border); padding-top: .7rem; }
+.kf-results { border: 2px solid var(--kf-border); border-radius: 4px; background: var(--kf-paper); padding: 1rem 1.2rem; margin: 0 0 1.25rem; }
+.kf-results h2 { font-size: 1.15rem; margin: 0 0 .4rem; }
+.kf-results p { margin: .4rem 0; }
+.kf-results .kf-review-list { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: .7rem; }
+.kf-results button { background: var(--kf-green); color: var(--kf-paper); border: 1px solid var(--kf-green); border-radius: 4px; padding: .65rem .9rem; cursor: pointer; text-align: left; }
+.kf-empty-forest { padding: 1.5rem; background: var(--kf-paper); border: 2px solid var(--kf-border); border-radius: 4px; color: var(--kf-ink); max-width: 32rem; margin: auto; }

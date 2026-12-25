@@ -10,7 +10,9 @@ import {
 import GameEngine from "./gameEngine.js";
 import QuestionManager from "./questionManage.js";
 import ScoreManager from "./scoreManage.js";
-import { questPage, readStudyQuest, saveStudyQuest } from "./studyQuest.js";
+import { readStudyQuest } from "./studyQuest.js";
+import { getBattle, saveBattle, summarize } from "../shared/learning.js";
+import { sampleQuiz } from "./sampleQuiz.js";
 import { recordStudyResults } from "../forest/database.js";
 
 // ==================================
@@ -212,6 +214,8 @@ function handleAnswer(selectedIndex) {
 
     const state = game.getGameState();
 
+    persistBattle(state.status !== "playing" || scoreManager.getTotal() === quizQuestions.length ? "finished" : "playing");
+
     // Check whether the player has lost
     if (state.status === "gameover" || state.status === "victory") {
         endGame();
@@ -272,11 +276,14 @@ async function endGame() {
 
     elements.answerButtons.innerHTML = "";
 
+    document.getElementById("sample-btn").disabled = false;
+    elements.questionProgress.textContent = `${scoreManager.getTotal()} / ${quizQuestions.length} answered`;
     elements.restartButton.hidden = false;
     elements.uploadButton.disabled = false;
 
     elements.analysisSection.hidden = false;
 
+    persistBattle("finished");
     await showAnalysis();
 }
 
@@ -284,142 +291,82 @@ async function endGame() {
 // AI LEARNING ANALYSIS
 // ==================================
 
+function currentQuiz() { return { quizId, concepts, questions: quizQuestions, subject }; }
+function persistBattle(phase) {
+    const quiz = currentQuiz(), answers = scoreManager.getAnswers();
+    const saved = saveBattle(quiz, answers, phase);
+    recordStudyResults(quiz, answers);
+    if (!saved) elements.uploadMessage.textContent = "Browser storage is unavailable; progress cannot be saved.";
+}
 async function showAnalysis() {
-    elements.analysisContent.textContent =
-        "Generating your learning analysis...";
-
-    const currentAttempt = attempt;
-    const quiz = { quizId, concepts, questions: quizQuestions, subject };
-    const answers = scoreManager.getAnswers();
+    const quiz = currentQuiz(), answers = scoreManager.getAnswers(), currentAttempt = attempt;
+    const result = summarize(quiz, answers);
+    const root = elements.analysisContent;
+    root.replaceChildren();
+    const summary = document.createElement("p");
+    summary.textContent = `${result.correct}/${result.answered} correct · ${result.accuracy ?? 0}% accuracy. Your forest is updated.`;
+    root.append(summary);
+    for (const concept of result.weak) {
+        const link = document.createElement("a");
+        link.className = "kf-action";
+        link.href = "animations/animation.html?concept=" + encodeURIComponent(concept.id) + "&from=battle";
+        link.textContent = "Review " + concept.title;
+        root.append(link, document.createTextNode(" "));
+    }
+    if (quizId === "local-sample") return;
     try {
-        const analysis = await analyzeQuizResult(
-            quiz.quizId,
-            quiz.concepts,
-            quiz.questions,
-            answers
-        );
+        const analysis = await analyzeQuizResult(quiz.quizId, quiz.concepts, quiz.questions, answers);
         if (currentAttempt !== attempt || quiz.questions !== quizQuestions) return;
-        recordStudyResults(quiz, answers);
-
-        elements.analysisContent.innerHTML = "";
-
-        const accuracyData = analysis.accuracy || {};
-
         const diagnosis = analysis.diagnosis || {};
-
-        const heading = document.createElement("h4");
-        heading.textContent = "Learning Summary";
-
-        const summary = document.createElement("p");
-        summary.textContent =
-            diagnosis.summary ?? analysis.summary ?? "Keep practising!";
-
-        const accuracy = document.createElement("p");
-        accuracy.textContent =
-            `Accuracy: ${accuracyData.accuracyPercent ?? analysis.overallPercent ?? accuracyData.overallPercent ?? 0}%`;
-
-        elements.analysisContent.append(
-            heading,
-            summary,
-            accuracy
-        );
-
-        (diagnosis.diagnoses || []).forEach(item => {
-            const section = document.createElement("div");
-
-            const title = document.createElement("h4");
-            title.textContent =
-                `Question ${item.questionId}`;
-
-            const whyWrong = document.createElement("p");
-            whyWrong.textContent =
-                `Why wrong: ${item.whyWrong || ""}`;
-
-            const howToFix = document.createElement("p");
-            howToFix.textContent =
-                `How to improve: ${item.howToFix || ""}`;
-
-            section.append(title, whyWrong, howToFix);
-
-            elements.analysisContent.appendChild(section);
-        });
-
-        const focus = new Map();
-        const diagnoses = diagnosis.diagnoses ?? [];
-        for (const item of analysis.mistakes ?? []) {
-            const id = String(item.conceptId);
-            const explanation = diagnoses.find(detail => String(detail.questionId) === String(item.questionId));
-            if (explanation || !focus.has(id)) {
-                focus.set(id, { ...explanation, suspectedMisconception: item.revealedMisconception });
-            }
+        const text = document.createElement("p");
+        text.textContent = diagnosis.summary ?? analysis.summary ?? "Keep practising!";
+        root.append(text);
+        for (const item of diagnosis.diagnoses || []) {
+            const p = document.createElement("p");
+            p.textContent = `Question ${item.questionId}: ${item.whyWrong || ""} ${item.howToFix || ""}`;
+            root.append(p);
         }
-        for (const item of analysis.focusAreas ?? []) focus.set(String(item.conceptId), item);
-        for (const item of analysis.scores ?? []) {
-            const id = String(item.conceptId);
-            if (item.correct < item.asked && !focus.has(id)) focus.set(id, item);
-        }
-        for (const concept of quiz.concepts) {
-            const area = focus.get(String(concept.id));
-            if (area) addStudyQuest(elements.analysisContent, area, concept, quiz);
-        }
-
-    } catch (error) {
-        if (currentAttempt !== attempt || quiz.questions !== quizQuestions) return;
-        console.error("Analysis error:", error);
-
-        elements.analysisContent.textContent =
-            "Unable to generate AI analysis. Please try again later.";
-    }
-}
-
-function addStudyQuest(focus, area, concept, quiz) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "study-quest-button";
-    button.textContent = `Animate: ${concept.title}`;
-
-    const status = document.createElement("p");
-    status.setAttribute("role", "status");
-    status.hidden = true;
-    button.addEventListener("click", () => {
-        try {
-            saveStudyQuest({
-                quiz,
-                request: {
-                    conceptId: String(concept.id),
-                    question: `Explain ${concept.title} in a short visual lesson.`,
-                    context: [concept.summary, area.suspectedMisconception || area.whyWrong, area.howToFix]
-                        .filter(Boolean).join("\n")
-                }
-            });
-        } catch {
-            status.textContent = "Could not save this quest. Check that session storage is available.";
-            status.hidden = false;
-            return;
-        }
-        location.assign(questPage);
-    });
-    focus.append(button, status);
-}
-
-function restorePracticeQuiz() {
-    if (location.hash !== "#practice") return;
-    const quiz = readStudyQuest()?.quiz;
-    if (!Array.isArray(quiz?.concepts) || !Array.isArray(quiz.questions)) return;
-
-    try {
-        questionManager.setQuestions(quiz.questions);
-        ({ concepts, quizId, questions: quizQuestions } = quiz);
-        subject = quiz.subject ?? "";
-        elements.startButton.disabled = false;
-        elements.gameMessage.textContent = "Ready to practice! Press START GAME.";
-        elements.questionText.textContent = "Press START GAME to begin!";
-        elements.questionProgress.textContent = `Question 0 / ${quizQuestions.length}`;
     } catch {
-        elements.gameMessage.textContent = "Could not restore your quiz. Upload a PDF to start again.";
+        if (currentAttempt !== attempt) return;
+        const p = document.createElement("p");
+        p.textContent = "AI explanation is unavailable, but your results and review links are saved.";
+        root.append(p);
     }
 }
-
+function prepareQuiz(quiz) {
+    quizQuestions = questionManager.setQuestions(quiz.questions);
+    ({ concepts, quizId } = quiz);
+    subject = quiz.subject || "";
+    restartGame();
+}
+function restoreBattle() {
+    const saved = getBattle();
+    if (!saved) {
+        if (location.hash === "#practice" && readStudyQuest()?.quiz) prepareQuiz(readStudyQuest().quiz);
+        return;
+    }
+    const { quiz, answers, phase } = saved;
+    quizQuestions = questionManager.setQuestions(quiz.questions);
+    ({ concepts, quizId, subject } = quiz);
+    if (phase === "ready") { restartGame(); return; }
+    game.startGame();
+    elements.startButton.disabled = true;
+    elements.uploadButton.disabled = true;
+    document.getElementById("sample-btn").disabled = true;
+    for (const q of quizQuestions) {
+        if (!Object.hasOwn(answers, q.id)) break;
+        const correct = answers[q.id] === q.correctIndex;
+        scoreManager.recordAnswer(q, answers[q.id], correct);
+        if (correct) game.correctAnswer(); else game.wrongAnswer();
+        questionManager.nextQuestion();
+    }
+    if (phase === "finished" || game.status !== "playing" || !questionManager.hasQuestions()) endGame();
+    else {
+        elements.gameMessage.textContent = "Battle resumed!";
+        game.resetCharacterStates();
+        renderQuestion();
+    }
+}
 // ==================================
 // UPLOAD PDF
 // ==================================
@@ -438,6 +385,7 @@ async function handleUpload() {
     }
 
     elements.uploadButton.disabled = true;
+    document.getElementById("sample-btn").disabled = true;
     elements.startButton.disabled = true;
 
     elements.uploadMessage.textContent =
@@ -459,7 +407,17 @@ async function handleUpload() {
         quizId = quizData.quizId;
         quizQuestions = quizData.questions;
 
-        questionManager.setQuestions(quizQuestions);
+        quizQuestions = questionManager.setQuestions(quizQuestions);
+        scoreManager.reset();
+        game.resetGame();
+        attempt++;
+        persistBattle("ready");
+        updateDisplay();
+        updateArena("standing");
+        elements.questionText.textContent = "Press START GAME to begin!";
+        elements.answerButtons.replaceChildren();
+        elements.questionProgress.textContent = `Question 0 / ${quizQuestions.length}`;
+        elements.questionNumber.textContent = "0";
         elements.analysisSection.hidden = true;
         elements.restartButton.hidden = true;
 
@@ -478,6 +436,7 @@ async function handleUpload() {
             `Error: ${error.message}`;
 
     } finally {
+        document.getElementById("sample-btn").disabled = false;
         elements.uploadButton.disabled = false;
     }
 }
@@ -499,6 +458,8 @@ function startGame() {
     answering = false;
 
     game.startGame();
+    persistBattle("playing");
+    document.getElementById("sample-btn").disabled = true;
 
     elements.startButton.disabled = true;
     elements.uploadButton.disabled = true;
@@ -529,6 +490,7 @@ function restartGame() {
     answering = false;
 
     game.resetGame();
+    persistBattle("ready");
 
     elements.restartButton.hidden = true;
     elements.startButton.disabled = false;
@@ -581,7 +543,8 @@ if (checkElements()) {
     elements.analysisSection.hidden = true;
 
     updateArena("standing");
-    restorePracticeQuiz();
+    document.getElementById("sample-btn").addEventListener("click", () => { prepareQuiz(sampleQuiz); elements.uploadMessage.textContent = "Sample quiz ready. Press START GAME."; });
+    try { restoreBattle(); } catch (error) { console.error("Could not restore battle", error); }
     updateDisplay();
 
     checkBackend()

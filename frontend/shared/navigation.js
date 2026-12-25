@@ -1,8 +1,8 @@
 const root = new URL('../', import.meta.url);
 const pages = [
-  ['Home', 'home.html', 'home'],
-  ['Battle', 'index.html', 'battle'],
-  ['Animations', 'animations/animation.html', 'animations'],
+  ['Home', 'index.html', 'home'],
+  ['Battle', 'battle.html', 'battle'],
+  ['Animation', 'animations/animation.html', 'animations'],
   ['My Forest', 'forest/forest.html', 'forest'],
 ];
 for (const header of document.querySelectorAll('[data-kf-navigation]')) {
@@ -11,7 +11,7 @@ for (const header of document.querySelectorAll('[data-kf-navigation]')) {
   inner.className = 'kf-nav-inner';
   const brand = document.createElement('a');
   brand.className = 'kf-brand';
-  brand.href = new URL('home.html', root);
+  brand.href = new URL('index.html', root);
   const icon = document.createElement('img');
   icon.src = new URL('animations/assets/forest-icon.svg', root);
   icon.alt = '';
@@ -28,3 +28,5 @@ for (const header of document.querySelectorAll('[data-kf-navigation]')) {
   inner.append(brand, nav);
   header.append(inner);
 }
+
+window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });

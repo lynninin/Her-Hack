@@ -1,6 +1,6 @@
 import { getSubjects } from "./database.js";
 import { getGrowthStage, getLearningStreak } from "./progress.js";
-import { getTodayStudyMinutes } from "./timer.js";
+import { getLatestSummary } from "../shared/learning.js";
 
 const subjects = getSubjects();
 
@@ -46,7 +46,7 @@ function createIslandSVG(subject) {
     ).length;
 
     // Preview displays a maximum of 3 trees
-    const treeCount = Math.min(masteredCount, 3);
+    const treeCount = Math.min(subject.concepts.length, 3);
 
     let trees = "";
 
@@ -56,7 +56,8 @@ function createIslandSVG(subject) {
         const x = 160 + (i - (treeCount - 1) / 2) * 60;
         const y = i % 2 === 0 ? 130 : 150;
 
-        trees += getTreeSVG(true, x, y);
+        const concept = subject.concepts[i];
+        trees += getTreeSVG(concept.mastered, x, y, concept.accuracy);
     }
 
     // No mastered concepts yet
@@ -124,6 +125,12 @@ function renderWorld() {
 
     container.innerHTML = "";
 
+    if (!subjects.length) {
+        const empty = document.createElement("p");
+        empty.textContent = "Your forest is empty. Answer questions in Battle to plant your first concepts.";
+        empty.className = "kf-empty-forest";
+        container.append(empty);
+    }
     for (const subject of subjects) {
 
         const island = document.createElement("button");
@@ -242,7 +249,7 @@ function openSubject(subjectId) {
             document.getElementById(
                 "concept-details"
             ).textContent =
-                `${concept.name}: ${status}`;
+                `${concept.name}: ${status}${concept.accuracy != null ? " · " + Math.round(concept.accuracy * 100) + "% correct" : ""}${concept.animationReviewed ? " · Animation reviewed ✓" : ""}`;
         });
 
         container.appendChild(tile);
@@ -279,12 +286,9 @@ function updateDashboard() {
     document.getElementById("review-count").textContent =
         `${needsPractice} concepts need more practice.`;
 
-    // Temporary demonstration values
-   document.getElementById("study-time").textContent =
-    `${getTodayStudyMinutes()} min`;
-
-    document.getElementById("streak").textContent =
-       `${getLearningStreak()} days`;
+    const result = getLatestSummary();
+    document.getElementById("study-time").textContent = result ? result.answered : 0;
+    document.getElementById("streak").textContent = subjects.flatMap(s => s.concepts).filter(c => c.animationReviewed).length;
 }
 
 
@@ -305,10 +309,10 @@ document.getElementById("home-button")
 
 
 document.getElementById("study-button").addEventListener("click", () => {
-    location.assign("../index.html");
+    location.assign("../battle.html");
 });
 
-document.getElementById("upload-button").addEventListener("click", () => location.assign("../index.html#upload"));
-document.getElementById("review-button").addEventListener("click", () => location.assign("../index.html"));
+document.getElementById("upload-button").addEventListener("click", () => location.assign("../battle.html#upload"));
+document.getElementById("review-button").addEventListener("click", () => location.assign("../animations/animation.html"));
 renderWorld();
 updateDashboard();

@@ -12,7 +12,7 @@ test('static build serves all pages, modules and unchanged assets', async (t) =>
   t.after(() => new Promise(resolve => server.close(resolve)));
   await once(server, 'listening');
   const base = 'http://127.0.0.1:' + server.address().port;
-  for (const path of ['/', '/home.html', '/forest/forest.html', '/animations/animation.html']) {
+  for (const path of ['/', '/home.html', '/battle.html', '/forest/forest.html', '/animations/animation.html']) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
     const html = await response.text();

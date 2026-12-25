@@ -3,6 +3,8 @@ import { drawScenery, drawGuide } from './pixelArt.js'
 import { connectPlayground } from './playground.js'
 import { loadVisualSchema, validatePlaygroundJson } from './playgroundValidation.js'
 import { requestAnimation } from './animationApi.js'
+import { getLatestBattle, summarize } from '../shared/learning.js'
+import { getSubjects, markAnimationReviewed } from '../forest/database.js'
 
 export const ANIMATION_COMPLETE_EVENT = 'animation:complete'
 
@@ -35,6 +37,9 @@ let finished = false
 let frame
 let timestamp
 let transition
+let activeReview
+let lessons = []
+let reviewRevision = 0
 
 function requestFrame() {
   if (frame === undefined) frame = requestAnimationFrame(tick)
@@ -122,6 +127,8 @@ function announceCompletion() {
 }
 
 function chooseLesson(spec, selectedButton) {
+  activeReview = undefined
+  get("study-quest-practice").hidden = true
   cancelFrame()
   lesson = spec
   completionSent = false
@@ -144,6 +151,7 @@ function showLoadState(state, message = '') {
 }
 
 function replaceLesson(spec, selectedButton) {
+  reviewRevision++
   loadRevision++
   showLoadState('')
   chooseLesson(spec, selectedButton)
@@ -243,7 +251,7 @@ async function start() {
   drawScenery(get('scenery'))
   drawGuide(get('guide-portrait'))
   const sources = ['./mockVisuals.json', './mocks/balanced-forces.json', './mocks/historical-timeline.json']
-  const lessons = await Promise.all(sources.map(async (source) => {
+  lessons = await Promise.all(sources.map(async (source) => {
     const response = await fetch(new URL(source, import.meta.url))
     if (!response.ok) throw new Error('The local quest log could not be loaded.')
     return validateVisual(await response.json())
@@ -275,25 +283,77 @@ async function start() {
 
   elements.menu.append(...bundledButtons)
   if (!lesson) chooseLesson(lessons[0], bundledButtons[0])
+  renderBattleResults(true)
 }
 
+function renderBattleResults(autoSelect = false) {
+  const container = get('battle-results')
+  const battle = getLatestBattle()
+  container.replaceChildren()
+  const heading = document.createElement('h2')
+  heading.textContent = 'Your Battle results'
+  container.append(heading)
+  const summary = document.createElement('p')
+  container.append(summary)
+  if (!battle) {
+    summary.textContent = 'Complete some Battle questions to unlock personalised animation recommendations.'
+    const link = document.createElement('a')
+    link.href = '../battle.html'; link.className = 'kf-action'; link.textContent = 'Go to Battle →'
+    container.append(link)
+    return
+  }
+  const result = summarize(battle.quiz, battle.answers)
+  summary.textContent = `${battle.quiz.subject || 'Study material'} · ${result.correct}/${result.answered} correct · ${result.accuracy}% accuracy · ${battle.phase === 'finished' ? 'Battle finished' : 'Battle in progress'}`
+  const detail = document.createElement('p')
+  detail.textContent = result.weak.length ? 'Review these concepts from your incorrect answers:' : 'No incorrect answers yet. Keep practising or explore the quest log.'
+  container.append(detail)
+  const list = document.createElement('div'); list.className = 'kf-review-list'; container.append(list)
+  for (const concept of result.weak) {
+    const reviewed = getSubjects().find(s => s.id === (battle.quiz.subject || 'Study Material').toLowerCase())?.concepts.find(c => c.sourceId === concept.id)?.animationReviewed
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = `${concept.title} · ${Math.round(concept.correct / concept.answered * 100)}%${reviewed ? ' · Reviewed ✓' : ''}`
+    button.addEventListener('click', async () => {
+      const revision = ++reviewRevision
+      activeReview = undefined
+      button.disabled = true
+      try {
+        const local = battle.quiz.quizId === 'local-sample' && lessons.find(l => l.conceptId === concept.id)
+        const response = local || requestAnimation({
+          conceptId: concept.id,
+          question: 'Explain ' + concept.title + ' in a short visual lesson addressing my mistakes.',
+          context: [concept.summary, ...concept.mistakes.map(m => `Question: ${m.prompt}\nI answered: ${m.selected}\nCorrect: ${m.expected}`)].filter(Boolean).join('\n')
+        }).then(spec => {
+          if (spec.conceptId !== concept.id) throw new Error('The generated lesson did not match the selected concept.')
+          return spec
+        })
+        if (await loadAnimation(response) && revision === reviewRevision) {
+          activeReview = { subject: battle.quiz.subject, conceptId: concept.id, title: lesson.title }
+        }
+      } catch { /* loadAnimation shows the error; clicking the button retries. */ }
+      finally { button.disabled = false }
+    })
+    list.append(button)
+    if (autoSelect && new URLSearchParams(location.search).get('concept') === concept.id) button.click()
+  }
+}
 if (renderer) {
   connectControls()
   connectApiPanel()
-  const isStudyQuest = location.hash === '#study-quest'
-  if (isStudyQuest || new URLSearchParams(location.search).get('from') === 'battle') {
+  get('lesson-svg').addEventListener(ANIMATION_COMPLETE_EVENT, ({detail}) => {
+    if (!activeReview || detail.conceptId !== activeReview.conceptId || detail.title !== activeReview.title) return
+    if (markAnimationReviewed(activeReview.subject, activeReview.conceptId)) {
+      get('study-quest-practice').hidden = false
+      renderBattleResults()
+    }
+  })
+  if (new URLSearchParams(location.search).get('from') === 'battle') {
     const back = get('quest-back-link')
-    back.href = '../index.html'
+    back.href = '../battle.html'
     back.textContent = '← Battle Challenge'
   }
-  if (isStudyQuest) {
-    import('../games/studyQuest.js')
-      .then(({ connectStudyQuest }) => connectStudyQuest({
-        loadAnimation, requestAnimation, completionEvent: ANIMATION_COMPLETE_EVENT,
-      }))
-      .catch(() => showLoadState('error', 'Could not start the study quest. Return to Battle Challenge and try again.'))
-  }
   start().catch((error) => {
+    renderBattleResults()
     if (lesson) return
     elements.title.textContent = 'Quest log unavailable'
     elements.description.textContent = error.message
