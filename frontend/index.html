@@ -1,0 +1,155 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Her-Hack Battle Game</title>
+
+    <link rel="stylesheet" href="games/game.css">
+    <link rel="stylesheet" href="./shared/theme.css">
+    <script type="module" src="./shared/navigation.js"></script>
+    <link rel="icon" href="./animations/assets/forest-icon.svg" type="image/svg+xml">
+</head>
+
+<body class="kf-page kf-battle">
+    <header data-kf-navigation></header>
+
+<div class="game-container">
+
+    <header class="game-header">
+        <p class="subtitle">KNOWLEDGE FOREST</p>
+        <h1>Battle Challenge</h1>
+
+        <p class="header-description">
+            Answer questions correctly to defeat your enemy!
+        </p>
+        <a class="animation-quests-link" href="./animations/animation.html?from=battle">Explore Animation Quests</a>
+        <a class="animation-quests-link" href="./forest/forest.html">Visit Knowledge Forest</a>
+    </header>
+
+    <section class="upload-section" id="upload">
+        <h2>Upload Your Study Material</h2>
+
+        <p>Upload a PDF to generate your quiz.</p>
+
+        <input
+            type="file"
+            id="pdf-input"
+            accept=".pdf,application/pdf"
+        >
+
+        <button class="upload-btn" id="upload-btn">
+            Upload PDF
+        </button>
+        <p id="upload-message" role="status"></p>
+    </section>
+
+    <section class="health-container">
+
+        <div class="health-box">
+            <div class="health-heading">
+                <h3>PLAYER HP</h3>
+                <span id="player-hp">100</span>
+            </div>
+
+            <div class="health-track">
+                <div
+                    class="health-fill player-fill"
+                    id="player-health-fill">
+                </div>
+            </div>
+        </div>
+
+        <div class="health-box">
+            <div class="health-heading">
+                <h3>ENEMY HP</h3>
+                <span id="enemy-hp">100</span>
+            </div>
+
+            <div class="health-track">
+                <div
+                    class="health-fill enemy-fill"
+                    id="enemy-health-fill">
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <section class="game-arena">
+        <img
+            id="arena-image"
+            src="games/assets/standing.png"
+            alt="Battle scene"
+        >
+    </section>
+
+    <section class="battle-message">
+        <h2 id="game-message" class="game-message">
+            Ready to fight?
+        </h2>
+
+        <p id="progress">Question 0 / 0</p>
+    </section>
+
+    <section class="quiz-container">
+
+        <div class="quiz-heading">
+            <span>QUESTION</span>
+            <span id="question-number">0</span>
+        </div>
+
+        <h2 id="question">
+            Upload your PDF to begin!
+        </h2>
+
+        <div
+            id="options-container"
+            class="options-container">
+        </div>
+
+    </section>
+
+    <section class="score-section">
+        <h3>YOUR SCORE</h3>
+        <p id="score">0 correct answers</p>
+    </section>
+
+    <section class="game-controls">
+
+        <button id="start-btn" class="start-btn" disabled>
+            START GAME
+        </button>
+
+        <button
+            id="restart-btn"
+            class="restart-btn"
+            hidden>
+            RESTART GAME
+        </button>
+
+    </section>
+
+    <section
+        class="analysis-section"
+        id="analysis-section"
+        hidden>
+
+        <h3>AI LEARNING ANALYSIS</h3>
+
+        <div id="analysis-content"></div>
+
+    </section>
+
+    <footer class="game-footer">
+        HER-HACK GAME
+    </footer>
+
+</div>
+
+<script type="module" src="games/main.js"></script>
+
+</body>
+</html>
