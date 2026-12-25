@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Knowledge Forest animation lesson",
-  "description": "Data contract for one standalone SVG lesson on an 800 × 450 viewBox.",
+  "description": "Data contract for one standalone SVG lesson on an 800 \u00d7 450 viewBox.",
   "type": "object",
   "properties": {
     "conceptId": {
@@ -151,7 +151,8 @@
             "rectangle",
             "line",
             "arrow",
-            "text"
+            "text",
+            "polyline"
           ]
         },
         "position": {
@@ -269,6 +270,26 @@
               "label"
             ]
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "polyline"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "dimensions": {
+                "$ref": "#/$defs/polylineDimensions"
+              }
+            }
+          }
         }
       ]
     },
@@ -298,6 +319,44 @@
         "description",
         "duration",
         "objects"
+      ]
+    },
+    "polylineDimensions": {
+      "type": "object",
+      "properties": {
+        "points": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": -1600,
+                "maximum": 1600
+              },
+              "y": {
+                "type": "number",
+                "minimum": -1600,
+                "maximum": 1600
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ]
+          }
+        },
+        "strokeWidth": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "points",
+        "strokeWidth"
       ]
     }
   }

@@ -1,11 +1,12 @@
 const SVG = 'http://www.w3.org/2000/svg'
-const drawableTypes = new Set(['circle', 'rectangle', 'line', 'arrow', 'text'])
+const drawableTypes = new Set(['circle', 'rectangle', 'line', 'arrow', 'text', 'polyline'])
 const dimensionsByType = {
   circle: ['radius'],
   rectangle: ['width', 'height'],
   line: ['dx', 'dy', 'strokeWidth'],
   arrow: ['dx', 'dy', 'strokeWidth'],
   text: ['fontSize'],
+  polyline: ['strokeWidth'],
 }
 const isText = (value, length) => typeof value === 'string' && value.length > 0 && value.length <= length
 const bounded = (value, min, max) => Number.isFinite(value) && value >= min && value <= max
@@ -43,6 +44,9 @@ export function validateVisual(spec) {
           throw new Error('Invalid ' + dimension + ' on ' + object.id + '.')
         }
       }
+      if (object.type === 'polyline' && (!Array.isArray(object.dimensions.points) || object.dimensions.points.length < 2 || object.dimensions.points.length > 128 || object.dimensions.points.some(p => !bounded(p?.x,-1600,1600) || !bounded(p?.y,-1600,1600)))) {
+        throw new Error('Invalid curve points on ' + object.id + '.')
+      }
       if (object.type === 'text' && object.label === undefined) {
         throw new Error('Text object ' + object.id + ' needs a label.')
       }
@@ -77,12 +81,14 @@ function makeDrawable(type) {
     type === 'text' ? [] : [type === 'rectangle' ? 'rect' : type]
   const elements = shapes.map((tag) => svgElement(tag))
   const label = svgElement('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central' })
-  group.append(...elements, label)
-  return { group, elements, label }
+  const labelGroup = svgElement('g', { 'data-object-type': type })
+  group.append(...elements)
+  labelGroup.append(label)
+  return { group, labelGroup, elements, label }
 }
 
 function paintDrawable(drawable, from, to, progress, opacity) {
-  const { group, elements, label } = drawable
+  const { group, labelGroup, elements, label } = drawable
   const { type } = to
   const dim = (key) => mix(from.dimensions[key], to.dimensions[key], progress)
   const color = mixColor(from.color, to.color, progress)
@@ -90,6 +96,7 @@ function paintDrawable(drawable, from, to, progress, opacity) {
   const x = mix(from.position.x, to.position.x, progress)
   const y = mix(from.position.y, to.position.y, progress)
   setAttributes(group, { transform: 'translate(' + x + ' ' + y + ') rotate(' + rotation + ')', opacity })
+  setAttributes(labelGroup, { transform: 'translate(' + x + ' ' + y + ') rotate(' + rotation + ')', opacity })
   group.classList.toggle('is-highlighted', Boolean(progress < 0.5 ? from.highlight : to.highlight))
 
   let labelX = 0
@@ -99,7 +106,11 @@ function paintDrawable(drawable, from, to, progress, opacity) {
   } else if (type === 'rectangle') {
     const width = dim('width')
     const height = dim('height')
-    setAttributes(elements[0], { x: -width / 2, y: -height / 2, width, height, fill: color, stroke: '#253b2b', 'stroke-width': 3 })
+    setAttributes(elements[0], { x: -width / 2, y: -height / 2, width, height, fill: color, 'fill-opacity': width * height > 45000 && !to.label ? 0.18 : 1, stroke: '#253b2b', 'stroke-width': width * height > 45000 && !to.label ? 1 : 3 })
+  } else if (type === 'polyline') {
+    const fromPoints = from.dimensions.points, toPoints = to.dimensions.points
+    const points = fromPoints.length === toPoints.length ? toPoints.map((p,i)=>[mix(fromPoints[i].x,p.x,progress),mix(fromPoints[i].y,p.y,progress)]) : (progress < .5 ? fromPoints : toPoints).map(p=>[p.x,p.y])
+    setAttributes(elements[0], { points: points.map(p=>p.join(',')).join(' '), fill:'none', stroke:color, 'stroke-width':dim('strokeWidth'), 'stroke-linecap':'round', 'stroke-linejoin':'round' })
   } else if (type === 'line' || type === 'arrow') {
     const dx = dim('dx')
     const dy = dim('dy')
@@ -126,18 +137,32 @@ function paintDrawable(drawable, from, to, progress, opacity) {
     x: labelX,
     y: labelY,
     fill: type === 'text' ? color : '#243c2a',
-    'font-size': type === 'text' ? dim('fontSize') : 19,
+    'font-size': type === 'text' ? Math.min(28, dim('fontSize')) : 19,
     opacity: changingLabel ? Math.abs(2 * progress - 1) : 1,
     transform: type === 'rectangle' || type === 'circle' ? 'rotate(' + (-rotation) + ')' : '',
   })
+  // Constrain standalone labels horizontally; preserve a readable size and keep
+  // labels in front of geometry irrespective of model-supplied object order.
+  if (type === 'text') {
+    const size=Math.min(28,dim('fontSize'))
+    const maxWidth=Math.min(730, Math.max(80, 2*Math.min(x-20,780-x)))
+    label.removeAttribute('textLength')
+    const length=label.getComputedTextLength?.() || 0
+    if (length>maxWidth) label.setAttribute('font-size',Math.max(11,size*maxWidth/length))
+    const actual=label.getComputedTextLength?.() || 0
+    if(actual>maxWidth){label.setAttribute('textLength',maxWidth);label.setAttribute('lengthAdjust','spacingAndGlyphs')}
+    else label.removeAttribute('textLength')
+  }
 }
 
 export function createVisualRenderer(svg) {
   const layer = svgElement('g')
-  svg.append(layer)
+  const labelLayer = svgElement('g', {'data-layer':'labels'})
+  svg.append(layer,labelLayer)
   const drawables = new Map()
 
   return {
+    reset() { layer.replaceChildren(); labelLayer.replaceChildren(); drawables.clear() },
     draw(previous, next, fraction = 1) {
       const blend = fraction * fraction * (3 - 2 * fraction)
       const before = new Map(previous.map((object) => [object.id, object]))
@@ -147,6 +172,7 @@ export function createVisualRenderer(svg) {
       for (const [id, drawable] of drawables) {
         if (visibleIds.has(id)) continue
         drawable.group.remove()
+        drawable.labelGroup.remove()
         drawables.delete(id)
       }
 
@@ -158,9 +184,10 @@ export function createVisualRenderer(svg) {
           drawable.group.setAttribute('data-object-id', id)
           drawables.set(id, drawable)
           layer.append(drawable.group)
+          labelLayer.append(drawable.labelGroup)
         }
         const drawable = drawables.get(id)
-        if (fraction === 0 || fraction === 1) layer.append(drawable.group)
+        if (fraction === 0 || fraction === 1) { layer.append(drawable.group); labelLayer.append(drawable.labelGroup) }
         const opacity = !from ? blend : !to ? 1 - blend : 1
         paintDrawable(drawable, from ?? to, to ?? from, blend, opacity)
       }

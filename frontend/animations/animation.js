@@ -6,6 +6,7 @@ import { getLatestBattle, getQuizHistory, getHistoricalBattle, summarize } from 
 import { isAnimationReviewed, markAnimationReviewed } from '../forest/database.js'
 import { sampleQuiz } from '../games/sampleQuiz.js'
 import { createReviewTracker } from './reviewProgress.js'
+import { fitLessonToCanvas } from './sceneLayout.js'
 
 export const ANIMATION_COMPLETE_EVENT = 'animation:complete'
 
@@ -147,7 +148,8 @@ function chooseLesson(spec, review = sampleReview(spec)) {
   reviewTracker = createReviewTracker(spec.steps.length)
   updateReviewStatus()
   cancelFrame()
-  lesson = spec
+  renderer.reset()
+  lesson = fitLessonToCanvas(spec)
   completionSent = false
   playing = false
   rate = 1
