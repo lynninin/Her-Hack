@@ -1,5 +1,6 @@
-// A standalone frontend deployment keeps the existing Render API URL.
-// npm run dev serves both frontend and API from localhost:3000.
+// Render and the Express dev server host both frontend and backend.
+// Standalone Sites previews can use the existing public backend.
 export const API_BASE_URL = typeof location !== 'undefined' &&
-  ['localhost', '127.0.0.1'].includes(location.hostname) && location.port === '3000'
-  ? '' : 'https://her-hack.onrender.com';
+  (location.hostname.endsWith('.chatgpt.site') ||
+   (['localhost','127.0.0.1'].includes(location.hostname) && location.port === '4173'))
+  ? 'https://her-hack.onrender.com' : '';

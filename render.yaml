@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: knowledge-forest-v2
+    runtime: node
+    branch: v2-refactor
+    plan: free
+    buildCommand: npm ci && npm run build:frontend
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false

@@ -193,6 +193,9 @@ function handleAnswer(selectedIndex) {
         selectedIndex === question.correctIndex
     );
 
+    const selectedButton = elements.answerButtons.querySelectorAll("button")[selectedIndex];
+    selectedButton?.classList.add(result.isCorrect ? "selected-correct" : "selected-wrong");
+
     if (result.isCorrect) {
         elements.gameMessage.textContent =
             "CORRECT! PLAYER ATTACKS!";

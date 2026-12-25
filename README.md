@@ -51,3 +51,7 @@ Original HerHacks team: Yuyang (API), Lynn (animations), Nuoyi (games), Yuki (UI
 `GET /api/health`, `POST /api/extract`, `POST /api/quiz`, `POST /api/answer`, `POST /api/analyze`, `POST /api/animation`. The animation player validates generated SVG lesson steps against frontend/animations/visualSchema.json. Mock lessons and test fixtures remain in the animation feature directory.
 
 See [animation player documentation](docs/animation.md) for the lesson format and integration examples.
+
+### Deploy the new version to Render (without replacing v1)
+
+Connect this repository to a **new Web Service** in Render, choose the `v2-refactor` branch, and leave Root Directory blank. Use Node, `npm ci && npm run build:frontend` as the build command, `npm start` as the start command and `/api/health` as the health check path. The included `render.yaml` also defines a separate free service for this branch. Add `GEMINI_API_KEY` as a secret environment variable in the Render dashboard (never commit it). The sample quiz works without a key. The Render service serves both frontend and API on the same origin.

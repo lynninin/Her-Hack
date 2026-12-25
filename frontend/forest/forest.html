@@ -18,10 +18,11 @@
 <body class="kf-page kf-forest">
     <header data-kf-navigation></header>
 
+    <div class="forest-shell">
     <!-- Navigation Bar -->
     <nav class="forest-toolbar">
 
-        <div class="logo">My learning world</div>
+        <div class="logo">Your learning world</div>
 
         <div class="nav-links">
             <button id="home-button">My World</button>
@@ -35,11 +36,11 @@
     <!-- Page Heading -->
     <header class="page-header">
 
-        <h1>Your Knowledge World</h1>
+        <p class="kf-eyebrow">Grow</p>
+        <h1>My Forest</h1>
 
         <p>
-            Every concept is a seed.
-            Every discovery is growth.
+            Your forest grows as you learn. Select an island to explore your concepts.
         </p>
 
     </header>
@@ -49,19 +50,19 @@
     <section class="statistics">
 
         <div class="stat-card">
-            <span class="stat-icon">◷</span>
+            <span class="stat-icon">Practice</span>
             <h2 id="study-time">0</h2>
             <p>Questions answered · latest battle</p>
         </div>
 
         <div class="stat-card">
-            <span class="stat-icon">🌱</span>
+            <span class="stat-icon">Mastery</span>
             <h2 id="mastered-count">0/0</h2>
             <p>Concepts mastered</p>
         </div>
 
         <div class="stat-card">
-            <span class="stat-icon">♨</span>
+            <span class="stat-icon">Review</span>
             <h2 id="streak">0</h2>
             <p>Animations reviewed</p>
         </div>
@@ -106,10 +107,10 @@
     <!-- Review Reminder -->
     <section class="review-card">
 
-        <div class="review-icon">💧</div>
+        <img class="review-icon" src="assets/icons/watering-can.png" alt="">
 
         <div class="review-text">
-            <h3>Your forest needs some care!</h3>
+            <h3>Review your concepts</h3>
             <p id="review-count">
                 No concepts ready for review.
             </p>
@@ -126,6 +127,7 @@
     </button>
 
 
+    </div>
     <!-- Connect JavaScript -->
    <script type="module" src="forest.js"></script>
    

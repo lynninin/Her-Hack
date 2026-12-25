@@ -19,34 +19,17 @@
 <div class="game-container">
 
     <header class="game-header">
-        <p class="subtitle">KNOWLEDGE FOREST</p>
-        <h1>Battle Challenge</h1>
+        <p class="kf-eyebrow">Practice</p>
+        <h1>Battle</h1>
 
         <p class="header-description">
-            Answer questions correctly to defeat your enemy!
+            Test your understanding. Every correct answer moves you closer to victory.
         </p>
-        <a class="animation-quests-link" href="./animations/animation.html?from=battle">Explore Animation Quests</a>
-        <a class="animation-quests-link" href="./forest/forest.html">Visit Knowledge Forest</a>
+
     </header>
 
-    <section class="upload-section" id="upload">
-        <h2>Upload Your Study Material</h2>
-
-        <p>Upload a PDF to generate your quiz.</p>
-
-        <input
-            type="file"
-            id="pdf-input"
-            accept=".pdf,application/pdf"
-        >
-
-        <button class="upload-btn" id="upload-btn">
-            Upload PDF
-        </button>
-        <button class="upload-btn" id="sample-btn" type="button">Try sample quiz</button>
-        <p id="upload-message" role="status"></p>
-    </section>
-
+    <div class="battle-layout">
+      <div class="battle-stage-panel">
     <section class="health-container">
 
         <div class="health-box">
@@ -95,6 +78,26 @@
         <p id="progress">Question 0 / 0</p>
     </section>
 
+      </div>
+      <div class="battle-study-panel">
+    <section class="upload-section" id="upload">
+        <h2>Study material</h2>
+
+        <p>Upload a PDF to generate questions, or try a sample.</p>
+
+        <input
+            type="file"
+            id="pdf-input"
+            accept=".pdf,application/pdf"
+        >
+
+        <button class="upload-btn" id="upload-btn">
+            Upload PDF
+        </button>
+        <button class="upload-btn" id="sample-btn" type="button">Try sample quiz</button>
+        <p id="upload-message" role="status"></p>
+    </section>
+
     <section class="quiz-container">
 
         <div class="quiz-heading">
@@ -133,6 +136,8 @@
 
     </section>
 
+      </div>
+    </div>
     <section
         class="analysis-section"
         id="analysis-section"
@@ -145,9 +150,7 @@
 
     </section>
 
-    <footer class="game-footer">
-        HER-HACK GAME
-    </footer>
+
 
 </div>
 

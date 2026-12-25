@@ -54,7 +54,7 @@ function createIslandSVG(subject) {
 
         //determine the tree position
         const x = 160 + (i - (treeCount - 1) / 2) * 60;
-        const y = i % 2 === 0 ? 130 : 150;
+        const y = i % 2 === 0 ? 170 : 190;
 
         const concept = subject.concepts[i];
         trees += getTreeSVG(concept.mastered, x, y, concept.accuracy);
@@ -62,56 +62,13 @@ function createIslandSVG(subject) {
 
     // No mastered concepts yet
     if (treeCount === 0) {
-        trees = getTreeSVG(null, 160, 140);
+        trees = getTreeSVG(null, 160, 180);
     }
 
     return `
-
-        <svg viewBox="0 0 320 300">
-
-            <!-- Rock layer -->
-            <polygon
-                points="25,165 160,230 295,165
-                        260,220 210,245 160,290
-                        110,245 60,220"
-                fill="#665345"/>
-
-            <!-- Left soil -->
-            <polygon
-                points="25,150 160,215
-                        160,240 25,175"
-                fill="#956f47"/>
-
-            <!-- Right soil -->
-            <polygon
-                points="160,215 295,150
-                        295,175 160,240"
-                fill="#514638"/>
-
-            <!-- Grass surface -->
-            <polygon
-                points="25,150 160,85
-                        295,150 160,215"
-                fill="#a0c76a"/>
-
-            <!-- Grass shadow -->
-            <polygon
-                points="160,85 295,150
-                        160,215 95,184"
-                fill="#89ae54"/>
-
-            <!-- Decorations -->
-            <rect x="165" y="165"
-                  width="7" height="7"
-                  fill="#ead078"/>
-
-            <rect x="195" y="177"
-                  width="7" height="7"
-                  fill="#ead078"/>
-
-            <!-- Dynamic trees -->
-            ${trees}
-
+        <svg viewBox="0 0 320 300" aria-hidden="true">
+          <image href="assets/terrain/island.png" x="0" y="35" width="320" height="320"/>
+          ${trees}
         </svg>
     `;
 }
@@ -126,8 +83,17 @@ function renderWorld() {
     container.innerHTML = "";
 
     if (!subjects.length) {
-        const empty = document.createElement("p");
-        empty.textContent = "Your forest is empty. Answer questions in Battle to plant your first concepts.";
+        const empty = document.createElement("div");
+        const tree = document.createElement("img");
+        tree.src = "assets/trees/seed.png";
+        tree.alt = "";
+        const title = document.createElement("h2");
+        title.textContent = "Plant your first seed";
+        const description = document.createElement("p");
+        description.textContent = "Answer questions in Battle to start growing your forest.";
+        const link = document.createElement("a");
+        link.className = "kf-action"; link.href = "../battle.html"; link.textContent = "Start a battle";
+        empty.append(tree, title, description, link);
         empty.className = "kf-empty-forest";
         container.append(empty);
     }
@@ -207,7 +173,7 @@ function openSubject(subjectId) {
     );
 
     container.style.gridTemplateColumns =
-        `repeat(${size}, 120px)`;
+        `repeat(${Math.min(size, 5)}, minmax(0, 1fr))`;
 
     // Create each individual concept tree
     for (const concept of subject.concepts) {

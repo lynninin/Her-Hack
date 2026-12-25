@@ -14,18 +14,39 @@
   <header data-kf-navigation></header>
   <main class="kf-home-main">
     <section class="kf-hero">
-      <div>
-        <h1>Grow your knowledge.</h1>
-        <p>Turn course notes into a quiz, explore concepts through interactive animations, and watch your learning forest grow.</p>
-        <a class="kf-action" href="battle.html#upload">Upload study material</a>
+      <div class="hero-copy">
+        <p class="kf-eyebrow">Learn by playing</p>
+        <h1>Grow your<br>knowledge<span>.</span></h1>
+        <p class="hero-description">A little progress every day grows into something extraordinary. Turn your study notes into battles, visual quests and a forest of your own.</p>
+        <div class="hero-actions"><a class="kf-action" href="battle.html#upload">Start learning</a><a class="kf-secondary-action" href="forest/forest.html">Visit my forest</a></div>
       </div>
-      <img src="forest/assets/trees/tree.png" alt="Pixel-art tree">
+      <div class="hero-scene" aria-hidden="true">
+        <div class="hero-moon"></div>
+        <img class="hero-cloud cloud-a" src="forest/assets/terrain/cloud.png" alt="">
+        <img class="hero-cloud cloud-b" src="forest/assets/terrain/cloud.png" alt="">
+        <img class="hero-island" src="forest/assets/terrain/island.png" alt="">
+        <img class="hero-tree" src="forest/assets/trees/tree.png" alt="">
+        <img class="hero-sapling" src="forest/assets/trees/sapling.png" alt="">
+        <img class="hero-sprout" src="forest/assets/trees/sprout.png" alt="">
+      </div>
     </section>
-    <div class="kf-home-grid">
-      <a class="kf-home-card" href="battle.html"><h2>Battle Challenge</h2><p>Answer questions and defeat your opponent.</p><p class="kf-card-progress" id="battle-progress">No battle yet</p><span>Start practicing →</span></a>
-      <a class="kf-home-card" href="animations/animation.html"><h2>Animation Quests</h2><p>Watch difficult concepts come to life, step by step.</p><p class="kf-card-progress" id="animation-progress">Review your weak concepts</p><span>Explore quests →</span></a>
-      <a class="kf-home-card" href="forest/forest.html"><h2>My Forest</h2><p>See your subjects, progress, and concepts to review.</p><p class="kf-card-progress" id="forest-progress">Your forest is waiting</p><span>Visit your forest →</span></a>
-    </div>
+    <section class="kf-path" aria-labelledby="path-title">
+      <div class="section-heading"><h2 id="path-title">Your learning journey</h2><p>Practice, understand, then grow.</p></div>
+      <div class="kf-home-grid">
+        <a class="kf-home-card battle-card" href="battle.html">
+          <div class="card-art battle-art"><img src="games/assets/standing.png" alt=""></div>
+          <div class="card-copy"><h2>Battle</h2><p>Turn your notes into questions and defeat your opponent.</p><p class="kf-card-progress" id="battle-progress">No battle yet</p><span class="card-cta">Start practicing</span></div>
+        </a>
+        <a class="kf-home-card animation-card" href="animations/animation.html">
+          <div class="card-art animation-art" aria-hidden="true"><div class="animation-demo"><div class="demo-node">A</div><i></i><div class="demo-node accent">X</div><i></i><div class="demo-node">B</div></div><div class="demo-track"><span></span></div></div>
+          <div class="card-copy"><h2>Animation</h2><p>See challenging concepts come to life with visual lessons.</p><p class="kf-card-progress" id="animation-progress">Review your weak concepts</p><span class="card-cta">Explore quests</span></div>
+        </a>
+        <a class="kf-home-card forest-card" href="forest/forest.html">
+          <div class="card-art forest-art"><img src="forest/assets/trees/seed.png" alt=""><img src="forest/assets/trees/sapling.png" alt=""><img src="forest/assets/trees/tree.png" alt=""></div>
+          <div class="card-copy"><h2>My Forest</h2><p>Watch your concepts grow and see what's ready to review.</p><p class="kf-card-progress" id="forest-progress">Your forest is waiting</p><span class="card-cta">Visit your forest</span></div>
+        </a>
+      </div>
+    </section>
   </main>
 </body>
 </html>
