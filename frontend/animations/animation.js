@@ -9,15 +9,9 @@ import { createReviewTracker } from './reviewProgress.js'
 
 export const ANIMATION_COMPLETE_EVENT = 'animation:complete'
 
-const lessonMeta = {
-  'linked-list-insertion': { subject: 'Computer science', glyph: '↪' },
-  'balanced-forces': { subject: 'Physics', glyph: '↔' },
-  'historical-timeline': { subject: 'Humanities', glyph: '◇' },
-}
-
 const get = (id) => document.getElementById(id)
 const elements = {
-  menu: get('quest-options'), title: get('lesson-title'), description: get('lesson-description'),
+  title: get('lesson-title'), description: get('lesson-description'),
   svg: get('lesson-svg'), loadStatus: get('animation-load-status'),
   step: get('step-description'), label: get('step-label'), progress: get('step-progress'),
   svgTitle: get('svg-title'), svgDescription: get('svg-description'),
@@ -26,7 +20,6 @@ const elements = {
 
 const renderer = elements.svg && createVisualRenderer(elements.svg)
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-let bundledButtons = []
 let lesson
 let loadRevision = 0
 let completionSent = false
@@ -40,7 +33,6 @@ let timestamp
 let transition
 let activeReview
 let reviewTracker
-let lessons = []
 let reviewRevision = 0
 
 function requestFrame() {
@@ -138,13 +130,6 @@ function updateReviewStatus(message = '') {
   practice.textContent = battle ? 'Retry this quiz' : 'Start a quiz'
   practice.hidden = !reviewed
 }
-function refreshBundledLabels() {
-  bundledButtons.forEach((button, index) => {
-    const review = sampleReview(lessons[index])
-    const mark = button.querySelector('.quest-review-marker')
-    mark.hidden = !(review && isAnimationReviewed(review.subject, review.conceptId, review.descriptor))
-  })
-}
 function announceCompletion() {
   if (completionSent) return
   completionSent = true
@@ -155,7 +140,9 @@ function announceCompletion() {
   }))
 }
 
-function chooseLesson(spec, selectedButton, review = sampleReview(spec)) {
+function chooseLesson(spec, review = sampleReview(spec)) {
+  get("lesson-panel").hidden = false
+  get("lesson-content").hidden = false
   activeReview = review
   reviewTracker = createReviewTracker(spec.steps.length)
   updateReviewStatus()
@@ -169,7 +156,6 @@ function chooseLesson(spec, selectedButton, review = sampleReview(spec)) {
   elements.title.textContent = spec.title
   elements.description.textContent = spec.description
   elements.svgTitle.textContent = spec.title
-  for (const button of bundledButtons) button.setAttribute('aria-pressed', String(button === selectedButton))
   enterStep(0, false)
 }
 
@@ -180,16 +166,27 @@ function showLoadState(state, message = '') {
   elements.svg.setAttribute('aria-busy', String(state === 'loading'))
 }
 
-function replaceLesson(spec, selectedButton) {
-  reviewRevision++
-  loadRevision++
+function resetLesson() {
+  ++reviewRevision
+  ++loadRevision
+  cancelFrame()
+  playing = false
+  transition = undefined
+  lesson = undefined
+  activeReview = undefined
+  reviewTracker = undefined
+  get('lesson-panel').hidden = true
+  get('lesson-content').hidden = true
   showLoadState('')
-  chooseLesson(spec, selectedButton)
 }
 
 export async function loadAnimation(visualSpec, review = undefined) {
   if (!renderer) throw new Error('Mount the animation page before loading a lesson.')
   const revision = ++loadRevision
+  get('lesson-panel').hidden = false
+  get('lesson-content').hidden = true
+  elements.title.textContent = review?.descriptor?.title || 'Animation'
+  elements.description.textContent = ''
   showLoadState('loading', 'Loading animation…')
 
   try {
@@ -200,7 +197,7 @@ export async function loadAnimation(visualSpec, review = undefined) {
     const errors = validatePlaygroundJson(spec, schema)
     if (errors.length) throw new Error(errors[0])
 
-    chooseLesson(spec, undefined, review ? { ...review, title: spec.title } : sampleReview(spec))
+    chooseLesson(spec, review ? { ...review, title: spec.title } : sampleReview(spec))
     showLoadState('')
     return true
   } catch (error) {
@@ -247,45 +244,21 @@ function connectControls() {
   elements.speed.addEventListener('change', () => { rate = Number(elements.speed.value) })
 }
 
-async function start() {
+const sampleSources = {
+  'linked-list-insertion': './mockVisuals.json',
+  'balanced-forces': './mocks/balanced-forces.json',
+  'historical-timeline': './mocks/historical-timeline.json'
+}
+async function loadSample(conceptId) {
+  const source = sampleSources[conceptId]
+  if (!source) throw new Error('Sample animation unavailable.')
+  const response = await fetch(new URL(source, import.meta.url))
+  if (!response.ok) throw new Error('Sample animation unavailable.')
+  return validateVisual(await response.json())
+}
+function start() {
   drawScenery(get('scenery'))
   drawGuide(get('guide-portrait'))
-  const sources = ['./mockVisuals.json', './mocks/balanced-forces.json', './mocks/historical-timeline.json']
-  lessons = await Promise.all(sources.map(async (source) => {
-    const response = await fetch(new URL(source, import.meta.url))
-    if (!response.ok) throw new Error('The local quest log could not be loaded.')
-    return validateVisual(await response.json())
-  }))
-  if (new Set(lessons.map((spec) => spec.conceptId)).size !== lessons.length) {
-    throw new Error('Quest identifiers must be unique.')
-  }
-
-  bundledButtons = lessons.map((spec) => {
-    const button = document.createElement('button')
-    const glyph = document.createElement('span')
-    const copy = document.createElement('span')
-    const title = document.createElement('strong')
-    const subject = document.createElement('small')
-    const meta = lessonMeta[spec.conceptId] ?? { subject: 'Learning quest', glyph: '◇' }
-    button.type = 'button'
-    button.className = 'quest-button'
-    button.setAttribute('aria-pressed', 'false')
-    glyph.className = 'quest-glyph'
-    glyph.setAttribute('aria-hidden', 'true')
-    glyph.textContent = meta.glyph
-    title.textContent = spec.title
-    subject.textContent = meta.subject
-    const mark = document.createElement("small")
-    mark.className = "quest-review-marker"; mark.textContent = "Reviewed ✓"; mark.hidden = true
-    copy.append(title, subject, mark)
-    button.append(glyph, copy)
-    button.addEventListener('click', () => replaceLesson(spec, button))
-    return button
-  })
-
-  elements.menu.append(...bundledButtons)
-  refreshBundledLabels()
-  if (!lesson) chooseLesson(lessons[0], bundledButtons[0])
   renderBattleResults(true)
 }
 
@@ -310,7 +283,7 @@ function renderBattleResults(autoSelect = false) {
       select.append(option)
     }
     select.addEventListener('change', () => {
-      ++reviewRevision
+      resetLesson()
       const url = new URL(location.href)
       url.searchParams.set('attempt',select.value)
       url.searchParams.delete('concept')
@@ -340,10 +313,11 @@ function renderBattleResults(autoSelect = false) {
     button.type = 'button'
     button.textContent = `${concept.title} · ${Math.round(concept.correct / concept.answered * 100)}%${reviewed ? ' · Reviewed ✓' : ''}`
     button.addEventListener('click', async () => {
-      const revision = ++reviewRevision
+      resetLesson()
+      const revision = reviewRevision
       button.disabled = true
       try {
-        const local = battle.quiz.quizId === 'local-sample' && lessons.find(l => l.conceptId === concept.id)
+        const local = battle.quiz.quizId === 'local-sample' && sampleSources[concept.id] && loadSample(concept.id)
         const response = local || requestAnimation({
           conceptId: concept.id,
           question: 'Explain ' + concept.title + ' in a short visual lesson addressing my mistakes.',
@@ -367,7 +341,6 @@ if (renderer) {
     if (!activeReview || detail.conceptId !== activeReview.conceptId || detail.title !== activeReview.title) return
     if (markAnimationReviewed(activeReview.subject, activeReview.conceptId, activeReview.descriptor)) {
       updateReviewStatus()
-      refreshBundledLabels()
       renderBattleResults()
     } else updateReviewStatus('Could not save review. Check that browser storage is enabled.')
   })
@@ -376,11 +349,15 @@ if (renderer) {
     back.href = '../battle.html'
     back.textContent = '← Battle Challenge'
   }
-  start().catch((error) => {
-    renderBattleResults()
-    if (lesson) return
-    elements.title.textContent = 'Quest log unavailable'
-    elements.description.textContent = error.message
-    elements.step.textContent = 'Open this page through Live Server and reload to try again.'
+  start()
+  // Another tab can finish a quiz or review a concept while this page is open.
+  window.addEventListener('storage', event => {
+    if (event.key === 'knowledge-forest:learning-v1') {
+      resetLesson()
+      renderBattleResults()
+    } else if (event.key === 'knowledge-forest:subjects') {
+      if (activeReview) updateReviewStatus()
+      renderBattleResults()
+    }
   })
 }

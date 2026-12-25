@@ -19,7 +19,7 @@ test('static build serves all pages, modules and unchanged assets', async (t) =>
     assert.match(html, /data-kf-navigation/);
     assert.match(html, /shared\/theme\.css/);
     assert.match(html, /shared\/navigation\.js/);
-    if (path === "/animations/animation.html") assert.doesNotMatch(html, /Developer JSON Playground|Developer API Test/);
+    if (path === "/animations/animation.html") assert.doesNotMatch(html, /Developer JSON Playground|Developer API Test|id="quest-options"|>Explore<[/]/);
   }
   const paths = [
     '/games/assets/standing.png', '/games/assets/attacking.png',

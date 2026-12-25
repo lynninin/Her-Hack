@@ -30,19 +30,15 @@
 
     <section class="kf-results" id="battle-results" aria-label="Your battle results"></section>
     <div class="quest-grid">
-      <aside class="quest-menu" aria-labelledby="quest-menu-title">
-        <h2 id="quest-menu-title">Explore</h2>
-        <div class="quest-options" id="quest-options"></div>
-      </aside>
-
-      <section class="quest-panel" aria-labelledby="lesson-title">
+      <section class="quest-panel" id="lesson-panel" aria-labelledby="lesson-title" hidden>
         <header class="lesson-heading">
-          <h2 id="lesson-title">Choose a quest</h2>
-          <p id="lesson-description" role="status">Loading the quest log…</p>
+          <h2 id="lesson-title">Choose a concept</h2>
+          <p id="lesson-description" role="status"></p>
         </header>
 
         <p class="animation-load-status" id="animation-load-status" role="status" hidden></p>
 
+        <div id="lesson-content" hidden>
         <div class="stage">
           <canvas class="scenery" id="scenery" width="200" height="112" aria-hidden="true"></canvas>
           <svg id="lesson-svg" viewBox="0 0 800 450" role="img" aria-labelledby="svg-title svg-description">
@@ -55,7 +51,7 @@
           <canvas id="guide-portrait" width="42" height="42" role="img" aria-label="Pip, a forest guide wearing a green cap"></canvas>
           <div>
             <p class="guide-name">Pip <span></span></p>
-            <p id="step-description" aria-live="polite">Select a quest to begin.</p>
+            <p id="step-description" aria-live="polite">Select a concept to begin.</p>
           </div>
         </div>
 
@@ -83,6 +79,7 @@
         </div>
 
         <p id="review-status" class="review-status" role="status" hidden></p>
+        </div>
       </section>
     </div>
   </main>

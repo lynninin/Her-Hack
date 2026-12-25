@@ -93,3 +93,7 @@
 .kf-battle .analysis-section .result-actions #new-quiz-btn{order:-1;background:#2e5940;color:white;border-color:#2e5940}
 .kf-battle .analysis-section .result-actions>a.kf-action{background:#e5eedb;color:#2e5940;border-color:#d5e2c9}
 .history-detail>.kf-outline{margin-left:8px}
+
+/* Only the selected quiz review queue drives the animation player. */
+.kf-animations .quest-grid{grid-template-columns:minmax(0,1fr)}
+.kf-animations .quest-panel{width:100%;max-width:900px;margin:0 auto}
