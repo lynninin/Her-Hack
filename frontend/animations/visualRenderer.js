@@ -138,14 +138,14 @@ function paintDrawable(drawable, from, to, progress, opacity) {
   label.textContent = formatted.text
   const enclosed = type === 'rectangle' || type === 'circle'
   const backdrop = enclosed ? color : '#fffef8'
-  const fontSize = Math.min(28, Math.max(18, type === 'text' ? dim('fontSize') : 20))
+  // All lesson labels share one visual scale; only shrink to fit available space.
+  const fontSize = 22
   const labelOpacity = changingLabel ? Math.abs(2 * progress - 1) : 1
   const labelRotation = enclosed ? 'rotate(' + (-rotation) + ')' : ''
   setAttributes(label, {
     x: labelX, y: labelY,
-    fill: readableTextColor(backdrop, type === 'text' ? color : '#20382b'),
+    fill: readableTextColor(backdrop, '#20382b'),
     'font-size': fontSize,
-    'data-formula': String(formatted.math),
     opacity: labelOpacity,
     transform: labelRotation
   })
@@ -186,7 +186,7 @@ function paintDrawable(drawable, from, to, progress, opacity) {
     const plateHeight=fittedSize*(1.38+(lines.length-1)*1.22)
     setAttributes(plate,{x:labelX-plateWidth/2,y:labelY-plateHeight/2,width:plateWidth,height:plateHeight,
       opacity:labelOpacity,visibility:'visible',transform:labelRotation})
-    label.setAttribute('fill',readableTextColor('#fffef8',type==='text'?color:'#20382b'))
+    label.setAttribute('fill','#20382b')
   }else plate.setAttribute('visibility','hidden')
 
 }

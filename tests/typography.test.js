@@ -14,3 +14,18 @@ test('text colors preserve at least 4.5 contrast on light and dark backgrounds',
     assert.ok(contrastRatio(background,chosen)>=4.5, background + ' ' + chosen);
   }
 });
+test('variable integral bounds from the reported screenshot are rendered',()=>{
+  assert.equal(formatVisualLabel('F(u) = int_0^u cos(t) dt').text,'F(u) = ∫₀ᵘ cos(t) dt');
+  assert.equal(formatVisualLabel('F(u) = \\int_{0}^{u} cos(t) dt').text,'F(u) = ∫₀ᵘ cos(t) dt');
+  assert.equal(formatVisualLabel('d/du [ F(u) ] = cos(u)').text,'d/du [ F(u) ] = cos(u)');
+  assert.equal(formatVisualLabel('y = cos(t)').text,'y = cos(t)');
+});
+test('animation uses a single family and weight for all labels, including formulas',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const css=readFileSync(new URL('../frontend/animations/animation.css',import.meta.url),'utf8');
+  const renderer=readFileSync(new URL('../frontend/animations/visualRenderer.js',import.meta.url),'utf8');
+  assert.match(css,/\.stage svg text\s*\{[^}]*font-family: Arial[^}]*font-weight: 500/);
+  assert.doesNotMatch(css,/text\[data-formula/);
+  assert.doesNotMatch(renderer,/data-formula/);
+  assert.match(renderer,/const fontSize = 22/);
+});
