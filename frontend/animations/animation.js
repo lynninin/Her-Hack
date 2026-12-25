@@ -131,7 +131,12 @@ function updateReviewStatus(message = '') {
   const reviewed = activeReview && isAnimationReviewed(activeReview.subject, activeReview.conceptId, activeReview.descriptor)
   status.textContent = message || (reviewed ? 'Reviewed ✓ — saved to My Forest.' : '')
   status.hidden = !status.textContent
-  get('study-quest-practice').hidden = !reviewed
+  const practice = get('study-quest-practice')
+  const selected = getHistoricalBattle(new URLSearchParams(location.search).get('attempt')) || getLatestBattle()
+  const battle = selected && activeReview && selected.quiz.subject === activeReview.subject && selected.quiz.concepts.some(c => String(c.id) === String(activeReview.conceptId) && c.title === activeReview.descriptor?.title) ? selected : null
+  practice.href = battle ? '../battle.html?retry=' + encodeURIComponent(battle.attemptId) : '../battle.html?new=1'
+  practice.textContent = battle ? 'Retry this quiz' : 'Start a quiz'
+  practice.hidden = !reviewed
 }
 function refreshBundledLabels() {
   bundledButtons.forEach((button, index) => {

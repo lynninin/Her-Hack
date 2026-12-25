@@ -80,6 +80,7 @@ function renderHistory() {
       const link=element('a','Review missed concepts →','kf-action');
       link.href='../animations/animation.html?attempt='+encodeURIComponent(battle.attemptId); body.append(link);
     }
+    const retry=element("a","Retry quiz","kf-outline"); retry.href="../battle.html?retry="+encodeURIComponent(battle.attemptId); body.append(retry);
     details.append(body); root.append(details);
   }
 }

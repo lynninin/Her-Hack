@@ -82,3 +82,14 @@
 .history-question small{margin-top:5px}
 @media(max-width:850px){.kf-battle .battle-layout,.kf-animations .quest-grid{grid-template-columns:1fr}}
 @media(max-width:640px){.kf-battle .game-container,.kf-animations .journey,.kf-forest .forest-shell{padding:20px 15px}.kf-battle .battle-study-panel{padding:17px}.kf-forest .statistics{grid-template-columns:repeat(2,minmax(0,1fr))}.kf-forest .stat-card:last-child{grid-column:auto}.kf-forest #island-container{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:12px}.kf-forest .island-label{padding:10px}.kf-forest .review-card{flex-wrap:wrap}.history-panel{padding:16px}}
+/* Focus on answering during play; put scores and next actions above the fold. */
+.kf-battle.is-playing #upload,.kf-battle.is-playing .game-controls,.kf-battle.is-finished #upload,.kf-battle.is-finished .quiz-container,.kf-battle.is-finished .score-section,.kf-battle.is-finished #start-btn{display:none}
+.kf-battle.is-playing .quiz-container{padding-top:0}
+.kf-battle.is-finished .battle-study-panel{display:flex;flex-direction:column;gap:16px}
+.kf-battle.is-finished .analysis-section{margin:0;padding:0;box-shadow:none;order:-1;background:none}
+.kf-battle.is-finished .game-controls{margin:0}
+.kf-battle .analysis-section .result-actions{gap:8px}
+.kf-battle .analysis-section .result-actions>*{flex:1 1 auto;text-align:center}
+.kf-battle .analysis-section .result-actions #new-quiz-btn{order:-1;background:#2e5940;color:white;border-color:#2e5940}
+.kf-battle .analysis-section .result-actions>a.kf-action{background:#e5eedb;color:#2e5940;border-color:#d5e2c9}
+.history-detail>.kf-outline{margin-left:8px}

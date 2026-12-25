@@ -11,7 +11,7 @@ import GameEngine from "./gameEngine.js";
 import QuestionManager from "./questionManage.js";
 import ScoreManager from "./scoreManage.js";
 import { readStudyQuest } from "./studyQuest.js";
-import { getBattle, saveBattle, summarize, clearBattle } from "../shared/learning.js";
+import { getBattle, saveBattle, summarize, clearBattle, getHistoricalBattle } from "../shared/learning.js";
 import { sampleQuiz } from "./sampleQuiz.js";
 import { recordStudyResults } from "../forest/database.js";
 
@@ -93,6 +93,10 @@ const arenaImages = {
     defeat: "games/assets/defeat.png"
 };
 
+function setScreen(phase) {
+    document.body.classList.toggle("is-playing", phase === "playing");
+    document.body.classList.toggle("is-finished", phase === "finished");
+}
 function updateArena(state = "standing") {
     const imagePath = arenaImages[state] || arenaImages.standing;
 
@@ -255,6 +259,8 @@ function handleAnswer(selectedIndex) {
 // ==================================
 
 async function endGame(save = true) {
+    setScreen("finished");
+    elements.questionNumber.textContent = `${scoreManager.getTotal()} / ${quizQuestions.length}`;
     setAnswerButtonsDisabled(true);
 
     const state = game.getGameState();
@@ -362,6 +368,7 @@ function restoreBattle() {
     document.getElementById("quiz-progress").max = quizQuestions.length;
     game.damage = 100 / quizQuestions.length;
     if (phase === "ready") { restartGame(); return; }
+    setScreen("playing");
     game.startGame();
     document.getElementById("subject-input").disabled = true;
     elements.startButton.disabled = true;
@@ -424,6 +431,7 @@ async function handleUpload() {
         quizQuestions = quizData.questions;
 
         quizQuestions = questionManager.setQuestions(quizQuestions);
+        setScreen("ready");
         scoreManager.reset();
         game.resetGame();
         attempt++;
@@ -481,6 +489,7 @@ function startGame() {
     document.getElementById("subject-input").value = subject;
     document.getElementById("subject-input").disabled = true;
     game.damage = 100 / quizQuestions.length;
+    setScreen("playing");
     game.startGame();
     persistBattle("playing");
     document.getElementById("sample-btn").disabled = true;
@@ -507,6 +516,7 @@ function startGame() {
 
 function restartGame() {
     if (elements.uploadButton.disabled) return;
+    setScreen("ready");
     scoreManager.reset();
     questionManager.reset();
 
@@ -549,6 +559,7 @@ function restartGame() {
 // ==================================
 
 function newQuiz() {
+    setScreen("ready");
     clearBattle();
     attempt++; answering = false;
     quizId = null; quizQuestions = []; concepts = []; subject = "";
@@ -595,7 +606,11 @@ if (checkElements()) {
     try {
         const url = new URL(location.href);
         if (url.searchParams.get("new") === "1") { url.searchParams.delete("new"); history.replaceState(null,"",url); newQuiz(); }
-        else restoreBattle();
+        else if (url.searchParams.has("retry")) {
+            const b = getHistoricalBattle(url.searchParams.get("retry"));
+            url.searchParams.delete("retry"); history.replaceState(null,"",url);
+            if (b) prepareQuiz(b.quiz); else restoreBattle();
+        } else restoreBattle();
     } catch (error) { console.error("Could not restore battle", error); }
     updateDisplay();
 
