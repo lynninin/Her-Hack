@@ -1,3 +1,4 @@
+import { formatVisualLabel, readableTextColor } from './labelTypography.js'
 const SVG = 'http://www.w3.org/2000/svg'
 const drawableTypes = new Set(['circle', 'rectangle', 'line', 'arrow', 'text', 'polyline'])
 const dimensionsByType = {
@@ -83,12 +84,13 @@ function makeDrawable(type) {
   const label = svgElement('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central' })
   const labelGroup = svgElement('g', { 'data-object-type': type })
   group.append(...elements)
-  labelGroup.append(label)
-  return { group, labelGroup, elements, label }
+  const plate = svgElement('rect', { class: 'label-backplate', rx: 5, visibility: 'hidden', 'aria-hidden': 'true' })
+  labelGroup.append(plate, label)
+  return { group, labelGroup, elements, label, plate }
 }
 
 function paintDrawable(drawable, from, to, progress, opacity) {
-  const { group, labelGroup, elements, label } = drawable
+  const { group, labelGroup, elements, label, plate } = drawable
   const { type } = to
   const dim = (key) => mix(from.dimensions[key], to.dimensions[key], progress)
   const color = mixColor(from.color, to.color, progress)
@@ -132,27 +134,61 @@ function paintDrawable(drawable, from, to, progress, opacity) {
   }
 
   const changingLabel = from.label !== to.label
-  label.textContent = (progress < 0.5 ? from.label : to.label) ?? ''
+  const formatted = formatVisualLabel((progress < 0.5 ? from.label : to.label) ?? '')
+  label.textContent = formatted.text
+  const enclosed = type === 'rectangle' || type === 'circle'
+  const backdrop = enclosed ? color : '#fffef8'
+  const fontSize = Math.min(28, Math.max(18, type === 'text' ? dim('fontSize') : 20))
+  const labelOpacity = changingLabel ? Math.abs(2 * progress - 1) : 1
+  const labelRotation = enclosed ? 'rotate(' + (-rotation) + ')' : ''
   setAttributes(label, {
-    x: labelX,
-    y: labelY,
-    fill: type === 'text' ? color : '#243c2a',
-    'font-size': type === 'text' ? Math.min(28, dim('fontSize')) : 19,
-    opacity: changingLabel ? Math.abs(2 * progress - 1) : 1,
-    transform: type === 'rectangle' || type === 'circle' ? 'rotate(' + (-rotation) + ')' : '',
+    x: labelX, y: labelY,
+    fill: readableTextColor(backdrop, type === 'text' ? color : '#20382b'),
+    'font-size': fontSize,
+    'data-formula': String(formatted.math),
+    opacity: labelOpacity,
+    transform: labelRotation
   })
-  // Constrain standalone labels horizontally; preserve a readable size and keep
-  // labels in front of geometry irrespective of model-supplied object order.
-  if (type === 'text') {
-    const size=Math.min(28,dim('fontSize'))
-    const maxWidth=Math.min(730, Math.max(80, 2*Math.min(x-20,780-x)))
-    label.removeAttribute('textLength')
-    const length=label.getComputedTextLength?.() || 0
-    if (length>maxWidth) label.setAttribute('font-size',Math.max(11,size*maxWidth/length))
-    const actual=label.getComputedTextLength?.() || 0
-    if(actual>maxWidth){label.setAttribute('textLength',maxWidth);label.setAttribute('lengthAdjust','spacingAndGlyphs')}
-    else label.removeAttribute('textLength')
+  label.removeAttribute('textLength')
+  const available = Math.min(730, Math.max(64,2*Math.min(x+labelX-16,784-x-labelX)))
+  const inner = type === 'rectangle' ? Math.max(28,dim('width')-14) :
+    type === 'circle' ? Math.max(28,dim('radius')*1.65) : available
+  const maxWidth = Math.min(available, inner)
+  const length=label.getComputedTextLength?.() || 0
+  if (length > maxWidth) label.setAttribute('font-size',Math.max(14,fontSize*maxWidth/length))
+  const actual=label.getComputedTextLength?.() || 0
+  const fittedSize=Number(label.getAttribute('font-size'))
+  const usePlate=Boolean(formatted.text && (!enclosed || actual>inner))
+  const finalWidth=usePlate?Math.max(20,available-12):maxWidth
+  // Wrap exceptionally long text instead of compressing character spacing.
+  // Keep formulas on one line whenever they fit naturally.
+  let lines=[formatted.text]
+  if(actual>finalWidth && formatted.text.includes(' ')){
+    lines=[]
+    let row=''
+    for(const word of formatted.text.split(/\s+/)){
+      const candidate=row?row+' '+word:word
+      label.textContent=candidate
+      if(row && label.getComputedTextLength()>finalWidth){lines.push(row);row=word}
+      else row=candidate
+    }
+    if(row)lines.push(row)
   }
+  let measured=0
+  for(const row of lines){label.textContent=row;measured=Math.max(measured,label.getComputedTextLength?.()||0)}
+  label.replaceChildren()
+  for(const [i,row] of lines.entries()){
+    const part=svgElement('tspan',{x:labelX,y:labelY+(i-(lines.length-1)/2)*fittedSize*1.22})
+    part.textContent=row;label.append(part)
+  }
+  if(usePlate){
+    const plateWidth=Math.min(available,measured+12)
+    const plateHeight=fittedSize*(1.38+(lines.length-1)*1.22)
+    setAttributes(plate,{x:labelX-plateWidth/2,y:labelY-plateHeight/2,width:plateWidth,height:plateHeight,
+      opacity:labelOpacity,visibility:'visible',transform:labelRotation})
+    label.setAttribute('fill',readableTextColor('#fffef8',type==='text'?color:'#20382b'))
+  }else plate.setAttribute('visibility','hidden')
+
 }
 
 export function createVisualRenderer(svg) {
