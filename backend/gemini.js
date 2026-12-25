@@ -206,8 +206,8 @@ Use ONLY facts found in the document. Do not invent content.
 
 Return ONLY JSON in exactly this shape:
 {
-  "title": "title of the pdf"
-  "subject": string,
+  "title": "title of the pdf",
+  "subject": "broad academic subject",
   "concepts": [
     {
       "id": "c1",
@@ -220,6 +220,7 @@ Return ONLY JSON in exactly this shape:
 
 Rules:
 - 6 to ${maxConcepts} concepts, at most 2 levels deep (parentId is null or another concept's id).
+- Use a broad, consistent English subject name (e.g. Computer Science, Physics, Mathematics, Biology), not the document title.
 - ids must be unique: c1, c2, c3...
 - difficulty is an integer 1 (easy) to 5 (hard).
 - Order concepts from foundational to advanced.`;

@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./animation.css">
   <script type="module" src="./animation.js"></script>
     <link rel="stylesheet" href="../shared/theme.css">
-    <script type="module" src="../shared/navigation.js"></script>
+    <link rel="stylesheet" href="../shared/v21.css"><script type="module" src="../shared/navigation.js"></script>
 </head>
 <body class="kf-page kf-animations">
     <header data-kf-navigation></header>
@@ -23,15 +23,15 @@
 
   <main class="journey" id="quest" tabindex="-1">
     <div class="journey-heading">
-      <p class="kf-eyebrow">Understand</p>
+      
       <h1>Animation</h1>
-      <p>Explore visual explanations tailored to your battle results.</p>
+      <a href="../forest/forest.html#history" class="kf-secondary-link">Quiz history ↗</a>
     </div>
 
     <section class="kf-results" id="battle-results" aria-label="Your battle results"></section>
     <div class="quest-grid">
       <aside class="quest-menu" aria-labelledby="quest-menu-title">
-        <h2 id="quest-menu-title">Quest log</h2>
+        <h2 id="quest-menu-title">Explore</h2>
         <div class="quest-options" id="quest-options"></div>
       </aside>
 
@@ -54,7 +54,7 @@
         <div class="guide">
           <canvas id="guide-portrait" width="42" height="42" role="img" aria-label="Pip, a forest guide wearing a green cap"></canvas>
           <div>
-            <p class="guide-name">Pip <span>· forest guide</span></p>
+            <p class="guide-name">Pip <span></span></p>
             <p id="step-description" aria-live="polite">Select a quest to begin.</p>
           </div>
         </div>
@@ -66,7 +66,7 @@
 
         <div class="controls" id="playback-controls" aria-label="Playback controls">
           <button id="play" class="play" type="button" disabled>▶ Play</button>
-          <button id="previous" type="button" disabled>← Previous</button>
+          <button id="previous" type="button" disabled>← Prev</button>
           <button id="next" type="button" disabled>Next →</button>
           <button id="replay" type="button" disabled>↺ Replay</button>
           <label class="speed">Speed

@@ -11,7 +11,7 @@ import GameEngine from "./gameEngine.js";
 import QuestionManager from "./questionManage.js";
 import ScoreManager from "./scoreManage.js";
 import { readStudyQuest } from "./studyQuest.js";
-import { getBattle, saveBattle, summarize } from "../shared/learning.js";
+import { getBattle, saveBattle, summarize, clearBattle } from "../shared/learning.js";
 import { sampleQuiz } from "./sampleQuiz.js";
 import { recordStudyResults } from "../forest/database.js";
 
@@ -114,8 +114,8 @@ function updateDisplay() {
     elements.enemyHealthFill.style.width =
         `${state.enemyHP}%`;
 
-    elements.playerHP.textContent = state.playerHP;
-    elements.enemyHP.textContent = state.enemyHP;
+    elements.playerHP.textContent = Math.round(state.playerHP);
+    elements.enemyHP.textContent = Math.round(state.enemyHP);
 
     elements.scoreText.textContent =
         `${scoreManager.correct} correct | ${scoreManager.wrong} wrong`;
@@ -141,8 +141,8 @@ function renderQuestion() {
     elements.questionProgress.textContent =
         `Question ${progress.current} / ${progress.total}`;
 
-    elements.questionNumber.textContent =
-        `${progress.current}`;
+    elements.questionNumber.textContent = `${progress.current} / ${progress.total}`;
+    document.getElementById("quiz-progress").value = scoreManager.getTotal();
 
     elements.answerButtons.innerHTML = "";
 
@@ -198,7 +198,7 @@ function handleAnswer(selectedIndex) {
 
     if (result.isCorrect) {
         elements.gameMessage.textContent =
-            "CORRECT! PLAYER ATTACKS!";
+            "Correct!";
 
         game.correctAnswer();
 
@@ -206,7 +206,7 @@ function handleAnswer(selectedIndex) {
 
     } else {
         elements.gameMessage.textContent =
-            "WRONG! PLAYER GETS HURT!";
+            "Not quite!";
 
         game.wrongAnswer();
 
@@ -254,7 +254,7 @@ function handleAnswer(selectedIndex) {
 // END GAME
 // ==================================
 
-async function endGame() {
+async function endGame(save = true) {
     setAnswerButtonsDisabled(true);
 
     const state = game.getGameState();
@@ -264,18 +264,18 @@ async function endGame() {
         updateArena("victory");
 
         elements.gameMessage.textContent =
-            "PLAYER WINS! YOU DEFEATED THE ENEMY!";
+            "Victory!";
 
     } else {
         game.status = "gameover";
         updateArena("defeat");
 
         elements.gameMessage.textContent =
-            "GAME OVER! THE ENEMY WINS!";
+            "Battle complete";
     }
 
     elements.questionText.textContent =
-        "Battle finished!";
+        "Quiz complete";
 
     elements.answerButtons.innerHTML = "";
 
@@ -286,8 +286,11 @@ async function endGame() {
 
     elements.analysisSection.hidden = false;
 
-    persistBattle("finished");
-    await showAnalysis();
+    document.getElementById("quiz-progress").value = scoreManager.getTotal();
+    document.getElementById("new-quiz-btn").hidden = false;
+    document.getElementById("subject-input").disabled = true;
+    if (save) persistBattle("finished");
+    await showAnalysis(save);
 }
 
 // ==================================
@@ -298,25 +301,28 @@ function currentQuiz() { return { quizId, concepts, questions: quizQuestions, su
 function persistBattle(phase) {
     const quiz = currentQuiz(), answers = scoreManager.getAnswers();
     const saved = saveBattle(quiz, answers, phase);
-    recordStudyResults(quiz, answers);
-    if (!saved) elements.uploadMessage.textContent = "Browser storage is unavailable; progress cannot be saved.";
+    const forestSaved = recordStudyResults(quiz, answers);
+    if (!saved || !forestSaved) elements.uploadMessage.textContent = "Browser storage is unavailable; progress cannot be saved.";
 }
-async function showAnalysis() {
+async function showAnalysis(includeAI = true) {
     const quiz = currentQuiz(), answers = scoreManager.getAnswers(), currentAttempt = attempt;
     const result = summarize(quiz, answers);
     const root = elements.analysisContent;
     root.replaceChildren();
     const summary = document.createElement("p");
-    summary.textContent = `${result.correct}/${result.answered} correct · ${result.accuracy ?? 0}% accuracy. Your forest is updated.`;
-    root.append(summary);
+    summary.className = "quiz-result-score";
+    summary.textContent = `${result.accuracy ?? 0}%`;
+    const detail = document.createElement("p");
+    detail.textContent = `${result.correct}/${result.answered} correct · ${quiz.subject}`;
+    root.append(summary, detail);
     for (const concept of result.weak) {
         const link = document.createElement("a");
         link.className = "kf-action";
-        link.href = "animations/animation.html?concept=" + encodeURIComponent(concept.id) + "&from=battle";
+        link.href = "animations/animation.html?concept=" + encodeURIComponent(concept.id) + "&from=battle&attempt=" + encodeURIComponent(getBattle()?.attemptId || "");
         link.textContent = "Review " + concept.title;
         root.append(link, document.createTextNode(" "));
     }
-    if (quizId === "local-sample") return;
+    if (quizId === "local-sample" || !includeAI) return;
     try {
         const analysis = await analyzeQuizResult(quiz.quizId, quiz.concepts, quiz.questions, answers);
         if (currentAttempt !== attempt || quiz.questions !== quizQuestions) return;
@@ -340,6 +346,7 @@ function prepareQuiz(quiz) {
     quizQuestions = questionManager.setQuestions(quiz.questions);
     ({ concepts, quizId } = quiz);
     subject = quiz.subject || "";
+    document.getElementById("subject-input").value = subject;
     restartGame();
 }
 function restoreBattle() {
@@ -351,8 +358,12 @@ function restoreBattle() {
     const { quiz, answers, phase } = saved;
     quizQuestions = questionManager.setQuestions(quiz.questions);
     ({ concepts, quizId, subject } = quiz);
+    document.getElementById("subject-input").value = subject;
+    document.getElementById("quiz-progress").max = quizQuestions.length;
+    game.damage = 100 / quizQuestions.length;
     if (phase === "ready") { restartGame(); return; }
     game.startGame();
+    document.getElementById("subject-input").disabled = true;
     elements.startButton.disabled = true;
     elements.uploadButton.disabled = true;
     document.getElementById("sample-btn").disabled = true;
@@ -363,7 +374,7 @@ function restoreBattle() {
         if (correct) game.correctAnswer(); else game.wrongAnswer();
         questionManager.nextQuestion();
     }
-    if (phase === "finished" || game.status !== "playing" || !questionManager.hasQuestions()) endGame();
+    if (phase === "finished" || game.status !== "playing" || !questionManager.hasQuestions()) endGame(false);
     else {
         elements.gameMessage.textContent = "Battle resumed!";
         game.resetCharacterStates();
@@ -376,6 +387,7 @@ function restoreBattle() {
 
 async function handleUpload() {
     const file = elements.pdfInput.files[0];
+    const override = !quizQuestions.length ? document.getElementById("subject-input").value.trim() : "";
 
     if (!file) {
         alert("Please upload a PDF first.");
@@ -400,7 +412,8 @@ async function handleUpload() {
         const extracted = await extractPdfInfo(base64);
 
         concepts = extracted.concepts;
-        subject = extracted.subject || extracted.title || "";
+        subject = override || extracted.subject || extracted.title || "Study Material";
+        document.getElementById("subject-input").value = subject;
 
         elements.uploadMessage.textContent =
             "Generating quiz questions...";
@@ -414,10 +427,14 @@ async function handleUpload() {
         scoreManager.reset();
         game.resetGame();
         attempt++;
+        document.getElementById("quiz-progress").max = quizQuestions.length;
+        document.getElementById("quiz-progress").value = 0;
+        document.getElementById("subject-input").disabled = false;
+        document.getElementById("new-quiz-btn").hidden = true;
         persistBattle("ready");
         updateDisplay();
         updateArena("standing");
-        elements.questionText.textContent = "Press START GAME to begin!";
+        elements.questionText.textContent = "Ready to begin?";
         elements.answerButtons.replaceChildren();
         elements.questionProgress.textContent = `Question 0 / ${quizQuestions.length}`;
         elements.questionNumber.textContent = "0";
@@ -425,10 +442,10 @@ async function handleUpload() {
         elements.restartButton.hidden = true;
 
         elements.uploadMessage.textContent =
-            "Quiz ready! Press START GAME.";
+            "Quiz ready.";
 
         elements.gameMessage.textContent =
-            "Ready to fight!";
+            "Ready";
 
         elements.startButton.disabled = false;
 
@@ -460,6 +477,10 @@ function startGame() {
     attempt++;
     answering = false;
 
+    subject = quizId === "local-sample" ? "Sample practice" : (document.getElementById("subject-input").value.trim() || subject || "Study Material");
+    document.getElementById("subject-input").value = subject;
+    document.getElementById("subject-input").disabled = true;
+    game.damage = 100 / quizQuestions.length;
     game.startGame();
     persistBattle("playing");
     document.getElementById("sample-btn").disabled = true;
@@ -471,7 +492,7 @@ function startGame() {
     elements.analysisSection.hidden = true;
     elements.analysisContent.innerHTML = "";
 
-    elements.gameMessage.textContent = "FIGHT!";
+    elements.gameMessage.textContent = "Your turn";
 
     updateArena("standing");
 
@@ -493,6 +514,10 @@ function restartGame() {
     answering = false;
 
     game.resetGame();
+    document.getElementById("quiz-progress").max = quizQuestions.length;
+    document.getElementById("quiz-progress").value = 0;
+    document.getElementById("subject-input").disabled = quizId === "local-sample";
+    document.getElementById("new-quiz-btn").hidden = true;
     persistBattle("ready");
 
     elements.restartButton.hidden = true;
@@ -502,10 +527,10 @@ function restartGame() {
     elements.analysisContent.innerHTML = "";
 
     elements.gameMessage.textContent =
-        "Ready for another battle!";
+        "Ready";
 
     elements.questionText.textContent =
-        "Press START GAME to begin!";
+        "Ready to begin?";
 
     elements.questionProgress.textContent =
         `Question 0 / ${quizQuestions.length}`;
@@ -523,7 +548,27 @@ function restartGame() {
 // EVENT LISTENERS
 // ==================================
 
+function newQuiz() {
+    clearBattle();
+    attempt++; answering = false;
+    quizId = null; quizQuestions = []; concepts = []; subject = "";
+    scoreManager.reset(); game.resetGame();
+    elements.pdfInput.value = "";
+    const field = document.getElementById("subject-input"); field.value = ""; field.disabled = false;
+    elements.startButton.disabled = true; elements.restartButton.hidden = true;
+    elements.analysisSection.hidden = true; elements.analysisContent.replaceChildren();
+    document.getElementById("new-quiz-btn").hidden = true;
+    elements.questionText.textContent = "Choose a quiz";
+    elements.questionProgress.textContent = "0 answered";
+    elements.questionNumber.textContent = "0";
+    elements.answerButtons.replaceChildren();
+    elements.uploadMessage.textContent = ""; elements.gameMessage.textContent = "Ready";
+    document.getElementById("quiz-progress").value = 0;
+    updateArena(); updateDisplay(); elements.pdfInput.focus();
+}
 if (checkElements()) {
+    document.getElementById("new-quiz-btn").addEventListener("click", newQuiz);
+
 
     elements.uploadButton.addEventListener(
         "click",
@@ -546,8 +591,12 @@ if (checkElements()) {
     elements.analysisSection.hidden = true;
 
     updateArena("standing");
-    document.getElementById("sample-btn").addEventListener("click", () => { prepareQuiz(sampleQuiz); elements.uploadMessage.textContent = "Sample quiz ready. Press START GAME."; });
-    try { restoreBattle(); } catch (error) { console.error("Could not restore battle", error); }
+    document.getElementById("sample-btn").addEventListener("click", () => { prepareQuiz(sampleQuiz); elements.uploadMessage.textContent = "Sample ready."; });
+    try {
+        const url = new URL(location.href);
+        if (url.searchParams.get("new") === "1") { url.searchParams.delete("new"); history.replaceState(null,"",url); newQuiz(); }
+        else restoreBattle();
+    } catch (error) { console.error("Could not restore battle", error); }
     updateDisplay();
 
     checkBackend()

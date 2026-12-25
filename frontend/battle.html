@@ -9,7 +9,7 @@
 
     <link rel="stylesheet" href="games/game.css">
     <link rel="stylesheet" href="./shared/theme.css">
-    <script type="module" src="./shared/navigation.js"></script>
+    <link rel="stylesheet" href="./shared/v21.css"><script type="module" src="./shared/navigation.js"></script>
     <link rel="icon" href="./animations/assets/forest-icon.svg" type="image/svg+xml">
 </head>
 
@@ -19,12 +19,10 @@
 <div class="game-container">
 
     <header class="game-header">
-        <p class="kf-eyebrow">Practice</p>
+        
         <h1>Battle</h1>
 
-        <p class="header-description">
-            Test your understanding. Every correct answer moves you closer to victory.
-        </p>
+        <a class="kf-secondary-link" href="forest/forest.html#history">Quiz history ↗</a>
 
     </header>
 
@@ -34,7 +32,7 @@
 
         <div class="health-box">
             <div class="health-heading">
-                <h3>PLAYER HP</h3>
+                <h3>Your HP</h3>
                 <span id="player-hp">100</span>
             </div>
 
@@ -48,7 +46,7 @@
 
         <div class="health-box">
             <div class="health-heading">
-                <h3>ENEMY HP</h3>
+                <h3>Enemy HP</h3>
                 <span id="enemy-hp">100</span>
             </div>
 
@@ -72,10 +70,10 @@
 
     <section class="battle-message">
         <h2 id="game-message" class="game-message">
-            Ready to fight?
+            Ready
         </h2>
 
-        <p id="progress">Question 0 / 0</p>
+        <p id="progress">0 answered</p>
     </section>
 
       </div>
@@ -83,7 +81,7 @@
     <section class="upload-section" id="upload">
         <h2>Study material</h2>
 
-        <p>Upload a PDF to generate questions, or try a sample.</p>
+        
 
         <input
             type="file"
@@ -92,21 +90,23 @@
         >
 
         <button class="upload-btn" id="upload-btn">
-            Upload PDF
+            Generate quiz
         </button>
-        <button class="upload-btn" id="sample-btn" type="button">Try sample quiz</button>
+        <button class="upload-btn" id="sample-btn" type="button">Try sample</button>
+        <label class="subject-field">Subject <input id="subject-input" placeholder="Auto-detect" maxlength="80"></label>
         <p id="upload-message" role="status"></p>
     </section>
 
     <section class="quiz-container">
 
         <div class="quiz-heading">
-            <span>QUESTION</span>
+            <span>Question</span>
             <span id="question-number">0</span>
         </div>
+        <progress id="quiz-progress" value="0" max="1" aria-label="Quiz progress"></progress>
 
         <h2 id="question">
-            Upload your PDF to begin!
+            Choose a quiz
         </h2>
 
         <div
@@ -117,21 +117,21 @@
     </section>
 
     <section class="score-section">
-        <h3>YOUR SCORE</h3>
+        <h3>Score</h3>
         <p id="score">0 correct answers</p>
     </section>
 
     <section class="game-controls">
 
         <button id="start-btn" class="start-btn" disabled>
-            START GAME
+            Start quiz
         </button>
 
         <button
             id="restart-btn"
             class="restart-btn"
             hidden>
-            RESTART GAME
+            REStart quiz
         </button>
 
     </section>
@@ -143,10 +143,10 @@
         id="analysis-section"
         hidden>
 
-        <h3>LEARNING RESULTS</h3>
+        <h3>Results</h3>
 
         <div id="analysis-content"></div>
-        <a class="kf-action" href="animations/animation.html?from=battle">Continue to Animation →</a>
+        <div class="result-actions"><a class="kf-action" href="animations/animation.html?from=battle">Review concepts →</a><button id="new-quiz-btn" class="kf-outline" hidden>Start a new quiz</button><a class="kf-outline" href="forest/forest.html#history">Quiz history</a></div>
 
     </section>
 

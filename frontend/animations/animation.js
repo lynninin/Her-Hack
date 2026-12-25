@@ -2,7 +2,7 @@ import { createVisualRenderer, validateVisual } from './visualRenderer.js'
 import { drawScenery, drawGuide } from './pixelArt.js'
 import { loadVisualSchema, validatePlaygroundJson } from './playgroundValidation.js'
 import { requestAnimation } from './animationApi.js'
-import { getLatestBattle, summarize } from '../shared/learning.js'
+import { getLatestBattle, getQuizHistory, getHistoricalBattle, summarize } from '../shared/learning.js'
 import { isAnimationReviewed, markAnimationReviewed } from '../forest/database.js'
 import { sampleQuiz } from '../games/sampleQuiz.js'
 import { createReviewTracker } from './reviewProgress.js'
@@ -128,7 +128,7 @@ function sampleReview(spec) {
 }
 function updateReviewStatus(message = '') {
   const status = get('review-status')
-  const reviewed = activeReview && isAnimationReviewed(activeReview.subject, activeReview.conceptId)
+  const reviewed = activeReview && isAnimationReviewed(activeReview.subject, activeReview.conceptId, activeReview.descriptor)
   status.textContent = message || (reviewed ? 'Reviewed ✓ — saved to My Forest.' : '')
   status.hidden = !status.textContent
   get('study-quest-practice').hidden = !reviewed
@@ -137,7 +137,7 @@ function refreshBundledLabels() {
   bundledButtons.forEach((button, index) => {
     const review = sampleReview(lessons[index])
     const mark = button.querySelector('.quest-review-marker')
-    mark.hidden = !(review && isAnimationReviewed(review.subject, review.conceptId))
+    mark.hidden = !(review && isAnimationReviewed(review.subject, review.conceptId, review.descriptor))
   })
 }
 function announceCompletion() {
@@ -284,30 +284,53 @@ async function start() {
   renderBattleResults(true)
 }
 
+function historyReplace(url) { window.history.replaceState(null,"",url); }
 function renderBattleResults(autoSelect = false) {
   const container = get('battle-results')
-  const battle = getLatestBattle()
+  const params = new URLSearchParams(location.search)
+  const battle = getHistoricalBattle(params.get("attempt")) || getLatestBattle()
   container.replaceChildren()
   const heading = document.createElement('h2')
-  heading.textContent = 'Your Battle results'
+  heading.textContent = 'Review queue'
   container.append(heading)
+  const history = getQuizHistory()
+  if (history.length > 1) {
+    const select = document.createElement('select')
+    select.setAttribute('aria-label','Quiz attempt')
+    for (const [i,entry] of history.entries()) {
+      const option = document.createElement('option')
+      option.value = entry.attemptId
+      option.textContent = `${entry.quiz.subject || 'Study material'} · Quiz ${history.length - i} · ${summarize(entry.quiz,entry.answers).accuracy}%`
+      option.selected = entry.attemptId === battle?.attemptId
+      select.append(option)
+    }
+    select.addEventListener('change', () => {
+      ++reviewRevision
+      const url = new URL(location.href)
+      url.searchParams.set('attempt',select.value)
+      url.searchParams.delete('concept')
+      historyReplace(url)
+      renderBattleResults()
+    })
+    container.append(select)
+  }
   const summary = document.createElement('p')
   container.append(summary)
   if (!battle) {
-    summary.textContent = 'Complete some Battle questions to unlock personalised animation recommendations.'
+    summary.textContent = 'No quiz results yet.'
     const link = document.createElement('a')
     link.href = '../battle.html'; link.className = 'kf-action'; link.textContent = 'Go to Battle →'
     container.append(link)
     return
   }
   const result = summarize(battle.quiz, battle.answers)
-  summary.textContent = `${battle.quiz.subject || 'Study material'} · ${result.correct}/${result.answered} correct · ${result.accuracy}% accuracy · ${battle.phase === 'finished' ? 'Battle finished' : 'Battle in progress'}`
+  summary.textContent = `${battle.quiz.subject || 'Study material'} · ${result.correct}/${result.answered} correct · ${result.accuracy}% accuracy`
   const detail = document.createElement('p')
-  detail.textContent = result.weak.length ? 'Review these concepts from your incorrect answers:' : 'No incorrect answers yet. Keep practising or explore the quest log.'
+  detail.textContent = result.weak.length ? 'Missed concepts' : 'No missed concepts.'
   container.append(detail)
   const list = document.createElement('div'); list.className = 'kf-review-list'; container.append(list)
   for (const concept of result.weak) {
-    const reviewed = isAnimationReviewed(battle.quiz.subject, concept.id)
+    const reviewed = isAnimationReviewed(battle.quiz.subject, concept.id, concept)
     const button = document.createElement('button')
     button.type = 'button'
     button.textContent = `${concept.title} · ${Math.round(concept.correct / concept.answered * 100)}%${reviewed ? ' · Reviewed ✓' : ''}`

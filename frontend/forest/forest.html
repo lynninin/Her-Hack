@@ -1,136 +1,37 @@
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Forest | Knowledge Forest</title>
-
-    <link rel="stylesheet" href="forest.css">
-    <link rel="stylesheet" href="../shared/theme.css">
-    <script type="module" src="../shared/navigation.js"></script>
-    <link rel="icon" href="../animations/assets/forest-icon.svg" type="image/svg+xml">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Forest | Knowledge Forest</title>
+  <link rel="stylesheet" href="forest.css"><link rel="stylesheet" href="../shared/theme.css"><link rel="stylesheet" href="../shared/v21.css">
+  <script type="module" src="../shared/navigation.js"></script><link rel="icon" href="../animations/assets/forest-icon.svg" type="image/svg+xml">
 </head>
-
 <body class="kf-page kf-forest">
-    <header data-kf-navigation></header>
-
-    <div class="forest-shell">
-    <!-- Navigation Bar -->
-    <nav class="forest-toolbar">
-
-        <div class="logo">Your learning world</div>
-
-        <div class="nav-links">
-            <button id="home-button">My World</button>
-            <button id="study-button">Study</button>
-            
-        </div>
-
-    </nav>
-
-
-    <!-- Page Heading -->
-    <header class="page-header">
-
-        <p class="kf-eyebrow">Grow</p>
-        <h1>My Forest</h1>
-
-        <p>
-            Your forest grows as you learn. Select an island to explore your concepts.
-        </p>
-
-    </header>
-
-
-    <!-- Statistics Dashboard -->
-    <section class="statistics">
-
-        <div class="stat-card">
-            <span class="stat-icon">Practice</span>
-            <h2 id="study-time">0</h2>
-            <p>Questions answered · latest battle</p>
-        </div>
-
-        <div class="stat-card">
-            <span class="stat-icon">Mastery</span>
-            <h2 id="mastered-count">0/0</h2>
-            <p>Concepts mastered</p>
-        </div>
-
-        <div class="stat-card">
-            <span class="stat-icon">Review</span>
-            <h2 id="streak">0</h2>
-            <p>Animations reviewed</p>
-        </div>
-
-    </section>
-
-
-    <!-- PAGE 1: Knowledge World -->
-    <main id="world-page">
-
-        <div class="cloud cloud-one"></div>
-        <div class="cloud cloud-two"></div>
-        <div class="cloud cloud-three"></div>
-
-        <!-- JavaScript generates islands here -->
-        <div id="island-container"></div>
-
-    </main>
-
-
-    <!-- PAGE 2: Individual Subject -->
-    <main id="subject-page" hidden>
-
-        <button id="back-button">
-            ← Back to World
-        </button>
-
-        <h1 id="subject-title"></h1>
-
-        <p id="subject-progress"></p>
-
-        <!-- JavaScript generates concept trees -->
-        <div id="tree-container"></div>
-
-        <p id="concept-details">
-            Select a concept to view its progress.
-        </p>
-
-    </main>
-
-
-    <!-- Review Reminder -->
-    <section class="review-card">
-
-        <img class="review-icon" src="assets/icons/watering-can.png" alt="">
-
-        <div class="review-text">
-            <h3>Review your concepts</h3>
-            <p id="review-count">
-                No concepts ready for review.
-            </p>
-        </div>
-
-        <button id="review-button">Review</button>
-
-    </section>
-
-
-    <!-- Upload Materials -->
-    <button id="upload-button">
-        + Upload Learning Materials
-    </button>
-
-
-    </div>
-    <!-- Connect JavaScript -->
-   <script type="module" src="forest.js"></script>
-   
+<header data-kf-navigation></header>
+<main class="forest-shell">
+  <header class="page-header"><h1>My Forest</h1><a class="kf-action" href="../battle.html?new=1">+ New quiz</a></header>
+  <section class="statistics" aria-label="Learning statistics">
+    <div class="stat-card"><p>Concepts learned</p><h2 id="learned-count">0</h2></div>
+    <div class="stat-card"><p>Mastered</p><h2 id="mastered-count">0</h2></div>
+    <div class="stat-card"><p>Reviewed</p><h2 id="streak">0</h2></div>
+    <div class="stat-card"><p>Quizzes</p><h2 id="quiz-count">0</h2></div>
+  </section>
+  <div class="section-heading"><h2>Your islands</h2><a class="kf-secondary-link" href="#history">Quiz history ↓</a></div>
+  <section id="world-page" aria-label="Subject islands"><div id="island-container"></div></section>
+  <section id="subject-page" hidden>
+    <button id="back-button" class="kf-outline">← All islands</button>
+    <h2 id="subject-title"></h2><p id="subject-progress"></p><div id="tree-container"></div>
+    <p id="concept-details" aria-live="polite">Select a tree to view its progress.</p>
+  </section>
+  <div class="growth-legend" aria-label="Growth stages">
+    <span><img src="assets/trees/seed.png" alt="">Discovered</span>
+    <span><img src="assets/trees/sprout.png" alt="">Practiced</span>
+    <span><img src="assets/trees/sapling.png" alt="">Reviewed</span>
+    <span><img src="assets/trees/tree.png" alt="">Mastered</span>
+  </div>
+  <section class="review-card"><img class="review-icon" src="assets/icons/watering-can.png" alt=""><div class="review-text"><h3>Ready to review</h3><p id="review-count"></p></div><a class="kf-action" href="../animations/animation.html">Review →</a></section>
+  <section id="history" class="history-panel"><div class="section-heading"><h2>Quiz history</h2><span id="history-count"></span></div><div id="history-list"></div></section>
+</main>
+<script type="module" src="forest.js"></script>
 </body>
-
 </html>
