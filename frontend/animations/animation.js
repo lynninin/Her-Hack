@@ -1,10 +1,11 @@
 import { createVisualRenderer, validateVisual } from './visualRenderer.js'
 import { drawScenery, drawGuide } from './pixelArt.js'
-import { connectPlayground } from './playground.js'
 import { loadVisualSchema, validatePlaygroundJson } from './playgroundValidation.js'
 import { requestAnimation } from './animationApi.js'
 import { getLatestBattle, summarize } from '../shared/learning.js'
-import { getSubjects, markAnimationReviewed } from '../forest/database.js'
+import { isAnimationReviewed, markAnimationReviewed } from '../forest/database.js'
+import { sampleQuiz } from '../games/sampleQuiz.js'
+import { createReviewTracker } from './reviewProgress.js'
 
 export const ANIMATION_COMPLETE_EVENT = 'animation:complete'
 
@@ -38,6 +39,7 @@ let frame
 let timestamp
 let transition
 let activeReview
+let reviewTracker
 let lessons = []
 let reviewRevision = 0
 
@@ -77,6 +79,7 @@ function announceStep() {
 function enterStep(index, animated) {
   const from = currentObjects()
   stepIndex = index
+  reviewTracker?.visit(index)
   elapsed = 0
   finished = false
   const to = currentObjects()
@@ -104,10 +107,7 @@ function tick(now) {
       if (stepIndex + 1 < lesson.steps.length) {
         enterStep(stepIndex + 1, true)
       } else {
-        playing = false
-        finished = true
-        updateControls()
-        announceCompletion()
+        completeLesson()
       }
     }
   }
@@ -116,6 +116,30 @@ function tick(now) {
   else timestamp = undefined
 }
 
+function completeLesson() {
+  playing = false
+  finished = true
+  updateControls()
+  if (reviewTracker?.isComplete(stepIndex)) announceCompletion()
+}
+function sampleReview(spec) {
+  const concept = sampleQuiz.concepts.find(c => c.id === spec.conceptId)
+  return concept ? { subject: sampleQuiz.subject, conceptId: concept.id, title: spec.title, descriptor: concept } : undefined
+}
+function updateReviewStatus(message = '') {
+  const status = get('review-status')
+  const reviewed = activeReview && isAnimationReviewed(activeReview.subject, activeReview.conceptId)
+  status.textContent = message || (reviewed ? 'Reviewed ✓ — saved to My Forest.' : '')
+  status.hidden = !status.textContent
+  get('study-quest-practice').hidden = !reviewed
+}
+function refreshBundledLabels() {
+  bundledButtons.forEach((button, index) => {
+    const review = sampleReview(lessons[index])
+    const mark = button.querySelector('.quest-review-marker')
+    mark.hidden = !(review && isAnimationReviewed(review.subject, review.conceptId))
+  })
+}
 function announceCompletion() {
   if (completionSent) return
   completionSent = true
@@ -126,9 +150,10 @@ function announceCompletion() {
   }))
 }
 
-function chooseLesson(spec, selectedButton) {
-  activeReview = undefined
-  get("study-quest-practice").hidden = true
+function chooseLesson(spec, selectedButton, review = sampleReview(spec)) {
+  activeReview = review
+  reviewTracker = createReviewTracker(spec.steps.length)
+  updateReviewStatus()
   cancelFrame()
   lesson = spec
   completionSent = false
@@ -157,7 +182,7 @@ function replaceLesson(spec, selectedButton) {
   chooseLesson(spec, selectedButton)
 }
 
-export async function loadAnimation(visualSpec) {
+export async function loadAnimation(visualSpec, review = undefined) {
   if (!renderer) throw new Error('Mount the animation page before loading a lesson.')
   const revision = ++loadRevision
   showLoadState('loading', 'Loading animation…')
@@ -170,7 +195,7 @@ export async function loadAnimation(visualSpec) {
     const errors = validatePlaygroundJson(spec, schema)
     if (errors.length) throw new Error(errors[0])
 
-    chooseLesson(spec)
+    chooseLesson(spec, undefined, review ? { ...review, title: spec.title } : sampleReview(spec))
     showLoadState('')
     return true
   } catch (error) {
@@ -184,12 +209,14 @@ export async function loadAnimation(visualSpec) {
 function moveStep(index) {
   cancelFrame()
   enterStep(index, true)
+  if (reviewTracker?.isComplete(index)) completeLesson()
   if (playing || transition) requestFrame()
 }
 
 function replay() {
   cancelFrame()
   completionSent = false
+  reviewTracker = createReviewTracker(lesson.steps.length)
   playing = true
   enterStep(0, false)
   requestFrame()
@@ -213,38 +240,6 @@ function connectControls() {
   elements.next.addEventListener('click', () => moveStep(stepIndex + 1))
   elements.replay.addEventListener('click', replay)
   elements.speed.addEventListener('change', () => { rate = Number(elements.speed.value) })
-  connectPlayground(replaceLesson)
-}
-
-function connectApiPanel() {
-  const form = get('animation-api-form')
-  if (!form) return
-  const button = get('animation-api-generate')
-  const feedback = get('animation-api-feedback')
-
-  function showFeedback(state, message) {
-    feedback.dataset.state = state
-    feedback.textContent = message
-    feedback.hidden = false
-  }
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault()
-    if (button.disabled) return
-    const { baseUrl, question, conceptId, context } = Object.fromEntries(new FormData(form))
-    button.disabled = true
-    showFeedback('loading', 'Generating animation…')
-    try {
-      const applied = await loadAnimation(requestAnimation({ question, conceptId, context }, { baseUrl }))
-      showFeedback(applied ? 'success' : 'idle', applied
-        ? 'Animation loaded.'
-        : 'Kept the lesson selected while the request was running.')
-    } catch (error) {
-      showFeedback('error', error.message)
-    } finally {
-      button.disabled = false
-    }
-  })
 }
 
 async function start() {
@@ -275,13 +270,16 @@ async function start() {
     glyph.textContent = meta.glyph
     title.textContent = spec.title
     subject.textContent = meta.subject
-    copy.append(title, subject)
+    const mark = document.createElement("small")
+    mark.className = "quest-review-marker"; mark.textContent = "Reviewed ✓"; mark.hidden = true
+    copy.append(title, subject, mark)
     button.append(glyph, copy)
     button.addEventListener('click', () => replaceLesson(spec, button))
     return button
   })
 
   elements.menu.append(...bundledButtons)
+  refreshBundledLabels()
   if (!lesson) chooseLesson(lessons[0], bundledButtons[0])
   renderBattleResults(true)
 }
@@ -309,13 +307,12 @@ function renderBattleResults(autoSelect = false) {
   container.append(detail)
   const list = document.createElement('div'); list.className = 'kf-review-list'; container.append(list)
   for (const concept of result.weak) {
-    const reviewed = getSubjects().find(s => s.id === (battle.quiz.subject || 'Study Material').toLowerCase())?.concepts.find(c => c.sourceId === concept.id)?.animationReviewed
+    const reviewed = isAnimationReviewed(battle.quiz.subject, concept.id)
     const button = document.createElement('button')
     button.type = 'button'
     button.textContent = `${concept.title} · ${Math.round(concept.correct / concept.answered * 100)}%${reviewed ? ' · Reviewed ✓' : ''}`
     button.addEventListener('click', async () => {
       const revision = ++reviewRevision
-      activeReview = undefined
       button.disabled = true
       try {
         const local = battle.quiz.quizId === 'local-sample' && lessons.find(l => l.conceptId === concept.id)
@@ -327,9 +324,8 @@ function renderBattleResults(autoSelect = false) {
           if (spec.conceptId !== concept.id) throw new Error('The generated lesson did not match the selected concept.')
           return spec
         })
-        if (await loadAnimation(response) && revision === reviewRevision) {
-          activeReview = { subject: battle.quiz.subject, conceptId: concept.id, title: lesson.title }
-        }
+        const review = { subject: battle.quiz.subject, conceptId: concept.id, descriptor: concept }
+        if (revision === reviewRevision) await loadAnimation(response, review)
       } catch { /* loadAnimation shows the error; clicking the button retries. */ }
       finally { button.disabled = false }
     })
@@ -339,13 +335,13 @@ function renderBattleResults(autoSelect = false) {
 }
 if (renderer) {
   connectControls()
-  connectApiPanel()
   get('lesson-svg').addEventListener(ANIMATION_COMPLETE_EVENT, ({detail}) => {
     if (!activeReview || detail.conceptId !== activeReview.conceptId || detail.title !== activeReview.title) return
-    if (markAnimationReviewed(activeReview.subject, activeReview.conceptId)) {
-      get('study-quest-practice').hidden = false
+    if (markAnimationReviewed(activeReview.subject, activeReview.conceptId, activeReview.descriptor)) {
+      updateReviewStatus()
+      refreshBundledLabels()
       renderBattleResults()
-    }
+    } else updateReviewStatus('Could not save review. Check that browser storage is enabled.')
   })
   if (new URLSearchParams(location.search).get('from') === 'battle') {
     const back = get('quest-back-link')

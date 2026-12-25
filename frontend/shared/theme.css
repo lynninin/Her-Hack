@@ -176,3 +176,5 @@
 .kf-forest .tree-tile{width:100%;min-width:0;min-height:130px;border:1px solid #bacda4;border-radius:8px;background:#f2f6e7}
 .kf-forest .tree-tile:hover{background:#d2e3ba}
 @media(max-width:640px){.kf-forest .statistics{grid-template-columns:1fr 1fr;gap:10px}.kf-forest .stat-card{padding:13px}.kf-forest .stat-card:last-child{grid-column:1/-1}.kf-forest .review-icon{width:45px;height:45px}.kf-forest .review-card{gap:9px;padding:14px}.kf-forest .review-text h3{font-size:.93rem}.kf-forest .review-text p{font-size:.86rem}.kf-forest .nav-links{gap:6px}.kf-forest .nav-links button{padding:7px 10px}.kf-forest #tree-container{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.kf-animations .review-status{margin:14px 0 0;border:1px solid #b7d0a5;background:#eef6e7;color:#315e35;border-radius:10px;padding:12px 14px;font-weight:650}
+.kf-animations .quest-review-marker{font-weight:700;color:#2e6a3f;margin-top:6px}

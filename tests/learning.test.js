@@ -28,3 +28,18 @@ test('partial Battle scores persist across screens, and animation review does no
   assert.equal(getSubjects()[0].concepts[0].mastered, true);
   assert.equal(getSubjects()[0].concepts[0].animationReviewed, true);
 });
+
+test('bundled review can create a seed without a Battle, then retain review when taking the quiz', () => {
+  const storage = new Map();
+  globalThis.localStorage = { getItem: k => storage.get(k) ?? null, setItem: (k,v) => storage.set(k,v) };
+  const concept = sampleQuiz.concepts[1];
+  assert.equal(markAnimationReviewed(sampleQuiz.subject, concept.id, concept), true);
+  const stored = getSubjects()[0].concepts[0];
+  assert.equal(stored.animationReviewed, true);
+  assert.equal(stored.mastered, null);
+  recordStudyResults(sampleQuiz, {'sample-2': 0});
+  const updated = getSubjects()[0].concepts.find(c=>c.sourceId===concept.id);
+  assert.equal(updated.animationReviewed,true);
+  assert.equal(updated.mastered,false);
+  assert.equal(getSubjects()[0].concepts.filter(c=>c.sourceId===concept.id).length,1);
+});

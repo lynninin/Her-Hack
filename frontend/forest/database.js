@@ -25,9 +25,21 @@ export function recordStudyResults(quiz, answers) {
     }
     save(subjects);
 }
-export function markAnimationReviewed(subjectName, conceptId) {
+export function isAnimationReviewed(subjectName, conceptId) {
+    return Boolean(getSubjects().find(s => s.id === (subjectName || 'Study Material').toLowerCase())?.concepts.find(c => c.sourceId === String(conceptId))?.animationReviewed);
+}
+export function markAnimationReviewed(subjectName, conceptId, descriptor) {
+    const name = subjectName || 'Study Material', id = name.toLowerCase();
     const subjects = getSubjects();
-    const concept = subjects.find(s => s.id === (subjectName || 'Study Material').toLowerCase())?.concepts.find(c => c.sourceId === String(conceptId));
+    let subject = subjects.find(s => s.id === id);
+    let concept = subject?.concepts.find(c => c.sourceId === String(conceptId));
+    // A bundled quest may be reviewed before taking its quiz. Plant an unmastered seed.
+    if (!concept && descriptor?.title) {
+        if (!subject) { subject = { id, name, concepts: [] }; subjects.push(subject); }
+        concept = { id: descriptor.title, sourceId: String(conceptId), name: descriptor.title,
+            summary: descriptor.summary, accuracy: null, answered: 0, correct: 0, mastered: null };
+        subject.concepts.push(concept);
+    }
     if (!concept) return false;
     concept.animationReviewed = true;
     return save(subjects);

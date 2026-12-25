@@ -1,12 +1,25 @@
+# Adopts only the existing v2 service; the old Her-Hack service is referenced
+# for its Gemini configuration, not managed or redeployed by this Blueprint.
 services:
   - type: web
     name: knowledge-forest-v2
     runtime: node
+    repo: https://github.com/lynninin/Her-Hack
     branch: v2-refactor
+    region: ohio
     plan: free
     buildCommand: npm ci && npm run build:frontend
     startCommand: npm start
     healthCheckPath: /api/health
+    autoDeployTrigger: commit
     envVars:
       - key: GEMINI_API_KEY
-        sync: false
+        fromService:
+          name: Her-Hack
+          type: web
+          envVarKey: GEMINI_API_KEY
+      - key: GEMINI_MODEL
+        fromService:
+          name: Her-Hack
+          type: web
+          envVarKey: GEMINI_MODEL

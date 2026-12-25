@@ -82,42 +82,7 @@
           <a id="study-quest-practice" href="../battle.html#practice" hidden>Continue to practice</a>
         </div>
 
-        <details class="json-playground">
-          <summary>Developer JSON Playground</summary>
-          <form class="json-playground-form">
-            <label for="playground-json">Animation JSON specification</label>
-            <textarea id="playground-json" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
-            <div class="json-playground-actions">
-              <button type="submit">Validate JSON</button>
-              <button id="playground-render" type="button" disabled>Render JSON</button>
-              <button type="reset">Clear</button>
-            </div>
-            <div class="json-playground-feedback" id="playground-feedback" role="status" aria-atomic="true" hidden>
-              <p id="playground-message"></p>
-              <ul id="playground-errors" hidden></ul>
-            </div>
-          </form>
-        </details>
-
-        <details class="animation-api-panel" id="animation-api-panel">
-          <summary>Developer API Test</summary>
-          <form class="animation-api-form" id="animation-api-form">
-            <label for="animation-api-base-url">Backend base URL</label>
-            <input id="animation-api-base-url" name="baseUrl" type="url" placeholder="http://localhost:3000"
-              autocomplete="off" spellcheck="false" aria-describedby="animation-api-base-hint">
-            <p class="animation-api-hint" id="animation-api-base-hint">Leave blank to use the configured Knowledge Forest backend.</p>
-            <label for="animation-api-question">Question</label>
-            <textarea id="animation-api-question" name="question" rows="3" required></textarea>
-            <label for="animation-api-concept">Concept ID (optional)</label>
-            <input id="animation-api-concept" name="conceptId" type="text" autocomplete="off">
-            <label for="animation-api-context">Context (optional)</label>
-            <textarea id="animation-api-context" name="context" rows="2"></textarea>
-            <div class="json-playground-actions">
-              <button id="animation-api-generate" type="submit">Generate Animation</button>
-            </div>
-            <p class="json-playground-feedback" id="animation-api-feedback" role="status" hidden></p>
-          </form>
-        </details>
+        <p id="review-status" class="review-status" role="status" hidden></p>
       </section>
     </div>
   </main>
