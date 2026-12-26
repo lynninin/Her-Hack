@@ -1,4 +1,5 @@
 import { requestAnimation } from './animationApi.js'
+import { lessonQualityIssue } from './lessonQuality.js'
 import { validateVisual } from './visualRenderer.js'
 
 const CACHE_KEY = 'knowledge-forest:animation-cache-v1'
@@ -12,7 +13,7 @@ export function reviewPayload(concept) {
   return {
     conceptId: String(concept.id),
     question: 'Explain ' + concept.title + (concept.mistakes.length ? ' in a short visual lesson addressing my mistakes.' : ' in a short visual lesson.'),
-    context: [concept.summary, ...concept.mistakes.map(m => `Question: ${m.prompt}\nI answered: ${m.selected}\nCorrect: ${m.expected}`)].filter(Boolean).join('\n')
+    context: [concept.summary, ...(concept.mistakes.length ? [] : (concept.sourceQuestions || []).map(q => 'Question: ' + q)), ...concept.mistakes.map(m => `Question: ${m.prompt}\nI answered: ${m.selected}\nCorrect: ${m.expected}`)].filter(Boolean).join('\n')
   }
 }
 
@@ -29,7 +30,7 @@ function sessionId() {
 
 async function cacheId(payload) {
   try {
-    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['visual-v2',payload])))
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['visual-v3',payload])))
     return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
   } catch { return null }
 }
@@ -49,7 +50,10 @@ function remember(key, spec) {
 }
 function checked(spec, payload) {
   if (spec?.conceptId !== payload.conceptId) throw new Error('The generated lesson did not match the selected concept.')
-  return validateVisual(spec)
+  const validated = validateVisual(spec)
+  const issue = lessonQualityIssue(validated, payload.question, payload.context)
+  if (issue) throw new Error('The lesson could not be verified. Please retry.')
+  return validated
 }
 
 export async function requestReviewAnimation(concept, { prefetch = false } = {}) {

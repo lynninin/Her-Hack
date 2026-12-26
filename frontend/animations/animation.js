@@ -278,6 +278,11 @@ function start() {
   drawScenery(get('scenery'))
   drawGuide(get('guide-portrait'))
   // A read-only demonstration of the computed example; never changes quiz or review state.
+  if(new URLSearchParams(location.search).get('example')==='finite-limit') {
+    get('battle-results').hidden=true
+    void loadAnimation(requestAnimation({conceptId:'finite-limit',question:"Evaluate the limit as x approaches 0 of (sin(x) − x) / x³ using L’Hôpital’s rule."})).catch(()=>{})
+    return
+  }
   if(new URLSearchParams(location.search).get('example')==='polar-rose') {
     get('battle-results').hidden=true
     void loadAnimation(requestAnimation({conceptId:'polar-rose-area',question:'Find the area of one petal of r = 3 cos(2θ).',context:'Question: Find the area of one petal of r = 3 cos(2θ).\nI answered: 9π/2\nCorrect: 9π/8'})).catch(()=>{})
@@ -369,7 +374,7 @@ function renderBattleResults(autoSelect = false) {
     const revision=reviewRevision
     try {
       const local=battle.quiz.quizId==='local-sample'&&sampleSources[concept.id]&&loadSample(concept.id)
-      const response=local||requestReviewAnimation(concept)
+      const response=local||requestReviewAnimation({...concept, sourceQuestions: battle.quiz.questions.filter(q=>String(q.conceptId)===String(concept.id)).map(q=>q.prompt||q.question).filter(Boolean)})
       const review={subject:battle.quiz.subject,conceptId:concept.id,descriptor:concept}
       if(revision===reviewRevision)await loadAnimation(response,review)
     } catch {if(revision===reviewRevision)retry.hidden=false}
@@ -396,7 +401,7 @@ if (renderer) {
   start()
   // Another tab can finish a quiz or review a concept while this page is open.
   window.addEventListener('storage', event => {
-    if(new URLSearchParams(location.search).get('example')==='polar-rose') return
+    if(['polar-rose','finite-limit'].includes(new URLSearchParams(location.search).get('example'))) return
     if (event.key === 'knowledge-forest:learning-v1') {
       resetLesson()
       renderBattleResults(true)

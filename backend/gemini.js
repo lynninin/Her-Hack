@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
 import { cubicInflectionLesson, polarRoseAreaLesson } from "./mathAnimations.js";
-import { requestsCurve, hasUsableCurve } from "../frontend/animations/lessonQuality.js";
+import { finiteLimitLesson } from "./limitAnimations.js";
+import { lessonQualityIssue } from "../frontend/animations/lessonQuality.js";
 
 /**
  * gemini.js — all Gemini API work in ONE file.
@@ -561,8 +562,12 @@ export async function generateAnimationLesson({ question, conceptId = "", contex
   if (typeof context !== "string") {
     throw new AnimationGenerationError(400, "context must be a string when supplied.");
   }
-  const computed = polarRoseAreaLesson({ question, conceptId, context }) || cubicInflectionLesson({ question, conceptId, context });
-  if (computed) return validateAnimationLesson(computed);
+  const computed = finiteLimitLesson({ question, conceptId, context }) || polarRoseAreaLesson({ question, conceptId, context }) || cubicInflectionLesson({ question, conceptId, context });
+  if (computed) {
+    const requestedTitle = question.match(/^Explain (.+?) in a short visual lesson/i)?.[1];
+    if (requestedTitle && requestedTitle.length <= 100) computed.title = requestedTitle;
+    return validateAnimationLesson(computed);
+  }
   const apiKey = getEnv("GEMINI_API_KEY")?.trim();
   if (!apiKey) {
     throw new AnimationGenerationError(503, "Animation generation is not configured.", { stage: "configuration" });
@@ -578,7 +583,7 @@ Requirements:
 - Keep ALL geometry extents and text within x [30,770], y [30,420]. Keep labels at least 35 pixels apart vertically or separate them horizontally. Put explanatory sentences such as mistakes and corrections only in step.description, not on the diagram. Use a dedicated diagram area and separate caption area. Avoid overlapping labels, shapes, or edges. Never use a giant filled rectangle as a background or to cover existing elements.
 - Write all mathematical, physical and chemical notation in readable Unicode academic symbols: π, ∫, ∑, √, θ, λ, Δ, x², v₀, m/s², H₂O, CO₂, →, ≤, ≠. Never spell formulas out as pi, integral(...), sqrt(...), or use * for multiplication. Preserve exact programming syntax in code questions. Do not invent missing bounds or values.
 - Do not draw answer comparison cards inside the graph. Use the optional step.formula for equations displayed outside the diagram, and step.description for explanations, including wrong answers. Every graph lesson must keep the actual plotted curve in its final step.
-- For mathematics, use actual graphs (axes, tick labels, plotted numeric points using polyline) or geometric diagrams, not boxes containing formulas. Plot points computed from the provided function, verify the actual mathematics, and show sign changes when relevant. Use short formulas, at most 45 characters per line and fontSize 16–24; longer explanations belong only in step.description.
+- Ground every step in the exact selected concept and original quiz question; do not switch topics or reuse the example topic. For graph-based mathematics, plot the actual function with correctly computed points, axis labels, and relevant markers in EVERY frame; never show empty axes. For algebraic or symbolic problems, use a step-by-step formula walkthrough instead of an irrelevant coordinate system. For physics show the actual quantities and motion; for chemistry actual structures or reactions; for CS actual data/algorithm state; for humanities a relevant timeline, map, or relationship. Verify logic and final answer against the question, not just the example. Use short formulas and fontSize 16–24; longer explanations belong in step.description.
 - Polyline dimensions contain points (2–128 {x,y} relative coordinates) and strokeWidth (1–30). Use stable IDs when animating; leave fillOpacity unset unless highlighting a genuinely closed region.
 - Aim for 3–4 meaningful steps, one new visual idea per step. Use only essential objects (usually 4–8 per step); use around 12–32 curve points when sufficient for accuracy. Keep text brief and visibly separate. Add more only if required for a correct explanation.
 - Reuse the same object "id" and "type" across steps whenever an element moves, changes color/highlight, or animates.
@@ -602,6 +607,7 @@ ${JSON.stringify(EXAMPLE_ANIMATION_LESSON)}
   const configuredModel = getGeminiModel();
   const parts = [textPart(prompt)];
   let out;
+  let activeModel = configuredModel;
   try {
     try {
       out = await requestAnimationOutput(parts, { model: configuredModel, apiKey, signal });
@@ -617,7 +623,8 @@ ${JSON.stringify(EXAMPLE_ANIMATION_LESSON)}
         stage: "legacy_model_fallback",
         replacementModel: REPLACEMENT_ANIMATION_MODEL,
       }));
-      out = await requestAnimationOutput(parts, { model: REPLACEMENT_ANIMATION_MODEL, apiKey, signal });
+      activeModel = REPLACEMENT_ANIMATION_MODEL;
+      out = await requestAnimationOutput(parts, { model: activeModel, apiKey, signal });
     }
     signal.throwIfAborted();
   } catch (error) {
@@ -628,12 +635,23 @@ ${JSON.stringify(EXAMPLE_ANIMATION_LESSON)}
     throw new AnimationGenerationError(502, "The animation provider could not generate a lesson.", { stage: "upstream_transport" });
   }
 
-  if (conceptId && out && typeof out === "object" && !Array.isArray(out)) {
-    out.conceptId = conceptId;
-  }
-  const validated=validateAnimationLesson(out);
-  if(requestsCurve(question,context) && !hasUsableCurve(validated)) {
-    throw new AnimationGenerationError(502, "The generated lesson did not contain a usable curve. Please retry.", { stage: "lesson_visual_quality" });
+  const check = (raw) => {
+    if (conceptId && raw && typeof raw === "object" && !Array.isArray(raw)) raw.conceptId = conceptId;
+    return validateAnimationLesson(raw);
+  };
+  let validated = check(out);
+  let issue = lessonQualityIssue(validated, question, context);
+  if (issue) {
+    // A single repair within the original timeout; never publish a known-bad lesson.
+    try {
+      const repair = [textPart(prompt + "\nQUALITY CHECK FAILED: " + issue + ". Generate a corrected full lesson; every frame must explain the selected topic.")];
+      validated = check(await requestAnimationOutput(repair, { model: activeModel, apiKey, signal }));
+      issue = lessonQualityIssue(validated, question, context);
+    } catch (error) {
+      if(signal.aborted) throw new AnimationGenerationError(504, "Animation generation timed out. Try again.", {stage:"upstream_timeout"});
+      throw new AnimationGenerationError(502, "A clear visual lesson could not be generated. Please retry.", {stage:"lesson_visual_quality"});
+    }
+    if(issue) throw new AnimationGenerationError(502, "A clear visual lesson could not be generated. Please retry.", {stage:"lesson_visual_quality"});
   }
   return validated;
 }

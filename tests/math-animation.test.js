@@ -97,3 +97,32 @@ test('polar rose endpoint computes lesson independently of Gemini',async()=>{
     assert.equal(res.status,200);const s=await res.json();assert.equal(s.steps.at(-1).formula,'A = 9π/8');assert.ok(ajv(s));
   } finally { await new Promise(resolve=>server.close(resolve)); }
 });
+
+test('finite 0/0 limits compute repeated derivatives and actual two-sided graphs', async()=>{
+  const {finiteLimitLesson}=await import('../backend/limitAnimations.js');
+  const {lessonQualityIssue}=await import('../frontend/animations/lessonQuality.js');
+  for(const [q,answer] of [
+    ['Evaluate the limit as x approaches 0 of (sin(x) − x) / x³ using L’Hôpital’s rule.','−1/6'],
+    ['Find the limit as x approaches 0 of (1-cos(x))/x².','1/2'],
+    ['Find the limit as x approaches 2 of (x²-4)/(x-2).','4'],
+    ['Find the limit as x approaches 0 of sin(x)/x.','1'],
+  ]){
+    const s=finiteLimitLesson({question:q});assert.ok(s,q);assert.ok(ajv(s),JSON.stringify(ajv.errors));assert.equal(lessonQualityIssue(s,q),null);
+    assert.ok(s.steps.at(-1).formula.endsWith('→ '+answer),s.steps.at(-1).formula);
+    assert.ok(s.steps.every(step=>step.objects.filter(o=>o.type==='polyline').length===2));
+  }
+  assert.equal(finiteLimitLesson({question:'Find the limit as x approaches 0 of 1/x.'}),null);
+  assert.equal(finiteLimitLesson({question:'Find the limit as x approaches 0 of unknown(x)/x.'}),null);
+});
+test('quality gate rejects empty axes, unrelated concept, empty frames and static slides across subjects',async()=>{
+  const {lessonQualityIssue}=await import('../frontend/animations/lessonQuality.js');
+  const line=(id,x,y,dx,dy)=>({id,type:'line',position:{x,y},dimensions:{dx,dy,strokeWidth:2},color:'#123456'});
+  const axes=[line('horizontal',50,200,400,0),line('vertical',250,50,0,300)];
+  const empty={title:'Limits',steps:[{objects:axes}]};
+  assert.match(lessonQualityIssue(empty,'Explain Limits in a short visual lesson'),/Empty coordinate/);
+  assert.match(lessonQualityIssue({...empty,title:'First Derivative Test'},'Explain Limits in a short visual lesson'),/title/);
+  assert.match(lessonQualityIssue({title:'Physics',steps:[{objects:[]}]},'Physics'),/no explanatory/);
+  const s={objects:[line('force',90,100,50,40)]};
+  assert.match(lessonQualityIssue({title:'Physics',steps:[s,s]},'Physics'),/progression/);
+  assert.equal(lessonQualityIssue({title:'Algebra',steps:[{objects:[],formula:'x + 2 = 5'},{objects:[],formula:'x = 3'}]},'Algebra'),null);
+});
