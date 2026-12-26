@@ -47,3 +47,6 @@
 .kf-forest .history-panel .section-heading h2{color:#2f5138;text-shadow:none}
 .kf-forest .kf-empty-forest{background:#fff8dddc;border-radius:8px;border:1px solid #c8b783}
 @media(max-width:700px){.kf-page:is(.kf-battle,.kf-animations,.kf-forest) .kf-header nav a{font-size:.79rem}.kf-battle .battle-stage-panel,.kf-battle .battle-study-panel,.kf-animations .quest-panel{padding:12px}.kf-forest #island-container{padding:12px}.kf-forest .stat-card{padding:12px}.kf-animations .stage{border-width:4px}}
+
+/* The forest layout constrains content, not the full-viewport backdrop. */
+.kf-forest > .location-backdrop{width:100%;max-width:none;margin:0}
