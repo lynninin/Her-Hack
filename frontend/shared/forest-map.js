@@ -1,6 +1,10 @@
 // Original pixel-art landscape. All landmarks share one continuous trail.
 export const locations = {battle:550,animation:1050,forest:1550};
 export const WORLD_WIDTH=1850, WORLD_HEIGHT=264, START_X=120;
+export function advancePosition(pos, target, seconds, speed=112) {
+  const delta=target-pos;
+  return pos+Math.sign(delta)*Math.min(Math.abs(delta),Math.max(0,seconds)*speed);
+}
 export function trailY(x) { return Math.round(201 + 12*Math.sin((x+18)/49) + 6*Math.sin(x/23)); }
 export function initForestMap(canvas, {initialX=START_X,onPosition=()=>{}}={}) {
   const ctx=canvas.getContext('2d'); if(!ctx)return;
@@ -88,9 +92,9 @@ export function initForestMap(canvas, {initialX=START_X,onPosition=()=>{}}={}) {
   }
   resize();window.addEventListener('resize',resize);
   function draw(time) {
-    const dt=last?Math.min(.05,(time-last)/1000):0;last=time;
-    if(target!==null){const diff=target-pos;if(Math.abs(diff)<3){pos=target;target=null;direction=0;}else direction=Math.sign(diff);}
-    if(direction){facing=direction;pos=Math.max(16,Math.min(W-16,pos+direction*112*dt));}
+    const dt=last?Math.min(2,(time-last)/1000):0;last=time;
+    if(target!==null){direction=Math.sign(target-pos);if(direction)facing=direction;pos=advancePosition(pos,target,dt);if(pos===target){target=null;direction=0;}}
+    else if(direction){facing=direction;pos=Math.max(16,Math.min(W-16,pos+direction*112*dt));}
     cameraX=Math.round(Math.max(0,Math.min(W-viewW,pos-viewW*.45)));
     cameraY=Math.round(Math.max(0,Math.min(H-viewH,trailY(pos)-viewH*.76)));
     ctx.drawImage(scene,cameraX,cameraY,viewW,viewH,0,0,viewW,viewH);
