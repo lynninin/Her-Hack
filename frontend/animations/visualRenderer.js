@@ -1,4 +1,5 @@
 import { formatVisualLabel, readableTextColor } from './labelTypography.js'
+import { isExplanationLabel, layoutLabels, worldAnchor } from './labelLayout.js'
 const SVG = 'http://www.w3.org/2000/svg'
 const drawableTypes = new Set(['circle', 'rectangle', 'line', 'arrow', 'text', 'polyline'])
 const dimensionsByType = {
@@ -83,10 +84,11 @@ function makeDrawable(type) {
   const elements = shapes.map((tag) => svgElement(tag))
   const label = svgElement('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central' })
   const labelGroup = svgElement('g', { 'data-object-type': type })
+  const leader = svgElement('line', { class: 'label-leader', visibility: 'hidden', 'aria-hidden': 'true' })
   group.append(...elements)
   const plate = svgElement('rect', { class: 'label-backplate', rx: 5, visibility: 'hidden', 'aria-hidden': 'true' })
   labelGroup.append(plate, label)
-  return { group, labelGroup, elements, label, plate }
+  return { group, labelGroup, elements, label, plate, leader }
 }
 
 function paintDrawable(drawable, from, to, progress, opacity, subject) {
@@ -98,7 +100,8 @@ function paintDrawable(drawable, from, to, progress, opacity, subject) {
   const x = mix(from.position.x, to.position.x, progress)
   const y = mix(from.position.y, to.position.y, progress)
   setAttributes(group, { transform: 'translate(' + x + ' ' + y + ') rotate(' + rotation + ')', opacity })
-  setAttributes(labelGroup, { transform: 'translate(' + x + ' ' + y + ') rotate(' + rotation + ')', opacity })
+  setAttributes(labelGroup, { opacity, display: 'none' })
+  drawable.leader.setAttribute('visibility','hidden')
   group.classList.toggle('is-highlighted', Boolean(progress < 0.5 ? from.highlight : to.highlight))
 
   let labelX = 0
@@ -134,83 +137,92 @@ function paintDrawable(drawable, from, to, progress, opacity, subject) {
   }
 
   const changingLabel = from.label !== to.label
-  const formatted = formatVisualLabel((progress < 0.5 ? from.label : to.label) ?? '', subject)
-  label.textContent = formatted.text
-  const enclosed = type === 'rectangle' || type === 'circle'
-  const backdrop = enclosed ? color : '#fffef8'
-  // All lesson labels share one visual scale; only shrink to fit available space.
-  const fontSize = 22
+  const text = formatVisualLabel((progress < 0.5 ? from.label : to.label) ?? '', subject).text
   const labelOpacity = changingLabel ? Math.abs(2 * progress - 1) : 1
-  const labelRotation = enclosed ? 'rotate(' + (-rotation) + ')' : ''
-  setAttributes(label, {
-    x: labelX, y: labelY,
-    fill: readableTextColor(backdrop, '#20382b'),
-    'font-size': fontSize,
-    opacity: labelOpacity,
-    transform: labelRotation
-  })
+  if (!text.trim() || opacity * labelOpacity < .015) return null
+  const anchor = worldAnchor(x,y,labelX,labelY,rotation)
+  // Long explanatory copy belongs below the diagram, not on top of it.
+  if (isExplanationLabel(text)) return { text, caption:true, ...anchor, width:0,height:0,drawable }
+  const enclosed = type === 'rectangle' || type === 'circle'
+  const innerWidth = enclosed ? (type === 'rectangle' ? dim('width')-14 : dim('radius')*1.65) : 660
+  const innerHeight = enclosed ? (type === 'rectangle' ? dim('height')-10 : dim('radius')*1.65) : 400
+  const fontSize = 22
+  setAttributes(labelGroup, { transform:'translate('+anchor.x+' '+anchor.y+')', display:'inline' })
+  setAttributes(label, { x:0, y:0, fill:'#20382b', 'font-size':fontSize, opacity:labelOpacity })
+  label.removeAttribute('transform')
   label.removeAttribute('textLength')
-  const available = Math.min(730, Math.max(64,2*Math.min(x+labelX-16,784-x-labelX)))
-  const inner = type === 'rectangle' ? Math.max(28,dim('width')-14) :
-    type === 'circle' ? Math.max(28,dim('radius')*1.65) : available
-  const maxWidth = Math.min(available, inner)
-  const length=label.getComputedTextLength?.() || 0
-  if (length > maxWidth) label.setAttribute('font-size',Math.max(14,fontSize*maxWidth/length))
-  const actual=label.getComputedTextLength?.() || 0
-  let fittedSize=Number(label.getAttribute('font-size'))
-  const usePlate=Boolean(formatted.text && (!enclosed || actual>inner))
-  const finalWidth=usePlate?Math.max(20,available-12):maxWidth
-  // Wrap exceptionally long text instead of compressing character spacing.
-  // Keep formulas on one line whenever they fit naturally.
-  let lines=[formatted.text]
-  if(actual>finalWidth && formatted.text.includes(' ')){
+  label.textContent=text
+  const natural=label.getComputedTextLength?.()||0
+  const fitsShape=enclosed && natural+2<=innerWidth && fontSize*1.35<=innerHeight
+  const maxWidth=fitsShape?Math.max(20,innerWidth):660
+  let fittedSize=fontSize
+  let lines=[text]
+  // Wrap before shrinking: text remains at the same readable size if possible.
+  if(natural>maxWidth && text.includes(' ')) {
     lines=[]
-    let row=''
-    for(const word of formatted.text.split(/\s+/)){
-      const candidate=row?row+' '+word:word
+    let line=''
+    for(const word of text.split(/\s+/)) {
+      const candidate=line?line+' '+word:word
       label.textContent=candidate
-      if(row && label.getComputedTextLength()>finalWidth){lines.push(row);row=word}
-      else row=candidate
+      if(line && label.getComputedTextLength()>maxWidth){lines.push(line);line=word}
+      else line=candidate
     }
-    if(row)lines.push(row)
-  }
-  if (actual>finalWidth && !formatted.text.includes(' ')) {
-    fittedSize=Math.max(6,fittedSize*finalWidth/actual)
-    label.setAttribute('font-size',fittedSize)
+    if(line)lines.push(line)
   }
   let measured=0
   for(const row of lines){label.textContent=row;measured=Math.max(measured,label.getComputedTextLength?.()||0)}
-  if (measured>finalWidth) {
-    const scale=finalWidth/measured
-    fittedSize=Math.max(6,fittedSize*scale)
+  if(measured>maxWidth){
+    fittedSize=Math.max(10,fontSize*maxWidth/measured)
     label.setAttribute('font-size',fittedSize)
-    measured*=scale
   }
   label.replaceChildren()
   for(const [i,row] of lines.entries()){
-    const part=svgElement('tspan',{x:labelX,y:labelY+(i-(lines.length-1)/2)*fittedSize*1.22})
+    const part=svgElement('tspan',{x:0,y:(i-(lines.length-1)/2)*fittedSize*1.22})
     part.textContent=row;label.append(part)
   }
-  if(usePlate){
-    const plateWidth=Math.min(available,measured+12)
-    const plateHeight=fittedSize*(1.38+(lines.length-1)*1.22)
-    setAttributes(plate,{x:labelX-plateWidth/2,y:labelY-plateHeight/2,width:plateWidth,height:plateHeight,
-      opacity:labelOpacity,visibility:'visible',transform:labelRotation})
-    label.setAttribute('fill','#20382b')
-  }else plate.setAttribute('visibility','hidden')
-
+  // Measure the actual text bounding box, including ascenders/descenders and
+  // multiline layout. Reserve padding even for unboxed labels, to prevent an
+  // adjacent background card from covering a glyph.
+  let box
+  try { box=label.getBBox() } catch { box=null }
+  const bw=box && box.width>0?2*Math.max(Math.abs(box.x),Math.abs(box.x+box.width)):measured*fittedSize/fontSize
+  const bh=box && box.height>0?2*Math.max(Math.abs(box.y),Math.abs(box.y+box.height)):fittedSize*(1.35+(lines.length-1)*1.22)
+  const plateWidth=bw+16,plateHeight=bh+12
+  setAttributes(plate,{x:-plateWidth/2,y:-plateHeight/2,width:plateWidth,height:plateHeight,
+    opacity:labelOpacity,visibility:fitsShape?'hidden':'visible'})
+  plate.removeAttribute('transform')
+  if(fitsShape)label.setAttribute('fill',readableTextColor(color,'#20382b'))
+  return {text,...anchor,width:plateWidth,height:plateHeight,priority:fitsShape?3:enclosed?2:type==='text'?0:1,drawable,
+    fitsShape,opacity:opacity*labelOpacity}
 }
 
-export function createVisualRenderer(svg) {
+function applyPlacement(p) {
+  const {drawable,anchorX,anchorY,x,y,width,height}=p
+  const moved=Math.hypot(x-anchorX,y-anchorY)>0.5
+  setAttributes(drawable.labelGroup,{transform:'translate('+x+' '+y+')',display:'inline'})
+  if(moved){
+    drawable.plate.setAttribute('visibility','visible')
+    drawable.label.setAttribute('fill','#20382b')
+    const endX=Math.max(x-width/2,Math.min(x+width/2,anchorX))
+    const endY=Math.max(y-height/2,Math.min(y+height/2,anchorY))
+    if(Math.hypot(endX-anchorX,endY-anchorY)>6) setAttributes(drawable.leader,{
+      x1:anchorX,y1:anchorY,x2:endX,y2:endY,opacity:p.opacity,visibility:'visible'
+    })
+  }
+}
+
+export function createVisualRenderer(svg, { onOverflow = () => {} } = {}) {
   const layer = svgElement('g')
+  const leaderLayer = svgElement('g', {'data-layer':'label-leaders'})
   const labelLayer = svgElement('g', {'data-layer':'labels'})
-  svg.append(layer,labelLayer)
+  svg.append(layer,leaderLayer,labelLayer)
   const drawables = new Map()
 
   return {
-    reset() { layer.replaceChildren(); labelLayer.replaceChildren(); drawables.clear() },
+    reset() { layer.replaceChildren(); leaderLayer.replaceChildren(); labelLayer.replaceChildren(); drawables.clear(); onOverflow([]) },
     draw(previous, next, fraction = 1, subject = '') {
       const blend = fraction * fraction * (3 - 2 * fraction)
+      const labels=[]
       const before = new Map(previous.map((object) => [object.id, object]))
       const after = new Map(next.map((object) => [object.id, object]))
       const visibleIds = new Set([...after.keys(), ...(fraction < 1 ? before.keys() : [])])
@@ -219,6 +231,7 @@ export function createVisualRenderer(svg) {
         if (visibleIds.has(id)) continue
         drawable.group.remove()
         drawable.labelGroup.remove()
+        drawable.leader.remove()
         drawables.delete(id)
       }
 
@@ -231,12 +244,18 @@ export function createVisualRenderer(svg) {
           drawables.set(id, drawable)
           layer.append(drawable.group)
           labelLayer.append(drawable.labelGroup)
+          leaderLayer.append(drawable.leader)
         }
         const drawable = drawables.get(id)
         if (fraction === 0 || fraction === 1) { layer.append(drawable.group); labelLayer.append(drawable.labelGroup) }
         const opacity = !from ? blend : !to ? 1 - blend : 1
-        paintDrawable(drawable, from ?? to, to ?? from, blend, opacity, subject)
+        const info=paintDrawable(drawable, from ?? to, to ?? from, blend, opacity, subject)
+        if(info)labels.push({...info,id})
       }
+      const result=layoutLabels(labels)
+      for(const p of result.placed)applyPlacement(p)
+      for(const p of result.overflow)p.drawable.labelGroup.setAttribute('display','none')
+      onOverflow([...new Set(result.overflow.map(p=>p.text))])
     },
   }
 }

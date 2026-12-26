@@ -20,7 +20,15 @@ const elements = {
   play: get('play'), previous: get('previous'), next: get('next'), replay: get('replay'), speed: get('speed'),
 }
 
-const renderer = elements.svg && createVisualRenderer(elements.svg)
+const notes = get('diagram-notes')
+let lastNotes = ''
+const renderer = elements.svg && createVisualRenderer(elements.svg, {onOverflow(texts) {
+  const key=JSON.stringify(texts)
+  if(key===lastNotes)return
+  lastNotes=key
+  notes.replaceChildren(...texts.map(text=>{const item=document.createElement('li');item.textContent=text;return item}))
+  notes.hidden=!texts.length
+}})
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 let lesson
 let loadRevision = 0
