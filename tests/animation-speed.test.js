@@ -38,11 +38,12 @@ test('review cache deduplicates requests, persists validated lessons and separat
   for(const [k] of descriptors) Object.defineProperty(globalThis,k,{value:memory(), configurable:true})
   t.after(()=>{for(const [key, descriptor] of descriptors){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key]}})
   const concept = {id:'slopes',title:'Slopes',summary:'Rise over run',mistakes:[{prompt:'2/1?',selected:'1',expected:'2'}]}
-  const expected = {engine:'v3',presentation:'computed',conceptId:'slopes',title:'Slopes',description:'Rise over run',renderer:'svg',steps:[{description:'Observe',duration:500,objects:[{id:'slope-line',type:'line',position:{x:100,y:200},dimensions:{dx:160,dy:-80,strokeWidth:2},color:'#316a4c'}]}]}
+  const expected = {engine:'direct',presentation:'generated',conceptId:'slopes',title:'Slopes',description:'Rise over run',renderer:'svg',steps:[{description:'Observe',duration:500,objects:[{id:'slope-line',type:'line',position:{x:100,y:200},dimensions:{dx:160,dy:-80,strokeWidth:2},color:'#316a4c'}]}]}
   let fetches = 0
   t.mock.method(globalThis,'fetch',async (_url, options) => {
     fetches++
     assert.equal(JSON.parse(options.body).question,reviewPayload(concept).question)
+    assert.equal(JSON.parse(options.body).engine,'direct')
     assert.match(options.headers['X-Animation-Session'],/^[0-9a-f-]{36}$/)
     if(fetches===1) assert.equal(options.keepalive,true)
     return Response.json(expected)

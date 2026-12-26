@@ -358,6 +358,7 @@ function start() {
   drawGuide(get('guide-portrait'))
   // A read-only demonstration of the computed example; never changes quiz or review state.
   const example=new URLSearchParams(location.search).get('example')
+  const demoEngine=new URLSearchParams(location.search).get('mode')==='gemini'?'direct':'v3'
   const demo={
     oop:{conceptId:'oop-example',question:'Explain Constructors and Destructors in a short visual lesson.'},
     projectile:{conceptId:'projectile-example',question:'Explain Projectile motion in a short visual lesson.'},
@@ -370,17 +371,17 @@ function start() {
   }[example]
   if(demo){
     get('battle-results').hidden=true
-    void loadAnimation(requestAnimation(demo)).catch(()=>{})
+    void loadAnimation(requestAnimation(demo,{engine:demoEngine})).catch(()=>{})
     return
   }
   if(new URLSearchParams(location.search).get('example')==='finite-limit') {
     get('battle-results').hidden=true
-    void loadAnimation(requestAnimation({conceptId:'finite-limit',question:"Evaluate the limit as x approaches 0 of (sin(x) − x) / x³ using L’Hôpital’s rule."})).catch(()=>{})
+    void loadAnimation(requestAnimation({conceptId:'finite-limit',question:"Evaluate the limit as x approaches 0 of (sin(x) − x) / x³ using L’Hôpital’s rule."},{engine:demoEngine})).catch(()=>{})
     return
   }
   if(new URLSearchParams(location.search).get('example')==='polar-rose') {
     get('battle-results').hidden=true
-    void loadAnimation(requestAnimation({conceptId:'polar-rose-area',question:'Find the area of one petal of r = 3 cos(2θ).',context:'Question: Find the area of one petal of r = 3 cos(2θ).\nI answered: 9π/2\nCorrect: 9π/8'})).catch(()=>{})
+    void loadAnimation(requestAnimation({conceptId:'polar-rose-area',question:'Find the area of one petal of r = 3 cos(2θ).',context:'Question: Find the area of one petal of r = 3 cos(2θ).\nI answered: 9π/2\nCorrect: 9π/8'},{engine:demoEngine})).catch(()=>{})
     return
   }
   renderBattleResults(true)

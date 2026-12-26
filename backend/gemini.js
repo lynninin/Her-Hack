@@ -1,3 +1,4 @@
+import {forestPalette,applyForestPalette} from '../frontend/animations/forestPalette.js';
 import {diagramKinds} from "../frontend/animations/templateContract.js";
 import {compileTemplate,curatedTemplate,fallbackLesson,matchesTopic,checkDiagramGrounding,normalizeTeachingPlan} from "./templateAnimations.js";
 import { readFileSync } from "node:fs";
@@ -564,6 +565,7 @@ export async function generateAnimationLesson({ question, conceptId = "", contex
   if (typeof context !== "string") {
     throw new AnimationGenerationError(400, "context must be a string when supplied.");
   }
+  if(engine==="direct")return generateDirectAnimation({question,conceptId,context});
   const computed = finiteLimitLesson({ question, conceptId, context }) || polarRoseAreaLesson({ question, conceptId, context }) || cubicInflectionLesson({ question, conceptId, context });
   if (computed) {
     const requestedTitle = question.match(/^Explain (.+?) in a short visual lesson/i)?.[1];
@@ -658,6 +660,51 @@ ${JSON.stringify(EXAMPLE_ANIMATION_LESSON)}
   }
   return validated;
 }
+// Direct Gemini storyboard: arbitrary safe SVG primitives, not fixed templates.
+async function generateDirectAnimation(input){
+  const apiKey=getEnv("GEMINI_API_KEY")?.trim();
+  if(!apiKey)throw new AnimationGenerationError(503,"Animation generation is not configured.",{stage:"configuration"});
+  // A compact contract avoids the provider's earlier complex-schema rejection.
+  // Gemini chooses shapes, geometry and motion; the existing renderer owns style.
+  const prompt=`Create an educational animated SVG storyboard for the EXACT quiz question and selected concept. Return only valid JSON, no Markdown or code. Use this contract:
+{"conceptId":"id","title":"concept title","description":"concise overview","renderer":"svg","steps":[{"description":"specific reasoning for the frame","formula":"optional equation, omit if not useful","duration":4000,"objects":[{"id":"stable_id","type":"circle","position":{"x":180,"y":190},"dimensions":{"radius":18},"color":"#497957","label":"optional short label"}]}]}
+This is a FORMAT example only; do not repeat the sample circle unless relevant. Each step is a complete scene with 3–6 distinct frames. Draw real figures for the question rather than text cards or flowcharts of answering a quiz.
+Allowed object types and exact dimensions: circle {radius}; rectangle {width,height}; line and arrow {dx,dy,strokeWidth}; polyline {points:[{x,y}],strokeWidth, optional fillOpacity}; text {fontSize} with required label. Object position x,y is center for circle/rectangle/text and start for lines/arrows/polylines. Relative coordinates for line/arrow/polyline. Optional rotation and highlight. Reuse a stable id and type across frames to animate movement and transformations. Use a moving object or varying geometry when the concept is dynamic. Show axes, labeled curves, actual physical vectors, structures or algorithm state where relevant; avoid empty axes and arbitrary geometry. For physics calculate positions from the actual quantities and physical law; for functions calculate graph samples and key values; for math show correct notation. Verify each frame against the original question and correct answer. If source quantities are missing, explicitly label illustrative assumptions. Never invent missing question facts.
+Canvas 800×450. Keep shapes and labels inside x=30..770, y=30..420; keep text short, readable, and separated from geometry. Use 16–24 font size, no custom fonts. The existing Lora font, forest scenery and cinema styling are provided by the website. Do not draw a background or large filled rectangles covering the scene. Only use these existing palette colors: ${forestPalette.join(", ")}. No CSS, HTML, scripts, or external assets. Put full explanations and correct/wrong reasoning in step.description or formula, not in the artwork. Do not use fabricated arrows or placeholders like Question/Your choice/Answer key. Keep the selected concept visible and every step pedagogically meaningful. Return compact JSON: total 2–6 steps, maximum 25 objects per step; use 5–80 points for curves.
+Concept ID: ${input.conceptId||"generated"}
+Selected concept/question: ${input.question}
+Quiz context: ${input.context}`;
+  const signal=AbortSignal.timeout(ANIMATION_TIMEOUT_MS);
+  let model=getGeminiModel(),lastError,reason="";
+  for(let i=0;i<3&&!signal.aborted;i++){
+    try{
+      const instruction=i? "\nREPAIR: "+reason+". Return a complete corrected SVG primitive storyboard, no template panels, no Markdown. Verify all geometry and the topic.": "";
+      const raw=await requestAnimationOutput([textPart(prompt+instruction)],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(14000)])});
+      if(!raw||!Array.isArray(raw.steps)||raw.steps.length<2||raw.steps.length>6||raw.steps.some(s=>!Array.isArray(s.objects)||!s.objects.length||s.objects.length>25))throw new Error("Expected two to six complete drawn scenes");
+      // Do not let the model choose the active concept identity or alter theme.
+      if(!matchesTopic(input,raw))throw new Error("Lesson content does not match selected concept");
+      if(input.conceptId)raw.conceptId=input.conceptId;
+      else if(!raw.conceptId)raw.conceptId="generated";
+      const expectedTitle=input.question.match(/^Explain (.+?) in a short visual lesson/i)?.[1];
+      if(expectedTitle)raw.title=expectedTitle.slice(0,100);
+      const spec=validateAnimationLesson(raw);
+      const issue=lessonQualityIssue(spec,input.question,input.context);
+      if(issue)throw new Error(issue);
+      return {...applyForestPalette(spec),engine:"direct",presentation:"generated",fallback:false};
+    }catch(error){
+      lastError=error;
+      reason=error?.diagnostic?.stage||String(error?.message||"invalid output").slice(0,150);
+      const status=error?.diagnostic?.upstreamStatus;
+      if(model===LEGACY_ANIMATION_MODEL&&status===404)model=REPLACEMENT_ANIMATION_MODEL;
+      if(status===401||status===403||status===429)break;
+      console.warn("[animation-direct]",JSON.stringify({attempt:i+1,stage:error?.diagnostic?.stage||"quality",status}));
+    }
+  }
+  if(signal.aborted)throw new AnimationGenerationError(504,"Animation generation timed out.",{stage:"upstream_timeout"});
+  if(lastError instanceof AnimationGenerationError)throw lastError;
+  throw new AnimationGenerationError(502,"Gemini did not return a usable visual lesson.",{stage:"lesson_visual_quality"});
+}
+
 // V3 uses one small semantic response. Model output never reaches the SVG renderer.
 async function generateTemplateV3(input) {
   const curated=curatedTemplate(input);

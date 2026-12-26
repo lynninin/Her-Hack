@@ -35,18 +35,17 @@ test('unrelated model curve is not presented as the original quiz graph',()=>{
  assert.equal(checkDiagramGrounding({question:'Explain functions',context:'Question: Plot f(x) = x² on [-3,3].'},plan).steps[0].panel.kind,'guided');
 });
 
-test('actual wrong-answer quiz flow renders rolling race even without Gemini',async()=>{
- const {requestReviewAnimation}=await import('../frontend/animations/reviewAnimation.js');
+test('rolling race remains available for explicit demo engine',async()=>{
+ const {rollingPlan}=await import('../frontend/animations/rollingLesson.js');
  const {rollingState}=await import('../frontend/animations/diagramMath.js');
  const {generateAnimationLesson}=await import('../backend/gemini.js');
  const concept={id:'rotation',title:'Rotational Kinetic Energy and Rolling Motion',summary:'Compare the distribution of energy.',mistakes:[{prompt:'A solid disk and a thin hoop roll without slipping down the same incline. Which reaches the bottom first?',selected:'Both reach the bottom at the same time because mass and radius cancel out in energy equations.',expected:'The solid disk reaches the bottom first because a smaller fraction of its total kinetic energy is rotational.'}]};
- const client=await requestReviewAnimation(concept);
- assert.equal(client.fallback,false);
+ const {reviewPayload}=await import('../frontend/animations/reviewAnimation.js');
+ const client=rollingPlan(reviewPayload(concept));
  assert.deepEqual(client.steps.map(s=>s.panel.kind),['rolling','rolling','rolling']);
  const data=client.steps[1].panel.data,fast=rollingState(data,'disk',1),slow=rollingState(data,'hoop',1);
  assert.ok(fast.finish<slow.finish);assert.ok(Math.abs(fast.x-data.length)<1e-9);assert.ok(Math.abs(slow.x-data.length)<1e-9);
  const midpoint=.5;assert.ok(rollingState(data,'disk',midpoint).x>rollingState(data,'hoop',midpoint).x);
- const {reviewPayload}=await import('../frontend/animations/reviewAnimation.js');
  const server=await generateAnimationLesson({...reviewPayload(concept),engine:'v3'});
  assert.equal(server.fallback,false);assert.ok(server.steps.every(s=>s.panel.kind==='rolling'));
  assert.equal(validPanel({...server.steps[1].panel,data:{...data,first:'made-up'}}),false);

@@ -17,11 +17,11 @@ function animationUrl(baseUrl) {
   return url.href
 }
 
-export async function requestAnimation({ question, conceptId, context }, { baseUrl = '', timeoutMs = 60_000, sessionId, keepalive = false } = {}) {
+export async function requestAnimation({ question, conceptId, context }, { baseUrl = '', timeoutMs = 60_000, sessionId, keepalive = false, engine = 'direct' } = {}) {
   if (typeof question !== 'string' || !question.trim()) {
     throw new Error('Enter a question to generate an animation.')
   }
-  const payload = { question: question.trim(), engine: "v3" }
+  const payload = { question: question.trim(), engine }
   for (const [name, value] of Object.entries({ conceptId, context })) {
     if (value === undefined) continue
     if (typeof value !== 'string') throw new Error(name + ' must be a string.')
