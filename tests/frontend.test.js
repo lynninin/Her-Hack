@@ -16,9 +16,15 @@ test('static build serves all pages, modules and unchanged assets', async (t) =>
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
     const html = await response.text();
-    assert.match(html, /data-kf-navigation/);
     assert.match(html, /shared\/theme\.css/);
-    assert.match(html, /shared\/navigation\.js/);
+    if (path === '/' || path === '/home.html') {
+      assert.match(html, /id="forest-map"/);
+      assert.match(html, /shared\/home\.js/);
+      assert.doesNotMatch(html, /data-kf-navigation/);
+    } else {
+      assert.match(html, /data-kf-navigation/);
+      assert.match(html, /shared\/navigation\.js/);
+    }
     if (path === "/animations/animation.html") assert.doesNotMatch(html, /Developer JSON Playground|Developer API Test|id="quest-options"|>Explore<[/]/);
   }
   const paths = [
