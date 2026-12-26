@@ -31,7 +31,7 @@ function sessionId() {
 
 async function cacheId(payload) {
   try {
-    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['semantic-v3',payload])))
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['scientific-v3.1',payload])))
     return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
   } catch { return null }
 }

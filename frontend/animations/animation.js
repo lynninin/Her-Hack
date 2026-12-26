@@ -45,6 +45,8 @@ let finished = false
 let frame
 let timestamp
 let transition
+let panelAnimator
+let panelPreview
 let activeReview
 let reviewTracker
 let reviewRevision = 0
@@ -95,10 +97,14 @@ function enterStep(index, animated) {
   const to = currentObjects()
   if(lesson.presentation==='template'){
     transition=undefined
-    renderTemplateFrame(get('template-screen'),lesson.steps[index].panel,{subject:activeReview?.subject,previous:previousPanel,animate:animated&&!reducedMotion.matches})
+    panelPreview=undefined
+    panelAnimator=renderTemplateFrame(get('template-screen'),lesson.steps[index].panel,{subject:activeReview?.subject,previous:previousPanel,animate:animated&&!reducedMotion.matches})
+    if(panelAnimator&&animated&&!playing){if(reducedMotion.matches)panelAnimator(1);else panelPreview={elapsed:0,duration:1600}}
     announceStep()
     return
   }
+  panelAnimator=undefined
+  panelPreview=undefined
   const duration = animated && !reducedMotion.matches ? Math.min(620, lesson.steps[index].duration * 0.4) : 0
   transition = duration ? { from, to, duration, elapsed: 0 } : undefined
   renderer.draw(duration ? from : to, to, duration ? 0 : 1, activeReview?.subject)
@@ -117,8 +123,11 @@ function tick(now) {
     if (fraction === 1) transition = undefined
   }
 
+  if (panelPreview&&!playing){panelPreview.elapsed+=delta;panelAnimator?.(Math.min(1,panelPreview.elapsed/panelPreview.duration));if(panelPreview.elapsed>=panelPreview.duration)panelPreview=undefined}
   if (playing) {
+    panelPreview=undefined
     elapsed += delta
+    if(panelAnimator)panelAnimator(reducedMotion.matches?1:Math.min(1,elapsed/lesson.steps[stepIndex].duration))
     if (elapsed >= lesson.steps[stepIndex].duration) {
       if (stepIndex + 1 < lesson.steps.length) {
         enterStep(stepIndex + 1, true)
@@ -128,7 +137,7 @@ function tick(now) {
     }
   }
 
-  if (playing || transition) requestFrame()
+  if (playing || transition || panelPreview) requestFrame()
   else timestamp = undefined
 }
 
@@ -200,6 +209,8 @@ function resetLesson() {
   cancelFrame()
   playing = false
   transition = undefined
+  panelAnimator=undefined
+  panelPreview=undefined
   lesson = undefined
   activeReview = undefined
   reviewTracker = undefined
@@ -244,7 +255,7 @@ function moveStep(index) {
   cancelFrame()
   enterStep(index, true)
   if (reviewTracker?.isComplete(index)||(lesson.fallback&&index===lesson.steps.length-1)) completeLesson()
-  if (playing || transition) requestFrame()
+  if (playing || transition || panelPreview) requestFrame()
 }
 
 function replay() {
@@ -296,6 +307,7 @@ function start() {
   const demo={
     oop:{conceptId:'oop-example',question:'Explain Constructors and Destructors in a short visual lesson.'},
     forces:{conceptId:'force-example',question:'Explain Balanced forces in a short visual lesson.'},
+    graph:{conceptId:'graph-example',question:'Plot the function f(x) = x^2 - 2 on [-3,3].'},
     matrix:{conceptId:'matrix-example',question:'Explain Matrix transformation in a short visual lesson.',context:'Question: What does the matrix [[2,0],[0,1]] do to the vector (3,4)?\nI answered: (3,8)\nCorrect: (6,4)'}
   }[example]
   if(demo){
@@ -425,7 +437,7 @@ if (renderer) {
   start()
   // Another tab can finish a quiz or review a concept while this page is open.
   window.addEventListener('storage', event => {
-    if(['polar-rose','finite-limit','oop','forces','matrix'].includes(new URLSearchParams(location.search).get('example'))) return
+    if(['polar-rose','finite-limit','oop','forces','matrix','graph'].includes(new URLSearchParams(location.search).get('example'))) return
     if (event.key === 'knowledge-forest:learning-v1') {
       resetLesson()
       renderBattleResults(true)

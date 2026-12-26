@@ -1,0 +1,80 @@
+// Program-owned SVG diagrams. Inputs are equations, matrices and physical
+// quantities, never SVG markup or screen coordinates supplied by a model.
+import {sampleFunction,vectorResult,motionState} from './diagramMath.js';
+const NS='http://www.w3.org/2000/svg', ink='#284b36', muted='#78917a', blue='#386c94', gold='#aa7136';
+const fmt=n=>String(Number(n.toPrecision(4))).replace('-','−');
+const el=(tag,attrs={},label)=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(label!==undefined)e.textContent=label;return e};
+const line=(x1,y1,x2,y2,color=muted,w=1.5)=>el('line',{x1,y1,x2,y2,stroke:color,'stroke-width':w,'stroke-linecap':'round'});
+const text=(x,y,label,color=ink,size=15,anchor='middle')=>el('text',{x,y,fill:color,'font-size':size,'text-anchor':anchor,'dominant-baseline':'middle'},label);
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+function canvas(content,label){
+ const svg=el('svg',{viewBox:'0 0 640 300',role:'img','aria-label':label,class:'scientific-diagram'});
+ content.append(svg);return svg;
+}
+function grid(svg,xmin,xmax,ymin,ymax){
+ const L=58,R=600,T=18,B=260;
+ const x=v=>L+(v-xmin)/(xmax-xmin)*(R-L),y=v=>B-(v-ymin)/(ymax-ymin)*(B-T);
+ svg.append(el('rect',{x:L,y:T,width:R-L,height:B-T,rx:5,fill:'#fff9e8','fill-opacity':.85,stroke:'#aab78c'}));
+ for(let i=0;i<=4;i++){
+  const xv=xmin+(xmax-xmin)*i/4,yv=ymin+(ymax-ymin)*i/4;
+  svg.append(line(x(xv),T,x(xv),B,'#cbd5bc',1),line(L,y(yv),R,y(yv),'#cbd5bc',1),text(x(xv),B+17,fmt(xv),ink,12),text(L-8,y(yv),fmt(yv),ink,12,'end'));
+ }
+ const ax=clamp(x(0),L,R),ay=clamp(y(0),T,B);
+ svg.append(line(L,ay,R,ay,muted,2),line(ax,T,ax,B,muted,2),text(R+13,ay,'x',ink,14),text(ax,T-8,'y',ink,14));
+ return {x,y};
+}
+function vectorArrow(svg,x1,y1,x2,y2,color,width=3){
+ const shaft=line(x1,y1,x2,y2,color,width),head=el('polygon',{fill:color});svg.append(shaft,head);
+ const update=(a,b,c,d)=>{
+   const dx=c-a,dy=d-b,l=Math.hypot(dx,dy);if(l<.01){shaft.setAttribute('visibility','hidden');head.setAttribute('visibility','hidden');return}
+   shaft.setAttribute('visibility','visible');head.setAttribute('visibility','visible');
+   for(const [k,v] of Object.entries({x1:a,y1:b,x2:c,y2:d}))shaft.setAttribute(k,v);
+   const ux=dx/l,uy=dy/l,tip=Math.min(12,l*.35);
+   head.setAttribute('points',[[c,d],[c-tip*ux+tip*.46*uy,d-tip*uy-tip*.46*ux],[c-tip*ux-tip*.46*uy,d-tip*uy+tip*.46*ux]].map(p=>p.join(',')).join(' '));
+ };
+ update(x1,y1,x2,y2);return update;
+}
+function plot(content,p){
+ const d=p.data,s=sampleFunction(d.expression,d.xMin,d.xMax);
+ if(!s)return null;
+ const svg=canvas(content,'Computed function graph: '+d.expression),{x,y}=grid(svg,s.xMin,s.xMax,s.yMin,s.yMax);
+ for(const segment of s.segments)svg.append(el('polyline',{points:segment.map(q=>x(q.x)+','+y(q.y)).join(' '),fill:'none',stroke:ink,'stroke-width':3.4,'stroke-linecap':'round','stroke-linejoin':'round'}));
+ const dot=el('circle',{r:5,fill:gold,stroke:'#fff9e8','stroke-width':2});svg.append(dot);
+ const pts=s.segments.flat(),readout=text(330,295,'',ink,13);svg.append(readout);
+ return f=>{const q=pts[Math.min(pts.length-1,Math.floor(f*(pts.length-1)))];dot.setAttribute('cx',x(q.x));dot.setAttribute('cy',y(q.y));readout.textContent='x = '+fmt(q.x)+'    y = '+fmt(q.y)};
+}
+function vectors(content,p){
+ const a=p.data.vector,b=vectorResult(p.data.matrix,a);if(!b)return null;
+ const bound=Math.max(1,...a.map(Math.abs),...b.map(Math.abs))*1.2;
+ // equal physical units per screen pixel: wide graph has wider x interval.
+ const svg=canvas(content,'Matrix transformation from '+a.join(', ')+' to '+b.join(', ')),{x,y}=grid(svg,-bound*2.24,bound*2.24,-bound,bound);
+ vectorArrow(svg,x(0),y(0),x(a[0]),y(a[1]),blue,3);
+ const update=vectorArrow(svg,x(0),y(0),x(a[0]),y(a[1]),gold,4);
+ const target=el('circle',{cx:x(b[0]),cy:y(b[1]),r:5,fill:gold});svg.append(target);
+ svg.append(text(165,288,'Original ('+a.map(fmt).join(', ')+')',blue,14),text(470,288,'Transformed ('+b.map(fmt).join(', ')+')',gold,14));
+ return f=>update(x(0),y(0),x(a[0]+(b[0]-a[0])*f),y(a[1]+(b[1]-a[1])*f));
+}
+function motion(content,p){
+ const d=p.data,svg=canvas(content,'Block motion governed by net force and mass');
+ const stats=Array.from({length:81},(_,i)=>motionState(d,i/80)),min=Math.min(0,...stats.map(z=>z.x)),max=Math.max(0,...stats.map(z=>z.x));
+ // Shared scale for ordinary examples, shrink only when a large distance
+ // would exceed the stage. Track and force arrows remain inside the screen.
+ const scale=Math.min(38,260/Math.max(1,max-min));
+ const base=320-(min+max)*scale/2,ground=210;
+ svg.append(line(42,ground,598,ground,'#879672',3));
+ for(let i=0;i<7;i++)svg.append(line(70+i*85,ground,70+i*85,ground+9,'#879672',1.5));
+ const ghost=el('rect',{x:base-28,y:ground-49,width:56,height:48,rx:4,fill:'none',stroke:'#b3b99a','stroke-dasharray':'4 4'});
+ svg.append(ghost);
+ const block=el('g');block.append(el('rect',{x:-29,y:ground-50,width:58,height:49,rx:5,fill:'#d9c79c',stroke:'#6b7355','stroke-width':2}),text(0,ground-25,'Block',ink,13));
+ svg.append(block);
+ const forceScale=85/Math.max(1,d.left,d.right);
+ const left=vectorArrow(block,-29,ground-25,-29-d.left*forceScale,ground-25,blue),right=vectorArrow(block,29,ground-25,29+d.right*forceScale,ground-25,ink);
+ block.append(text(-49-d.left*forceScale/2,ground-64,fmt(d.left)+' N',blue,13),text(49+d.right*forceScale/2,ground-64,fmt(d.right)+' N',ink,13));
+ const t=text(110,48,'',ink,16),v=text(320,48,'',ink,16),a=text(526,48,'',ink,16),distance=text(320,244,'',ink,14);
+ svg.append(t,v,a,distance);
+ return f=>{const s=motionState(d,f);block.setAttribute('transform','translate('+(base+s.x*scale)+' 0)');t.textContent='t = '+fmt(s.t)+' s';v.textContent='v = '+fmt(s.v)+' m/s';a.textContent='a = '+fmt(s.a)+' m/s²';distance.textContent='Δx = '+fmt(s.x)+' m';};
+}
+export function renderScientificDiagram(content,panel){
+ const render={plot,vectors,motion}[panel.kind==='vector'?'vectors':panel.kind];
+ return render?.(content,panel)||null;
+}

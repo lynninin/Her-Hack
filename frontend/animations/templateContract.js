@@ -1,13 +1,22 @@
+import {sampleFunction,vectorResult} from './diagramMath.js';
 // V3's deliberately small semantic contract. No coordinates, markup, CSS,
 // arbitrary geometry, script, or model-selected animation timings.
-export const templateKinds = ['state','sequence','comparison','timeline','equation','reaction','guided','force'];
+export const templateKinds = ['state','sequence','comparison','timeline','equation','reaction','guided','force','plot','vector','motion'];
 const validText=(v,n)=>typeof v==='string'&&v.trim().length>0&&[...v].length<=n;
 const only=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>keys.includes(k));
+const num=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
+export function validDiagramData(p){
+  const d=p?.data;
+  if(p.kind==='plot')return only(d,['expression','xMin','xMax'])&&!!sampleFunction(d.expression,d.xMin,d.xMax);
+  if(p.kind==='vector')return only(d,['matrix','vector'])&&!!vectorResult(d.matrix,d.vector);
+  if(p.kind==='motion')return only(d,['left','right','mass','velocity','duration'])&&num(d.left,0,100)&&num(d.right,0,100)&&num(d.mass,.2,100)&&num(d.velocity,-10,10)&&num(d.duration,.25,4);
+  return d===undefined;
+}
 export function validPanel(p){
-  return only(p,['kind','heading','items'])&&templateKinds.includes(p.kind)&&validText(p.heading,70)&&Array.isArray(p.items)&&p.items.length>=1&&p.items.length<=4&&
+  return only(p,['kind','heading','items','data'])&&templateKinds.includes(p.kind)&&validText(p.heading,70)&&Array.isArray(p.items)&&p.items.length>=1&&p.items.length<=4&&
     (['comparison','reaction','force'].includes(p.kind)?p.items.length===2:['equation','guided'].includes(p.kind)?p.items.length<=2:true)&&
     (p.kind!=='force'||p.items.every(i=>/^(?:←\s*)?\d+(?:\.\d+)?\s*N(?:\s*→)?$/.test(i?.value)))&&
-    p.items.every(i=>only(i,['label','value'])&&validText(i.label,32)&&validText(i.value,110));
+    p.items.every(i=>only(i,['label','value'])&&validText(i.label,32)&&validText(i.value,110))&&validDiagramData(p);
 }
 export function validTeachingPlan(p){
   return only(p,['description','steps'])&&validText(p.description,300)&&Array.isArray(p.steps)&&p.steps.length>=3&&p.steps.length<=5&&
@@ -23,4 +32,4 @@ export function validateTemplateLesson(lesson){
 // JSON Schema for the provider. The runtime validator additionally rejects
 // duplicate states, invalid kind-specific counts and all presentation fields.
 const str={type:'string'};
-export const teachingResponseSchema={type:'object',properties:{description:str,steps:{type:'array',minItems:3,maxItems:5,items:{type:'object',properties:{description:str,formula:str,panel:{type:'object',properties:{kind:{type:'string',enum:templateKinds.filter(k=>k!=='force')},heading:str,items:{type:'array',minItems:1,maxItems:4,items:{type:'object',properties:{label:str,value:str},required:['label','value']}}},required:['kind','heading','items']}},required:['description','panel']}}},required:['description','steps']};
+export const teachingResponseSchema={type:'object',properties:{description:str,steps:{type:'array',minItems:3,maxItems:5,items:{type:'object',properties:{description:str,formula:str,panel:{type:'object',properties:{kind:{type:'string',enum:templateKinds.filter(k=>k!=='force')},heading:str,data:{type:'object',properties:{expression:str,xMin:{type:'number'},xMax:{type:'number'},matrix:{type:'array',items:{type:'number'},minItems:4,maxItems:4},vector:{type:'array',items:{type:'number'},minItems:2,maxItems:2},left:{type:'number'},right:{type:'number'},mass:{type:'number'},velocity:{type:'number'},duration:{type:'number'}}},items:{type:'array',minItems:1,maxItems:4,items:{type:'object',properties:{label:str,value:str},required:['label','value']}}},required:['kind','heading','items']}},required:['description','panel']}}},required:['description','steps']};

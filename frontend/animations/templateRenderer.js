@@ -1,3 +1,4 @@
+import {renderScientificDiagram} from './scientificRenderer.js';
 import {formatAcademicText} from '../shared/academicNotation.js';
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 // All layout comes from CSS grid. Model content is text only; no innerHTML.
@@ -8,6 +9,12 @@ export function renderTemplateFrame(root,panel,{subject,previous,animate=false}=
   const content=el('div','template-content');
   const heading=el('h3','template-heading',panel.heading);
   content.append(heading);
+  if(['plot','vector','motion'].includes(panel.kind)){
+    const animator=renderScientificDiagram(content,panel);
+    root.append(content);
+    if(animator)animator(0);
+    return animator;
+  }
   if(panel.kind==='force'){
     const diagram=el('div','force-diagram');
     const magnitudes=panel.items.map(i=>Number(i.value.match(/\d+(?:\.\d+)?/)?.[0]||0));

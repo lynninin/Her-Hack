@@ -1,9 +1,11 @@
+import {vectorResult,sampleFunction} from '../frontend/animations/diagramMath.js';
+import {normalizeExpression} from '../frontend/shared/mathExpression.js';
 import {validTeachingPlan,validPanel} from '../frontend/animations/templateContract.js';
 import {createHash} from 'node:crypto';
 const trim=(s,n)=>[...String(s||'').trim()].slice(0,n).join('');
 const item=(label,value)=>({label,value});
-const panel=(kind,heading,items)=>({kind,heading,items});
-const step=(kind,heading,items,description,formula)=>({panel:panel(kind,heading,items),description,...(formula?{formula}:{})});
+const panel=(kind,heading,items,data)=>({kind,heading,items,...(data?{data}:{})});
+const step=(kind,heading,items,description,formula,data)=>({panel:panel(kind,heading,items,data),description,...(formula?{formula}:{})});
 export function titleFor(question){
   return trim(question.match(/^Explain (.+?) in a short visual lesson/i)?.[1]||question,100)||'Concept review';
 }
@@ -55,11 +57,44 @@ export function curatedTemplate(input){
       step('sequence','Connect the new node',[item('A','next → X'),item('X','next → B'),item('B','next → nullptr')],'Change A.next to X. Following links now visits A, X, B.','A->next = X;')
     ]};
   }else if(/balanced forces|force[s]? in balance|newton.s first law/i.test(topic)){
-    plan={description:'Example: a block on a horizontal surface. Compare equal opposing forces and then an unbalanced net force.',steps:[
-      step('force','Equal opposing forces',[item('Leftward force','← 5 N'),item('Rightward force','5 N →')],'The forces are equal in magnitude and opposite in direction.','ΣFₓ = 0 N'),
-      step('state','Zero acceleration',[item('Net force','0 N'),item('Acceleration','0 m/s²')],'Zero net force means no acceleration. The block can be at rest or moving at constant velocity.'),
-      step('force','Change one force',[item('Leftward force','← 5 N'),item('Rightward force','8 N →')],'A larger rightward force produces a 3 N net force to the right, so the block accelerates rightward.','ΣFₓ = 8 − 5 = 3 N')
+    plan={description:'Interactive example: a 2 kg block on a frictionless horizontal surface. Follow its motion while the applied horizontal forces change.',steps:[
+      step('motion','Balanced forces: initially at rest',[item('Net force','0 N'),item('Initial velocity','0 m/s')],'Equal opposing forces cancel. Starting from rest, the block stays still.','ΣFₓ = 0 N; a = 0 m/s²',{left:5,right:5,mass:2,velocity:0,duration:2}),
+      step('motion','Balanced forces: constant velocity',[item('Net force','0 N'),item('Initial velocity','1 m/s')],'The moving block slides with constant velocity. Zero acceleration does not mean zero velocity.','v = 1 m/s; Δx = vt',{left:5,right:5,mass:2,velocity:1,duration:2}),
+      step('motion','Unbalanced forces: acceleration',[item('Net force','3 N right'),item('Acceleration','1.5 m/s²')],'An 8 N rightward force and a 5 N leftward force give a 3 N net force. A 2 kg block speeds up to the right.','a = (8 − 5)/2 = 1.5 m/s²',{left:5,right:8,mass:2,velocity:1,duration:2})
     ]};
+  }
+  if(!plan&&/matrix|linear transformation/i.test(topic)){
+    const source=input.context||input.question;
+    const m=source.match(/\[\[\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]\s*,\s*\[\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]\s*\]/);
+    const v=source.match(/vector\s*(?:[A-Za-z]\s*=\s*)?\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/i);
+    if(m&&v){
+      const matrix=m.slice(1).map(Number),vector=v.slice(1).map(Number),out=vectorResult(matrix,vector);
+      if(out){
+        const [a,b,c,d]=matrix,[x,y]=vector,[u,w]=out;
+        const tuple=(n)=>'('+n.join(', ')+')';
+        plan={description:'Plot the original vector, compute the two output coordinates, then visualize the actual matrix transformation.',steps:[
+          step('vector','Original vector',[item('Input',tuple(vector))],'The blue arrow starts at the origin and ends at the given input vector.','v = '+tuple(vector),{matrix:[1,0,0,1],vector}),
+          step('equation','Multiply each row',[item('First coordinate',a+' × '+x+' + '+b+' × '+y+' = '+u),item('Second coordinate',c+' × '+x+' + '+d+' × '+y+' = '+w)],'Each output coordinate is the dot product of a matrix row with the input vector.'),
+          step('vector','Transform the vector',[item('Output',tuple(out))],'The gold arrow moves from the original vector to the computed transformed vector. The intermediate motion is an illustration of the transformation, not a physical trajectory.','Tv = '+tuple(out),{matrix,vector})
+        ]};
+      }
+    }
+  }
+  if(!plan&&/\b(?:graph|plot|sketch)\b/i.test(topic)){
+    const source=(input.context||'').split('\n').find(l=>/^Question:/i.test(l))||input.question;
+    const m=source.match(/(?:f\(x\)|y)\s*=\s*(.+?)(?:\s+(?:on|for|over|from|using|and)\b|[?.]$|$)/i);
+    if(m){
+      const expression=m[1].trim(),range=source.match(/(?:on|over)\s*\[\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]/i);
+      const xMin=range?Number(range[1]):-5,xMax=range?Number(range[2]):5;
+      if(sampleFunction(expression,xMin,xMax)){
+        const data={expression,xMin,xMax};
+        plan={description:'Computed graph of the supplied function. Follow sampled points across the displayed interval.',steps:[
+          step('plot','The original function',[item('Function',expression)],'The curve is calculated from the expression, rather than guessed by the AI.','y = '+expression,data),
+          step('plot','Read the coordinates',[item('Displayed interval',xMin+' ≤ x ≤ '+xMax)],'As the marker moves from left to right, its y-coordinate is the function value at that x.',undefined,data),
+          step('plot','Observe the curve',[item('Trace','Calculated function values')],'Follow the shape over the displayed interval. Breaks represent values omitted near discontinuities or beyond the visible range.',undefined,data)
+        ]};
+      }
+    }
   }
   if(!plan&&/historical timeline|chronological order/i.test(topic)&&/1990.*2010.*2020|historical timeline/i.test(topic+' '+input.context)){
     plan={description:'Example: arrange three years from earliest to latest.',steps:[
@@ -76,4 +111,21 @@ export function curatedTemplate(input){
     ]};
   }
   return plan?compileTemplate(input,plan):null;
+}
+
+export function checkDiagramGrounding(input,plan){
+  const source=(input.context||'').split('\n').find(l=>/^Question:/i.test(l))||input.question;
+  const known=source.match(/(?:f\(x\)|y)\s*=\s*(.+?)(?:\s+(?:on|for|over|from|using|and|at)\b|[?.]$|$)/i)?.[1];
+  for(const s of plan.steps||[]){
+    if(s.panel?.kind==='plot'&&s.panel.data){
+      const expr=s.panel.data.expression;
+      if(known&&normalizeExpression(known)!==normalizeExpression(expr)){
+        // The model may have generated a derivative or an unrelated curve;
+        // keep the textual worked step but do not show an unverified graph.
+        s.panel={kind:'guided',heading:s.panel.heading,items:s.panel.items.slice(0,2)};
+      }else if(!known)s.panel.heading=('Example: '+s.panel.heading).slice(0,70);
+    }
+    if(['motion','vector'].includes(s.panel?.kind))s.panel.heading=('Example: '+s.panel.heading).slice(0,70);
+  }
+  return plan;
 }

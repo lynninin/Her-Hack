@@ -1,5 +1,5 @@
 import {teachingResponseSchema} from "../frontend/animations/templateContract.js";
-import {compileTemplate,curatedTemplate,fallbackLesson,matchesTopic} from "./templateAnimations.js";
+import {compileTemplate,curatedTemplate,fallbackLesson,matchesTopic,checkDiagramGrounding} from "./templateAnimations.js";
 import { readFileSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
 import { cubicInflectionLesson, polarRoseAreaLesson } from "./mathAnimations.js";
@@ -666,8 +666,8 @@ async function generateTemplateV3(input) {
   if(!apiKey)return fallbackLesson(input);
   const prompt=`Teach the exact selected concept using the quiz context. Give 3–5 genuinely different concrete teaching states, not decorative labels. Return JSON only:
 {"description":"short overview","steps":[{"description":"one short explanation","formula":"optional equation or code (omit if none)","panel":{"kind":"state","heading":"short step name","items":[{"label":"short name","value":"concrete value or state"}]}}]}
-Allowed kinds: state (object, memory, physical quantities), sequence (algorithm or ordered stages), comparison (exactly two items), timeline (date/event entries), equation (successive math expressions), reaction (exactly two items: reactants and products), guided (one or two clear worked ideas when no genuine diagram fits).
-Items 1–4 per step (equation and guided maximum two), label <=32 characters, value <=110, heading <=70, description <=360, formula <=160, overview <=300. Include meaningful content and progression, not just topic headings. If graph cannot be computed from provided data use equation/guided and explain; do not invent coordinates. For programming show actual state and links; physics use quantities with units, chemistry show balanced reactions when known, humanities use accurate events/date relationships. Do not emit SVG, HTML, CSS, shapes, coordinates, dimensions, or code to execute. If uncertain use guided explanation and state uncertainty. Original quiz answers are not automatically verified.
+Allowed kinds: plot (actual Cartesian graph; panel.data = {expression:"x^2",xMin:-3,xMax:3}; expression must be the supplied function, use +,-,*,/,^ and sin/cos/tan/exp/ln/sqrt(x)), vector (matrix transformation; panel.data = {matrix:[a,b,c,d],vector:[x,y]}), motion (sliding block; panel.data = {left:5,right:8,mass:2,velocity:1,duration:2}, SI units, horizontal forces, frictionless assumption), state (object, memory, physical quantities), sequence (algorithm or ordered stages), comparison (exactly two items), timeline (date/event entries), equation (successive math expressions), reaction (exactly two items: reactants and products), guided (one or two clear worked ideas when no genuine diagram fits).
+Items 1–4 per step (equation and guided maximum two), label <=32 characters, value <=110, heading <=70, description <=360, formula <=160, overview <=300. Include meaningful content and progression, not just topic headings. If graph cannot be computed from provided data use equation/guided and explain; do not invent coordinates. Prefer plot for function/coordinate questions, vector for 2D linear transformations, and motion for horizontal net force or constant acceleration; the program calculates frames and moves the objects. Supply only mathematical inputs, never pixel coordinates. Explain assumptions and use the exact source quantities when stated. For programming show actual state and links; physics use quantities with units, chemistry show balanced reactions when known, humanities use accurate events/date relationships. Do not emit SVG, HTML, CSS, shapes, coordinates, dimensions, or code to execute. If uncertain use guided explanation and state uncertainty. Original quiz answers are not automatically verified.
 Selected question: ${input.question}
 Quiz context: ${input.context}`;
   const signal=AbortSignal.timeout(25000);
@@ -680,7 +680,7 @@ Quiz context: ${input.context}`;
       plan=await requestAnimationOutput([textPart(prompt)],{model:REPLACEMENT_ANIMATION_MODEL,apiKey,signal,responseJsonSchema:teachingResponseSchema});
     }
     if(!matchesTopic(input,plan)||plan?.steps?.some(s=>s.panel?.kind==="force"))throw Error("Unverified lesson topic");
-    return validateAnimationLesson(compileTemplate(input,plan));
+    return validateAnimationLesson(compileTemplate(input,checkDiagramGrounding(input,plan)));
   } catch {
     // No malformed SVG, no invented curve, no extra model retry. An honest
     // quiz recap remains available; users can retry generation when ready.
