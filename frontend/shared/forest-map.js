@@ -1,7 +1,20 @@
 // Original pixel-art landscape. All landmarks share one continuous trail.
-export const locations = {battle:550,animation:1050,forest:1550};
-export const WORLD_WIDTH=1850, WORLD_HEIGHT=264, START_X=120;
-export const WALK_SPEED=200;
+export const locations = {battle:445,animation:855,forest:1265};
+export const WORLD_WIDTH=1510, WORLD_HEIGHT=264, START_X=120;
+export const WALK_SPEED=200, MAX_VIEW_WIDTH=370;
+export const TRAIL_POSITION_KEY='knowledge-forest:trail-position-v2';
+export const OLD_TRAIL_POSITION_KEY='knowledge-forest:trail-position';
+export function migrateTrailPosition(x){
+  if(!Number.isFinite(x))return START_X;
+  const old=[0,120,550,1050,1550,1850],current=[0,START_X,locations.battle,locations.animation,locations.forest,WORLD_WIDTH];
+  x=Math.max(0,Math.min(old.at(-1),x));
+  const i=Math.max(1,old.findIndex(p=>p>=x));
+  return current[i-1]+(x-old[i-1])/(old[i]-old[i-1])*(current[i]-current[i-1]);
+}
+// Positions are attached to the world. Camera movement only changes their screen projection.
+export function fireflyPosition(index,time){
+  return {x:24+index*37+Math.sin(time/950+index)*5,y:78+(index*37)%92+Math.sin(time/760+index)*4};
+}
 export function advancePosition(pos, target, seconds, speed=WALK_SPEED) {
   const delta=target-pos;
   return pos+Math.sign(delta)*Math.min(Math.abs(delta),Math.max(0,seconds)*speed);
@@ -91,7 +104,7 @@ export function initForestMap(canvas, {initialX=START_X,onPosition=()=>{}}={}) {
   let viewW=480,viewH=264, cameraX=0,cameraY=0;
   function resize(){
     const width=canvas.clientWidth||innerWidth,height=canvas.clientHeight||innerHeight;
-    const scale=Math.max(width/460,height/H);
+    const scale=Math.max(width/MAX_VIEW_WIDTH,height/H);
     viewW=Math.max(1,Math.round(width/scale));viewH=Math.max(1,Math.round(height/scale));
     canvas.width=viewW;canvas.height=viewH;ctx.imageSmoothingEnabled=false;
   }
@@ -108,7 +121,11 @@ export function initForestMap(canvas, {initialX=START_X,onPosition=()=>{}}={}) {
     rect(-5,3,11,3,'#52604488');rect(-3,-3+step,3,7,'#4c4738');rect(1,-3+(1-step),3,7,'#4c4738');
     rect(-5,-10,10,10,'#b47c44');rect(-3,-10,7,8,'#e2b45d');rect(-6,-9,3,6,'#6f6840');
     rect(-3,-17,7,8,'#edd0a0');rect(-5,-19,11,4,'#654e36');rect(-3,-21,7,3,'#8e7044');rect(2,-14,1,1,'#46382d');
-    if(!reduced.matches){for(let i=0;i<14;i++){const px=((47+i*47+Math.sin(time/950+i)*5)%viewW),py=78+(i*37)%92-cameraY+Math.sin(time/760+i)*4;ctx.fillStyle=i%2?'#f6df9b99':'#e7ebacaa';ctx.fillRect(Math.round(px),Math.round(py),2,2);}}
+    if(!reduced.matches){for(let i=0;i<Math.ceil(W/37);i++){
+      const mote=fireflyPosition(i,time),px=mote.x-cameraX,py=mote.y-cameraY;
+      if(px < -2 || px > viewW || py < -2 || py > viewH) continue;
+      ctx.fillStyle=i%2?'#f6df9b99':'#e7ebacaa';ctx.fillRect(Math.round(px),Math.round(py),2,2);
+    }}
     onPosition(pos);
     requestAnimationFrame(draw);
   }

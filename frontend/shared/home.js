@@ -1,6 +1,6 @@
 import { getLatestSummary } from './learning.js';
 import { getSubjects } from '../forest/database.js';
-import { initForestMap, locations, START_X } from './forest-map.js';
+import { initForestMap, locations, START_X, TRAIL_POSITION_KEY, OLD_TRAIL_POSITION_KEY, migrateTrailPosition } from './forest-map.js';
 
 const opening=document.getElementById('opening'), brand=document.getElementById('game-brand');
 const arrival=document.getElementById('arrival'), title=document.getElementById('arrival-title');
@@ -14,13 +14,18 @@ const destinations={
   animation:{title:'Animation',href:'animations/animation.html',status:result?result.weak.length+' concepts to review':'Woodland cinema'},
   forest:{title:'My Forest',href:'forest/forest.html',status:concepts.length?concepts.filter(c=>c.mastered).length+'/'+concepts.length+' mastered':'Your own little estate'}
 };
-const key='knowledge-forest:trail-position';
+const key=TRAIL_POSITION_KEY;
 let initialX=START_X, started=false, near=null;
-try {const previous=sessionStorage.getItem(key);if(previous!==null){initialX=Number(previous)||START_X;started=true;}}catch{}
+try {
+ const previous=sessionStorage.getItem(key),legacy=sessionStorage.getItem(OLD_TRAIL_POSITION_KEY);
+ if(previous!==null){initialX=Number(previous)||START_X;started=true;}
+ else if(legacy!==null){initialX=migrateTrailPosition(Number(legacy));started=true;sessionStorage.setItem(key,String(initialX));}
+ sessionStorage.removeItem(OLD_TRAIL_POSITION_KEY);
+}catch{}
 function begin(){if(started)return;started=true;opening.hidden=true;brand.hidden=false;}
 if(started){opening.hidden=true;brand.hidden=false;}
 const world=initForestMap(document.getElementById('forest-map'),{initialX,onPosition(x){
-  if(returnToStart&&x===START_X){returnToStart=false;started=false;opening.hidden=false;brand.hidden=true;try{sessionStorage.removeItem(key);}catch{}}
+  if(returnToStart&&x===START_X){returnToStart=false;started=false;opening.hidden=false;brand.hidden=true;try{sessionStorage.removeItem(key);sessionStorage.removeItem(OLD_TRAIL_POSITION_KEY);}catch{}}
   const stop=started?Object.keys(locations).find(k=>Math.abs(x-locations[k])<44):null;
   if(stop===near)return;
   near=stop;arrival.hidden=!stop;
@@ -47,7 +52,7 @@ window.addEventListener('keydown',event=>{
 window.addEventListener('keyup',event=>{const k=event.key.toLowerCase();if(!keys.delete(k))return;if(keys.size){const remaining=[...keys].at(-1);steer(['arrowleft','a'].includes(remaining)?-1:1);}else stop();});
 window.addEventListener('blur',()=>{keys.clear();stop();});
 window.addEventListener('pagehide',savePosition);
-brand.addEventListener('click',()=>{started=false;try{sessionStorage.removeItem(key);}catch{}});
+brand.addEventListener('click',()=>{started=false;try{sessionStorage.removeItem(key);sessionStorage.removeItem(OLD_TRAIL_POSITION_KEY);}catch{}});
 onward.addEventListener('click',()=>{if(!near)return;const next=sequence[sequence.indexOf(near)+1];const target=next?locations[next]:START_X;returnToStart=!next;arrival.hidden=true;world.strollTo(target);});
 back.addEventListener('click',()=>{if(!near)return;const previous=sequence[sequence.indexOf(near)-1];returnToStart=!previous;arrival.hidden=true;world.strollTo(previous?locations[previous]:START_X);});
 enter.addEventListener('click',event=>{if(near&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){entering=true;world.stop();try{sessionStorage.setItem(key,String(locations[near]));}catch{}}});

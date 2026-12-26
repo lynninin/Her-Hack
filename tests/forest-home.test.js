@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {locations,trailY,WORLD_WIDTH,START_X,advancePosition} from '../frontend/shared/forest-map.js';
+import {locations,trailY,WORLD_WIDTH,START_X,advancePosition,MAX_VIEW_WIDTH,migrateTrailPosition,fireflyPosition} from '../frontend/shared/forest-map.js';
 test('opening is fullscreen and only reveals one destination at a time',()=>{
  const html=readFileSync('frontend/index.html','utf8');
  assert.equal(html,readFileSync('frontend/home.html','utf8'));
@@ -9,8 +9,8 @@ test('opening is fullscreen and only reveals one destination at a time',()=>{
  assert.doesNotMatch(html,/trail-destinations|world-pin/);
  assert.deepEqual(Object.keys(locations),['battle','animation','forest']);
  const stops=Object.values(locations);
- assert.ok(stops[0]>460);assert.ok(stops[0]-START_X>400);
- assert.ok(stops.slice(1).every((x,i)=>x-stops[i]>460));
+ assert.ok(stops[0]-56>MAX_VIEW_WIDTH);assert.ok(stops[0]-START_X<400);
+ assert.ok(stops.slice(1).every((x,i)=>x-stops[i]>MAX_VIEW_WIDTH&&x-stops[i]<500));
  for(let x=0;x<WORLD_WIDTH;x++)assert.ok(trailY(x)>180&&trailY(x)<222);
 });
 
@@ -28,4 +28,14 @@ test('destination pages include matching pixel scenes, transitions, and a return
   assert.match(html,/scene-transitions\.js/);
   assert.match(html,/Go back/);
  }
+});
+
+test('existing saved station locations migrate to the shorter route',()=>{
+ assert.equal(migrateTrailPosition(550),locations.battle);assert.equal(migrateTrailPosition(1050),locations.animation);assert.equal(migrateTrailPosition(1550),locations.forest);
+});
+test('fireflies drift around fixed world positions independent of the camera',()=>{
+ const a=fireflyPosition(12,1000),b=fireflyPosition(12,1500);
+ assert.ok(Math.abs(a.x-b.x)<10&&Math.abs(a.y-b.y)<8);
+ assert.equal(a.x-100-(a.x-200),100);
+ assert.deepEqual(fireflyPosition(12,1000),a);
 });

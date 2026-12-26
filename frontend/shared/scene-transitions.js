@@ -1,6 +1,6 @@
-import { locations } from './forest-map.js';
+import { locations, TRAIL_POSITION_KEY } from './forest-map.js';
 const root=new URL('../',import.meta.url);
-const key='knowledge-forest:trail-position';
+const key=TRAIL_POSITION_KEY;
 const pages=new Map([
  [new URL('index.html',root).pathname,'home'],
  [new URL('home.html',root).pathname,'home'],
