@@ -3,7 +3,7 @@ import {kinematicsPlan} from '../frontend/animations/kinematics.js';
 import {rollingPlan} from '../frontend/animations/rollingLesson.js';
 import {vectorResult,sampleFunction} from '../frontend/animations/diagramMath.js';
 import {normalizeExpression} from '../frontend/shared/mathExpression.js';
-import {validTeachingPlan,validPanel,diagramKinds} from '../frontend/animations/templateContract.js';
+import {validTeachingPlan,validPanel,diagramKinds,isPlaceholderFlow} from '../frontend/animations/templateContract.js';
 import {createHash} from 'node:crypto';
 const trim=(s,n)=>[...String(s||'').trim()].slice(0,n).join('');
 const item=(label,value)=>({label,value});
@@ -35,7 +35,9 @@ export function normalizeTeachingPlan(raw){
   };
   for(const s of raw.steps.slice(0,5)){
     if(!s||typeof s.description!=='string'||!s.description.trim())continue;
-    const p=s.panel||{},heading=trim(p.heading||s.heading||s.title||s.description,70),description=trim(s.description,360);
+    const p=s.panel||{};
+    if(p.kind==='flow'&&isPlaceholderFlow(p.data))continue;
+    const heading=trim(p.heading||s.heading||s.title||s.description,70),description=trim(s.description,360);
     const items=Array.isArray(p.items)?p.items.slice(0,4).filter(i=>typeof i?.label==='string'&&typeof i?.value==='string'&&i.label.trim()&&i.value.trim()).map(i=>item(trim(i.label,32),trim(i.value,110))):[];
     let kind=p.kind, data;
     if(allowed[kind]&&p.data&&typeof p.data==='object'){
@@ -65,7 +67,13 @@ export function matchesTopic(input,plan){
   const ignore=new Set(['the','and','for','with','from','how','using','basic','core','concept','principle','introduction','application','rule','process','finding','correctly']);
   const tokens=(v)=>(String(v).toLowerCase().match(/[a-z]{3,}/g)||[]).filter(w=>!ignore.has(w)).map(w=>w.replace(/s$/,''));
   const expected=tokens(title),actual=tokens(JSON.stringify(plan));
-  return !expected.length||expected.some(w=>actual.some(v=>v===w||(w.length>=5&&v.startsWith(w))));
+  const overlaps=(a,b)=>a.filter(w=>b.some(v=>v===w||(w.length>=5&&v.startsWith(w))));
+  if(!expected.length||overlaps(expected,actual).length)return true;
+  // A concept title may be abstract, whereas a correct response refers to the
+  // actual example (e.g. 'eigenspace' -> 'matrix', 'eigenvector', 'null space').
+  const evidence=(input.context||'').split('\n').filter(l=>/^(Question|Correct|Explanation):/.test(l)).join(' ');
+  const contextTokens=[...new Set(tokens(evidence))].filter(w=>w.length>=4&&!['question','correct','answer','explanation','which','what','following','given','choose','select','value','result','option','equal','find','because','statement','number','about'].includes(w));
+  return overlaps(contextTokens,actual).length>=Math.min(2,contextTokens.length)&&contextTokens.length>=2;
 }
 export function compileTemplate(input,plan,{fallback=false,includeQuiz=true}={}){
   if(!fallback&&!validTeachingPlan(plan))throw Error('Invalid teaching plan');

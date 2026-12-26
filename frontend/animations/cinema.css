@@ -66,3 +66,15 @@
 .template-screen:is([data-kind="plot"],[data-kind="vector"],[data-kind="motion"],[data-kind="rolling"],[data-kind="projectile"],[data-kind="pendulum"],[data-kind="wave"],[data-kind="flow"],[data-kind="bars"]) .template-heading{margin:0 0 6px;font-size:clamp(16px,2.8cqw,30px)}
 .scientific-diagram{display:block;width:100%;max-height:43cqw;min-height:180px;overflow:visible;margin:0 auto;font-family:var(--kf-type)}
 @media(max-width:600px){.scientific-diagram{max-height:none;min-height:200px}.template-screen:is([data-kind="plot"],[data-kind="vector"],[data-kind="motion"],[data-kind="rolling"],[data-kind="projectile"],[data-kind="pendulum"],[data-kind="wave"],[data-kind="flow"],[data-kind="bars"]) .template-heading{margin-bottom:12px}}
+/* Notes are deliberately outside the cinema and never present playback controls. */
+.kf-animations .stage[hidden],.kf-animations .source-review[hidden],.kf-animations #lesson-content[hidden]{display:none!important}
+.source-review{background:#f5ecd7;color:#263d2d;border:1px solid #b7a47a;border-radius:9px;padding:clamp(18px,4vw,38px);font:400 1rem/1.65 var(--kf-type);max-width:850px;margin:auto}
+.source-review h2{font-size:clamp(1.5rem,3vw,2rem);margin:0 0 8px;color:#274733}
+.source-review-kicker{font-size:.76rem;text-transform:uppercase;letter-spacing:.07em;color:#687651;font-weight:700;margin:0}
+.source-review-subtitle{color:#637051;margin:0 0 22px;font-size:.93rem}
+.source-review article{border-top:1px solid #d2c5a6;padding:16px 0}
+.source-review h3{font-size:1.05rem;margin:0 0 8px}
+.source-review article p{margin:.35rem 0;overflow-wrap:anywhere}
+.source-wrong{color:#8a543f}.source-correct{color:#315f42;font-weight:600}
+.source-formula{font-size:1.1rem;color:#315f42}
+.source-retry{background:#345b43;color:#fff5df;border:0;border-radius:6px;padding:10px 16px;font:600 .95rem var(--kf-type);cursor:pointer}

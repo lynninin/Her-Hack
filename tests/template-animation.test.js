@@ -28,7 +28,7 @@ test('V4 repairs bad plans using Gemini, validates second response, and keeps re
  let calls=0,mode='repair';
  t.mock.method(globalThis,'fetch',async (_url,options)=>{calls++;const req=JSON.parse(options.body);assert.equal(req.generationConfig.responseMimeType,'application/json');assert.equal(req.generationConfig.responseJsonSchema,undefined);assert.match(req.contents[0].parts[0].text,/flow/);if(calls===2||calls>3)assert.match(req.contents[0].parts[0].text,/REPAIR REQUIRED/);const result=mode==='repair'&&calls%2===0?flow():{renderer:'svg',steps:[{objects:[]}]};return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(result)}]}}]})});
  const good=await generateAnimationLesson(input('Algebra'));assert.equal(good.fallback,false);assert.ok(good.steps.every(s=>s.panel.kind==='flow'));assert.equal(calls,2);
- mode='fail';const bad=await generateAnimationLesson(input('Algebra'));assert.equal(bad.fallback,true);assert.ok(bad.steps.every(s=>s.panel.kind==='flow'));assert.equal(bad.steps[1].panel.items[1].value,'B');assert.equal(calls,5);
+ mode='fail';const bad=await generateAnimationLesson(input('Algebra'));assert.equal(bad.fallback,true);assert.ok(bad.steps.every(s=>s.panel.kind==='comparison'));assert.equal(bad.steps[0].panel.items[1].value,'B');assert.equal(calls,5);
 });
 test('fallback does not cache failed generation, so retry works immediately',async()=>{
  const r=fallbackLesson(input('Algebra'));assert.equal(r.fallback,true);validateTemplateLesson(r);

@@ -25,7 +25,7 @@ export function renderFlow(content,panel){
   if(node.detail)wrap(node.detail,Math.max(8,Math.floor(width/7))).forEach((v,j)=>svg.append(tx(p.x,190+j*14,v,{'font-size':12,fill:'#52684d'})));
   nodes.push(rect);
  });
- svg.append(tx(320,263,'Concept relationships',{'font-size':12,fill:'#6d795b'}));
+
  return f=>{
   let focus=d.focus;
   if(marks.length){

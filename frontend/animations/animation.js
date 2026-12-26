@@ -1,5 +1,5 @@
 import { renderTemplateFrame } from './templateRenderer.js'
-import { validateTemplateLesson } from './templateContract.js'
+import { validateTemplateLesson, hasMeaningfulDiagram, diagramKinds } from './templateContract.js'
 import { createVisualRenderer, validateVisual } from './visualRenderer.js'
 import { drawScenery, drawGuide } from './pixelArt.js'
 import { loadVisualSchema, validatePlaygroundJson } from './playgroundValidation.js'
@@ -98,7 +98,13 @@ function enterStep(index, animated) {
   if(lesson.presentation==='template'){
     transition=undefined
     panelPreview=undefined
-    panelAnimator=renderTemplateFrame(get('template-screen'),lesson.steps[index].panel,{subject:activeReview?.subject,previous:previousPanel,fallback:lesson.fallback,animate:animated&&!reducedMotion.matches})
+    // Text-only worked stages belong below the cinema; keep the nearest
+    // real diagram visible instead of replacing it with answer cards.
+    const actual=lesson.steps[index].panel;
+    const visual=diagramKinds.includes(actual.kind)?actual:
+      [...lesson.steps.slice(0,index)].reverse().find(s=>diagramKinds.includes(s.panel.kind))?.panel||
+      lesson.steps.slice(index+1).find(s=>diagramKinds.includes(s.panel.kind))?.panel;
+    panelAnimator=renderTemplateFrame(get('template-screen'),visual||actual,{subject:activeReview?.subject,previous:previousPanel,fallback:lesson.fallback,animate:animated&&!reducedMotion.matches})
     if(panelAnimator&&animated&&!playing){if(reducedMotion.matches)panelAnimator(1);else panelPreview={elapsed:0,duration:1600}}
     announceStep()
     return
@@ -173,7 +179,51 @@ function announceCompletion() {
   }))
 }
 
+function showReviewNotes(spec, review) {
+  cancelFrame(); playing=false; transition=undefined; panelAnimator=undefined; panelPreview=undefined;
+  lesson=spec; activeReview=review; reviewTracker=undefined; renderer.reset();
+  get('lesson-panel').hidden=false;
+  get('lesson-content').hidden=true;
+  get('template-screen').hidden=true;
+  elements.svg.closest('.stage').hidden=true;
+  const root=get('source-review'); root.hidden=false; root.replaceChildren();
+  const append=(tag,text,parent=root,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=formatAcademicText(text,review?.subject);parent.append(e);return e};
+  append('p','Review notes',root,'source-review-kicker');
+  append('h2',spec.title);
+  const actual=review?.descriptor?.mistakes||[];
+  if(spec.fallback){
+    append('p','A visual explanation could not be verified yet. Review the saved reasoning while you try again.',root,'source-review-subtitle');
+    if(actual.length){
+      for(const m of actual){
+        const article=document.createElement('article');root.append(article);
+        append('h3',m.prompt,article);
+        append('p','Your answer: '+(m.selected||'No answer'),article,'source-wrong');
+        append('p','Quiz answer key: '+(m.expected||'Not provided'),article,'source-correct');
+        if(m.explanation)append('p',m.explanation,article);
+        if(m.misconception)append('p','Misconception: '+m.misconception,article);
+      }
+    }else{
+      for(const step of spec.steps)append('p',step.description);
+    }
+  }else{
+    append('p','Worked explanation',root,'source-review-subtitle');
+    for(const step of spec.steps){
+      const article=document.createElement('article');root.append(article);
+      append('h3',step.panel?.heading||'Explanation',article);
+      append('p',step.description,article);
+      if(step.formula)append('p',step.formula,article,'source-formula');
+    }
+  }
+  if(review?.descriptor){
+    const retry=document.createElement('button');retry.type='button';retry.className='source-retry';retry.textContent='Generate visual lesson';
+    retry.addEventListener('click',()=>{const button=document.querySelector('.cinema-retry');if(button)button.click();});
+    root.append(retry);
+  }
+}
 function chooseLesson(spec, review = sampleReview(spec)) {
+  if(spec.presentation==='template'&&!hasMeaningfulDiagram(spec)){showReviewNotes(spec,review);return}
+  get('source-review').hidden=true;
+  elements.svg.closest('.stage').hidden=false;
   get("lesson-panel").hidden = false
   get("lesson-content").hidden = false
   activeReview = review
@@ -215,6 +265,8 @@ function resetLesson() {
   activeReview = undefined
   reviewTracker = undefined
   get('lesson-content').hidden = true
+  get('source-review').hidden=true
+  elements.svg.closest('.stage').hidden=false
   renderer.reset()
   get('template-screen').hidden=true
   elements.svg.closest('.stage').classList.remove('template-stage')
@@ -228,6 +280,8 @@ export async function loadAnimation(visualSpec, review = undefined) {
   const revision = ++loadRevision
   get('lesson-panel').hidden = false
   get('lesson-content').hidden = true
+  get('source-review').hidden=true
+  elements.svg.closest('.stage').hidden=false
   elements.title.textContent = formatAcademicText(review?.descriptor?.title || 'Animation', review?.subject)
   elements.description.textContent = ''
   showLoadState('loading', 'Preparing your animation…')
@@ -402,9 +456,9 @@ function renderBattleResults(autoSelect = false) {
   const chosen = result.concepts.find(c=>c.id===params.get('concept'))
   if (chosen) select.value=chosen.id
   const retry = document.createElement('button')
-  retry.type='button';retry.textContent='Full explanation';retry.className='cinema-retry';retry.hidden=true
+  retry.type='button';retry.textContent='Generate visual lesson';retry.className='cinema-retry';retry.hidden=true
   container.append(retry)
-  async function loadConcept() {
+  async function loadConcept(force=false) {
     resetLesson()
     retry.hidden=true
     const concept=result.concepts.find(c=>c.id===select.value)
@@ -414,13 +468,13 @@ function renderBattleResults(autoSelect = false) {
     historyReplace(url)
     const revision=reviewRevision
     try {
-      const response=requestReviewAnimation({...concept, sourceQuestions: battle.quiz.questions.filter(q=>String(q.conceptId)===String(concept.id)).map(q=>q.prompt||q.question).filter(Boolean)})
+      const response=requestReviewAnimation({...concept, sourceQuestions: battle.quiz.questions.filter(q=>String(q.conceptId)===String(concept.id)).map(q=>q.prompt||q.question).filter(Boolean)},{force:force===true})
       const review={subject:battle.quiz.subject,conceptId:concept.id,descriptor:concept}
-      if(revision===reviewRevision){await loadAnimation(response,review);if(revision===reviewRevision&&lesson?.fallback)retry.hidden=false}
+      if(revision===reviewRevision){await loadAnimation(response,review);if(revision===reviewRevision&&lesson?.fallback&&get('source-review').hidden)retry.hidden=false}
     } catch {if(revision===reviewRevision)retry.hidden=false}
   }
   select.addEventListener('change',loadConcept)
-  retry.addEventListener('click',loadConcept)
+  retry.addEventListener('click',()=>loadConcept(true))
   if(autoSelect&&chosen)void loadConcept()
 }
 

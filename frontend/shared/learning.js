@@ -17,7 +17,7 @@ export function summarize(quiz, answers) {
     const c = byId.get(String(q.conceptId));
     if (!c) continue;
     c.answered++; if (ok) c.correct++;
-    else c.mistakes.push({ prompt: q.prompt, selected: q.options[answers[q.id]], expected: q.options[q.correctIndex] });
+    else c.mistakes.push({ prompt: q.prompt, selected: q.options[answers[q.id]], expected: q.options[q.correctIndex], ...(typeof q.explanation==="string"&&q.explanation.trim()?{explanation:q.explanation}:{}), ...(typeof q.optionMisconceptions?.[answers[q.id]]==="string"?{misconception:q.optionMisconceptions[answers[q.id]]}:{}) });
   }
   return { answered, correct, total: quiz.questions.length, accuracy: answered ? Math.round(100 * correct / answered) : null,
     concepts: concepts.map(c => ({ ...c, accuracy: c.answered ? c.correct / c.answered : null })),

@@ -6,6 +6,15 @@ export const diagramKinds=['plot','vector','motion','rolling','projectile','pend
 const validText=(v,n)=>typeof v==='string'&&v.trim().length>0&&[...v].length<=n;
 const only=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>keys.includes(k));
 const num=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
+// Generic quiz-navigation labels have no pedagogical meaning inside a diagram.
+export function isPlaceholderFlow(data){
+  if(!Array.isArray(data?.nodes))return false;
+  const generic=/^(?:the )?(?:question|identify the question|your choice|your answer|answer key|quiz answer key|correct answer|incorrect answer|source notes|concept|review|quiz|step [12345])$/i;
+  return data.nodes.some(n=>generic.test(String(n?.label||'').trim())) || (Array.isArray(data.links)&&data.links.some(l=>/^(?:attempt|check|compare answers|read question)$/i.test(String(l?.label||'').trim())));
+}
+export function hasMeaningfulDiagram(lesson){
+  return !lesson?.fallback&&(lesson?.presentation==='computed'||lesson?.steps?.some(s=>diagramKinds.includes(s.panel?.kind)&&!(s.panel.kind==='flow'&&isPlaceholderFlow(s.panel.data))));
+}
 export function validDiagramData(p){
   const d=p?.data;
   if(p.kind==='plot')return only(d,['expression','xMin','xMax'])&&!!sampleFunction(d.expression,d.xMin,d.xMax);
@@ -15,7 +24,7 @@ export function validDiagramData(p){
   if(p.kind==='projectile')return only(d,['speed','angle','height'])&&num(d.speed,1,100)&&num(d.angle,0,85)&&num(d.height,0,100)&&!(d.angle===0&&d.height===0);
   if(p.kind==='pendulum')return only(d,['length','amplitude'])&&num(d.length,.1,20)&&num(d.amplitude,1,15);
   if(p.kind==='wave')return only(d,['amplitude','wavelength','frequency'])&&num(d.amplitude,.01,20)&&num(d.wavelength,.05,100)&&num(d.frequency,.05,100);
-  if(p.kind==='flow')return only(d,['nodes','links','focus'])&&Array.isArray(d.nodes)&&d.nodes.length>=2&&d.nodes.length<=4&&d.nodes.every(n=>only(n,['label','detail'])&&validText(n.label,24)&&(n.detail===undefined||validText(n.detail,36)))&&new Set(d.nodes.map(n=>n.label)).size===d.nodes.length&&Array.isArray(d.links)&&d.links.length>=1&&d.links.length<=3&&d.links.every(l=>only(l,['from','to','label'])&&Number.isInteger(l.from)&&Number.isInteger(l.to)&&l.from>=0&&l.to>=0&&l.from<d.nodes.length&&l.to<d.nodes.length&&l.from!==l.to&&validText(l.label,22))&&(d.focus===undefined||(Number.isInteger(d.focus)&&d.focus>=0&&d.focus<d.nodes.length));
+  if(p.kind==='flow')return !isPlaceholderFlow(d)&&only(d,['nodes','links','focus'])&&Array.isArray(d.nodes)&&d.nodes.length>=2&&d.nodes.length<=4&&d.nodes.every(n=>only(n,['label','detail'])&&validText(n.label,24)&&(n.detail===undefined||validText(n.detail,36)))&&new Set(d.nodes.map(n=>n.label)).size===d.nodes.length&&Array.isArray(d.links)&&d.links.length>=1&&d.links.length<=3&&d.links.every(l=>only(l,['from','to','label'])&&Number.isInteger(l.from)&&Number.isInteger(l.to)&&l.from>=0&&l.to>=0&&l.from<d.nodes.length&&l.to<d.nodes.length&&l.from!==l.to&&validText(l.label,22))&&(d.focus===undefined||(Number.isInteger(d.focus)&&d.focus>=0&&d.focus<d.nodes.length));
   if(p.kind==='bars')return only(d,['unit','values'])&&typeof d.unit==='string'&&d.unit.length<=10&&Array.isArray(d.values)&&d.values.length>=2&&d.values.length<=4&&d.values.every(v=>only(v,['label','amount'])&&validText(v.label,20)&&num(v.amount,0,1e6))&&d.values.some(v=>v.amount>0);
   return d===undefined;
 }

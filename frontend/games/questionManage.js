@@ -26,7 +26,8 @@ export default class QuestionManager {
                 options: q.options,
                 correctIndex,
                 difficulty: q.difficulty ?? "medium",
-                optionMisconceptions: q.optionMisconceptions ?? []
+                optionMisconceptions: q.optionMisconceptions ?? [],
+                ...(typeof q.explanation === "string" && q.explanation.trim() ? { explanation: q.explanation } : {})
             };
         });
 

@@ -1,3 +1,4 @@
+import {hasMeaningfulDiagram} from '../frontend/animations/templateContract.js';
 import { createHash } from 'node:crypto'
 
 const MAX = 24
@@ -15,7 +16,7 @@ export function createAnimationReuse(generate, { now = Date.now } = {}) {
     if (jobs.size >= MAX) return generate(input) // Never evict a live handoff or reject normal generation.
     const entry = { expires: now() + TTL, promise: null }
     entry.promise = Promise.resolve().then(() => generate(input)).then(
-      lesson => { if(lesson?.fallback)jobs.delete(key);else entry.expires = now() + TTL; return lesson },
+      lesson => { if(lesson?.fallback||(lesson?.presentation==='template'&&!hasMeaningfulDiagram(lesson)))jobs.delete(key);else entry.expires = now() + TTL; return lesson },
       error => { jobs.delete(key); throw error }
     )
     jobs.set(key, entry)
