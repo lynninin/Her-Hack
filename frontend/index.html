@@ -7,46 +7,33 @@
   <script>if (["#practice", "#upload"].includes(location.hash)) location.replace("battle.html" + location.hash);</script>
   <link rel="icon" href="animations/assets/forest-icon.svg">
   <link rel="stylesheet" href="shared/theme.css">
+  <link rel="stylesheet" href="shared/forest-home.css">
   <script type="module" src="shared/navigation.js"></script>
   <script type="module" src="shared/home.js"></script>
 </head>
 <body class="kf-page kf-home">
   <header data-kf-navigation></header>
   <main class="kf-home-main">
-    <section class="kf-hero">
-      <div class="hero-copy">
-        <p class="kf-eyebrow">Learn by playing</p>
-        <h1>Grow your<br>knowledge<span>.</span></h1>
-        <p class="hero-description">A little progress every day grows into something extraordinary. Turn your study notes into battles, visual quests and a forest of your own.</p>
-        <div class="hero-actions"><a class="kf-action" href="battle.html#upload">Start learning</a><a class="kf-secondary-action" href="forest/forest.html">Visit my forest</a></div>
-      </div>
-      <div class="hero-scene" aria-hidden="true">
-        <div class="hero-moon"></div>
-        <img class="hero-cloud cloud-a" src="forest/assets/terrain/cloud.png" alt="">
-        <img class="hero-cloud cloud-b" src="forest/assets/terrain/cloud.png" alt="">
-        <img class="hero-island" src="forest/assets/terrain/island.png" alt="">
-        <img class="hero-tree" src="forest/assets/trees/tree.png" alt="">
-        <img class="hero-sapling" src="forest/assets/trees/sapling.png" alt="">
-        <img class="hero-sprout" src="forest/assets/trees/sprout.png" alt="">
-      </div>
+    <section class="trail-heading">
+      <div><h1>Every quest grows a forest.</h1><p>Study. Discover. Grow.</p></div>
+      <a href="battle.html#upload" class="trail-start" data-destination="battle">Begin your adventure <span aria-hidden="true">→</span></a>
     </section>
-    <section class="kf-path" aria-labelledby="path-title">
-      <div class="section-heading"><h2 id="path-title">Your learning journey</h2><p>Practice, understand, then grow.</p></div>
-      <div class="kf-home-grid">
-        <a class="kf-home-card battle-card" href="battle.html">
-          <div class="card-art battle-art"><img src="games/assets/standing.png" alt=""></div>
-          <div class="card-copy"><h2>Battle</h2><p>Turn your notes into questions and defeat your opponent.</p><p class="kf-card-progress" id="battle-progress">No battle yet</p><span class="card-cta">Start practicing</span></div>
-        </a>
-        <a class="kf-home-card animation-card" href="animations/animation.html">
-          <div class="card-art animation-art" aria-hidden="true"><div class="animation-demo"><div class="demo-node">A</div><i></i><div class="demo-node accent">X</div><i></i><div class="demo-node">B</div></div><div class="demo-track"><span></span></div></div>
-          <div class="card-copy"><h2>Animation</h2><p>See challenging concepts come to life with visual lessons.</p><p class="kf-card-progress" id="animation-progress">Review your weak concepts</p><span class="card-cta">Explore quests</span></div>
-        </a>
-        <a class="kf-home-card forest-card" href="forest/forest.html">
-          <div class="card-art forest-art"><img src="forest/assets/trees/seed.png" alt=""><img src="forest/assets/trees/sapling.png" alt=""><img src="forest/assets/trees/tree.png" alt=""></div>
-          <div class="card-copy"><h2>My Forest</h2><p>Watch your concepts grow and see what's ready to review.</p><p class="kf-card-progress" id="forest-progress">Your forest is waiting</p><span class="card-cta">Visit your forest</span></div>
-        </a>
+    <section class="trail-world" aria-label="Explore the forest">
+      <div class="world-viewport">
+        <div class="world-landscape">
+          <canvas id="forest-map" width="600" height="264" aria-hidden="true"></canvas>
+          <a class="world-pin pin-battle" href="battle.html" data-destination="battle" aria-label="Enter Battle arena">Battle <span aria-hidden="true">↗</span></a>
+          <a class="world-pin pin-animation" href="animations/animation.html" data-destination="animation" aria-label="Enter Animation cinema">Animation <span aria-hidden="true">↗</span></a>
+          <a class="world-pin pin-forest" href="forest/forest.html" data-destination="forest" aria-label="Enter My Forest estate">My Forest <span aria-hidden="true">↗</span></a>
+        </div>
       </div>
+      <div class="trail-footer"><span><span class="trail-dot"></span> <span id="travel-status" aria-live="polite">Choose a destination</span></span><span class="trail-hint">Follow the forest trail <span aria-hidden="true">→</span></span></div>
     </section>
+    <nav class="trail-destinations" aria-label="Forest destinations">
+      <a href="battle.html" data-destination="battle" class="trail-stop"><span class="stop-icon sword" aria-hidden="true">⚔</span><div><h2>Battle</h2><p id="battle-progress">Challenge yourself</p></div><span class="stop-arrow" aria-hidden="true">→</span></a>
+      <a href="animations/animation.html" data-destination="animation" class="trail-stop"><span class="stop-icon cinema" aria-hidden="true">▶</span><div><h2>Animation</h2><p id="animation-progress">See ideas come alive</p></div><span class="stop-arrow" aria-hidden="true">→</span></a>
+      <a href="forest/forest.html" data-destination="forest" class="trail-stop"><span class="stop-icon garden" aria-hidden="true">✿</span><div><h2>My Forest</h2><p id="forest-progress">Grow your knowledge</p></div><span class="stop-arrow" aria-hidden="true">→</span></a>
+    </nav>
   </main>
 </body>
 </html>

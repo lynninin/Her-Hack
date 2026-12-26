@@ -7,3 +7,22 @@ if (result) {
   document.getElementById('animation-progress').textContent = result.weak.length + ' concepts to review';
 }
 if (concepts.length) document.getElementById('forest-progress').textContent = concepts.filter(c => c.mastered).length + '/' + concepts.length + ' concepts mastered';
+
+import { initForestMap } from './forest-map.js';
+const map = document.getElementById('forest-map');
+const world = map && initForestMap(map);
+if (world) {
+  let travelling = false;
+  document.querySelectorAll('[data-destination]').forEach(link => link.addEventListener('click', event => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (travelling) return;
+    travelling = true;
+    const key = link.dataset.destination;
+    const names = {battle:'Battle arena',animation:'Woodland cinema',forest:'Your estate'};
+    document.querySelectorAll('[data-destination="'+key+'"]').forEach(el=>el.classList.add('is-travelling'));
+    document.getElementById('travel-status').textContent = 'Heading to '+names[key]+'…';
+    world.travel(key, () => location.assign(link.href));
+  }));
+  window.addEventListener('pageshow', event => { if(event.persisted) travelling=false; });
+}

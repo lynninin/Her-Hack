@@ -1,0 +1,34 @@
+@font-face{font-family:Lora;src:url('fonts/lora-regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Lora;src:url('fonts/lora-bold.ttf') format('truetype');font-weight:700;font-display:swap}
+.kf-home{--kf-heading:Lora,Georgia,"Times New Roman",serif;--kf-body:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f5f2e8;color:#243d2f}
+.kf-home .kf-header{background:#f9f7ee;border-color:#dedfce}
+.kf-home .kf-brand{font-family:var(--kf-heading);font-size:1rem;font-weight:700;letter-spacing:-.035em}
+.kf-home .kf-header nav a{font-size:.86rem;font-weight:550}
+.kf-home .kf-home-main{max-width:1320px;padding:32px 40px 38px}
+.trail-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:24px}
+.kf-home .trail-heading h1{font-size:clamp(2rem,4vw,3.45rem);font-weight:400;line-height:1.13;letter-spacing:-.055em;margin:0 0 10px;color:#254432}
+.trail-heading p{margin:0;font-size:.98rem;color:#6e7965;letter-spacing:.025em}
+.trail-start{flex-shrink:0;display:inline-flex;gap:16px;align-items:center;background:#2c523b;color:#fffdf0;text-decoration:none;border:1px solid #345840;border-radius:7px;padding:13px 18px;font-size:.88rem;font-weight:650;box-shadow:0 3px 0 #173c29;transition:background .2s}
+.trail-start:hover{background:#45684a}
+.trail-world{border:1px solid #acb79a;border-radius:15px;overflow:hidden;background:#213e31;box-shadow:0 12px 32px #243d2f19}
+.world-viewport{overflow:auto;scrollbar-width:thin;scrollbar-color:#8eaa74 #2d4837;overscroll-behavior-x:contain}
+.world-landscape{position:relative;width:100%;min-width:760px;aspect-ratio:600/264;isolation:isolate;background:#526c46}
+#forest-map{display:block;width:100%;height:100%;image-rendering:pixelated}
+.world-pin{position:absolute;z-index:2;transform:translateX(-50%);display:flex;gap:9px;align-items:center;white-space:nowrap;text-decoration:none;color:#f9f4d9;background:#233c2e;border:1px solid #c1b88a;box-shadow:0 3px 0 #142e24;padding:8px 13px;border-radius:5px;font-family:var(--kf-heading);font-size:clamp(.83rem,1.4vw,1.05rem);line-height:1.2;transition:background .18s,translate .18s}
+.world-pin::after{content:"";position:absolute;top:100%;left:calc(50% - 5px);border:5px solid transparent;border-top-color:#c1b88a}
+.world-pin:hover,.world-pin.is-travelling{background:#567141;translate:0 -3px}
+.world-pin span{font-family:var(--kf-body);color:#e4cd82;font-size:.9em}
+.pin-battle{left:19%;top:13%}.pin-animation{left:50%;top:13%}.pin-forest{left:81%;top:13%}
+.trail-footer{height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;color:#f0ecd8;font-size:.78rem;letter-spacing:.025em}
+.trail-dot{display:inline-block;background:#d8d293;width:7px;height:7px;vertical-align:1px;margin-right:6px;box-shadow:0 0 9px #d8d29377}
+.trail-hint{color:#b7c6a7}
+.trail-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.trail-stop{display:flex;align-items:center;gap:13px;min-width:0;text-decoration:none;border:1px solid #dddfce;border-radius:10px;background:#fbf9ef;color:#314837;padding:15px 17px;box-shadow:0 3px 10px #243d2f07;transition:border .16s,transform .16s}
+.trail-stop:hover,.trail-stop.is-travelling{border-color:#7f9966;transform:translateY(-2px)}
+.stop-icon{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:7px;background:#e9e4d2;color:#84613f;font:1.35rem/1 Georgia,serif}
+.stop-icon.cinema{background:#eadfc9;color:#936e38;font-size:1.1rem}.stop-icon.garden{background:#dde7ce;color:#577449}
+.trail-stop div{min-width:0;flex:1}.kf-home .trail-stop h2{font-size:1.03rem;letter-spacing:-.025em;font-weight:700;margin:0 0 4px}
+.trail-stop p{margin:0;font-size:.78rem;color:#697663;overflow-wrap:anywhere;line-height:1.35}
+.stop-arrow{color:#567345;font-size:1.15rem;margin-left:auto}
+@media(max-width:760px){.kf-home .kf-home-main{padding:23px 16px}.trail-heading{align-items:flex-start;flex-direction:column;gap:14px;margin-bottom:18px}.kf-home .trail-heading h1{font-size:clamp(1.9rem,6vw,2.6rem)}.trail-destinations{grid-template-columns:1fr;gap:9px;margin-top:12px}.trail-stop{padding:10px 13px}.trail-hint{display:none}.world-landscape{min-width:760px}.trail-start{padding:10px 14px}.world-pin{font-size:.9rem}}
+@media(prefers-reduced-motion:reduce){.world-pin,.trail-stop,.trail-start{transition:none}}
