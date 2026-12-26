@@ -1,3 +1,4 @@
+import {forestColor} from './forestPalette.js'
 import { formatVisualLabel, readableTextColor } from './labelTypography.js'
 import { isExplanationLabel, layoutLabels, worldAnchor } from './labelLayout.js'
 const SVG = 'http://www.w3.org/2000/svg'
@@ -95,7 +96,7 @@ function paintDrawable(drawable, from, to, progress, opacity, subject) {
   const { group, labelGroup, elements, label, plate } = drawable
   const { type } = to
   const dim = (key) => mix(from.dimensions[key], to.dimensions[key], progress)
-  const color = mixColor(from.color, to.color, progress)
+  const color = mixColor(forestColor(from.color), forestColor(to.color), progress)
   const rotation = mix(from.rotation ?? 0, to.rotation ?? 0, progress)
   const x = mix(from.position.x, to.position.x, progress)
   const y = mix(from.position.y, to.position.y, progress)

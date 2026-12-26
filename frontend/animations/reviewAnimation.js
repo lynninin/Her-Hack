@@ -32,7 +32,7 @@ function sessionId() {
 
 async function cacheId(payload) {
   try {
-    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['gemini-direct-v6',payload])))
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['gemini-direct-v7',payload])))
     return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
   } catch { return null }
 }
@@ -52,6 +52,7 @@ function remember(key, spec) {
 }
 function checked(spec, payload) {
   if (spec?.conceptId !== payload.conceptId) throw new Error('The generated lesson did not match the selected concept.')
+  if(spec?.presentation==='template'&&!spec.fallback&&hasMeaningfulDiagram(spec))return validateTemplateLesson(spec)
   const validated = validateVisual(spec)
   if(validated.engine!=='direct'||validated.presentation!=='generated')throw new Error('Outdated animation format. Please retry.')
   const issue = lessonQualityIssue(validated, payload.question, payload.context)

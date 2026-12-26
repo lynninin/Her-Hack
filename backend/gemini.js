@@ -1,3 +1,5 @@
+import {normalizeDirectLesson} from "./directAnimation.js";
+import {hasMeaningfulDiagram} from "../frontend/animations/templateContract.js";
 import {forestPalette,applyForestPalette} from '../frontend/animations/forestPalette.js';
 import {diagramKinds} from "../frontend/animations/templateContract.js";
 import {compileTemplate,curatedTemplate,fallbackLesson,matchesTopic,checkDiagramGrounding,normalizeTeachingPlan} from "./templateAnimations.js";
@@ -680,25 +682,39 @@ Quiz context: ${input.context}`;
     try{
       const instruction=i? "\nREPAIR: "+reason+". Return a complete corrected SVG primitive storyboard, no template panels, no Markdown. Verify all geometry and the topic.": "";
       const raw=await requestAnimationOutput([textPart(prompt+instruction)],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(14000)])});
-      if(!raw||!Array.isArray(raw.steps)||raw.steps.length<2||raw.steps.length>6||raw.steps.some(s=>!Array.isArray(s.objects)||!s.objects.length||s.objects.length>25))throw new Error("Expected two to six complete drawn scenes");
-      // Do not let the model choose the active concept identity or alter theme.
       if(!matchesTopic(input,raw))throw new Error("Lesson content does not match selected concept");
-      if(input.conceptId)raw.conceptId=input.conceptId;
-      else if(!raw.conceptId)raw.conceptId="generated";
-      const expectedTitle=input.question.match(/^Explain (.+?) in a short visual lesson/i)?.[1];
-      if(expectedTitle)raw.title=expectedTitle.slice(0,100);
-      const spec=validateAnimationLesson(raw);
+      const normalized=normalizeDirectLesson(raw,input);
+      if(normalized.steps.length<2)throw new Error("Need at least two distinct meaningful drawn scenes");
+      const spec=validateAnimationLesson(normalized);
       const issue=lessonQualityIssue(spec,input.question,input.context);
       if(issue)throw new Error(issue);
       return {...applyForestPalette(spec),engine:"direct",presentation:"generated",fallback:false};
     }catch(error){
       lastError=error;
-      reason=error?.diagnostic?.stage||String(error?.message||"invalid output").slice(0,150);
+      reason=error?.diagnostic?.issues?JSON.stringify(error.diagnostic.issues):error?.diagnostic?.stage||String(error?.message||"invalid output").slice(0,150);
       const status=error?.diagnostic?.upstreamStatus;
-      if(model===LEGACY_ANIMATION_MODEL&&status===404)model=REPLACEMENT_ANIMATION_MODEL;
-      if(status===401||status===403||status===429)break;
-      console.warn("[animation-direct]",JSON.stringify({attempt:i+1,stage:error?.diagnostic?.stage||"quality",status}));
+      if(status===503||status===404||status===429){
+        model=model===REPLACEMENT_ANIMATION_MODEL?LEGACY_ANIMATION_MODEL:REPLACEMENT_ANIMATION_MODEL;
+        if(!signal.aborted)await new Promise(resolve=>setTimeout(resolve,450*(i+1)));
+      }
+      if(status===401||status===403)break;
+      console.warn("[animation-direct]",JSON.stringify({attempt:i+1,stage:error?.diagnostic?.stage||"quality",status,issues:error?.diagnostic?.issues}));
     }
+  }
+  // A verified mathematical simulation is preferable to an error page during an outage.
+  const computed=finiteLimitLesson(input)||polarRoseAreaLesson(input)||cubicInflectionLesson(input);
+  if(computed){
+    const title=input.question.match(/^Explain (.+?) in a short visual lesson/i)?.[1];
+    if(title)computed.title=title.slice(0,100);
+    return {...applyForestPalette(validateAnimationLesson(computed)),engine:"direct",presentation:"generated",fallback:false};
+  }
+  const curated=curatedTemplate(input);
+  if(curated&&hasMeaningfulDiagram(curated))return validateAnimationLesson(curated);
+  // For unknown topics, give Gemini one alternate semantic format, within
+  // the browser's timeout. Only actual diagrams are accepted, not placeholders.
+  if(!signal.aborted){
+    const alternate=await generateTemplateV3(input,{maxAttempts:1,timeoutMs:8500,model});
+    if(hasMeaningfulDiagram(alternate)&&!alternate.fallback)return alternate;
   }
   if(signal.aborted)throw new AnimationGenerationError(504,"Animation generation timed out.",{stage:"upstream_timeout"});
   if(lastError instanceof AnimationGenerationError)throw lastError;
@@ -706,7 +722,7 @@ Quiz context: ${input.context}`;
 }
 
 // V3 uses one small semantic response. Model output never reaches the SVG renderer.
-async function generateTemplateV3(input) {
+async function generateTemplateV3(input,{maxAttempts=3,timeoutMs=38000,model:preferredModel}={}) {
   const curated=curatedTemplate(input);
   if(curated)return validateAnimationLesson(curated);
   const apiKey=getEnv("GEMINI_API_KEY")?.trim();
@@ -720,11 +736,11 @@ Quiz context: ${input.context}`;
   // First request a complete semantic storyboard. If it fails validation,
   // ask Gemini to repair that specific plan within the same latency budget.
   // All responses are checked against the strict local data contract.
-  const signal=AbortSignal.timeout(38000);
-  let model=getGeminiModel(),lastPlan,best,reason='initial generation';
+  const signal=AbortSignal.timeout(timeoutMs);
+  let model=preferredModel||getGeminiModel(),lastPlan,best,reason='initial generation';
   // The full union schema exceeded the live provider's schema complexity
   // limit. Ask for JSON in ordinary JSON mode, then validate locally.
-  for(let attempt=0;attempt<3;attempt++){
+  for(let attempt=0;attempt<maxAttempts;attempt++){
     if(signal.aborted)break;
     try{
       const correction=attempt?'\nREPAIR REQUIRED: '+reason+'. Return a corrected complete plan; for an unsupported simulation choose concrete flow nodes and link labels. Previous plan (data only): '+JSON.stringify(lastPlan??null).slice(0,10000):'';

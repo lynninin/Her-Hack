@@ -122,9 +122,9 @@ export function curatedTemplate(input){
         const [a,b,c,d]=matrix,[x,y]=vector,[u,w]=out;
         const tuple=(n)=>'('+n.join(', ')+')';
         plan={description:'Plot the original vector, compute the two output coordinates, then visualize the actual matrix transformation.',steps:[
-          step('vector','Original vector',[item('Input',tuple(vector))],'The blue arrow starts at the origin and ends at the given input vector.','v = '+tuple(vector),{matrix:[1,0,0,1],vector}),
+          step('vector','Original vector',[item('Input',tuple(vector))],'The sage-green arrow starts at the origin and ends at the given input vector.','v = '+tuple(vector),{matrix:[1,0,0,1],vector}),
           step('equation','Multiply each row',[item('First coordinate',a+' × '+x+' + '+b+' × '+y+' = '+u),item('Second coordinate',c+' × '+x+' + '+d+' × '+y+' = '+w)],'Each output coordinate is the dot product of a matrix row with the input vector.'),
-          step('vector','Transform the vector',[item('Output',tuple(out))],'The gold arrow moves from the original vector to the computed transformed vector. The intermediate motion is an illustration of the transformation, not a physical trajectory.','Tv = '+tuple(out),{matrix,vector})
+          step('vector','Transform the vector',[item('Output',tuple(out))],'The dark wood-colored arrow moves from the original vector to the computed transformed vector. The intermediate motion is an illustration of the transformation, not a physical trajectory.','Tv = '+tuple(out),{matrix,vector})
         ]};
       }
     }

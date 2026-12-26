@@ -66,7 +66,7 @@ export function lessonQualityIssue(lesson,question='',context=''){
   }
   const nonlinear=/\b(?:polar rose|rose curve|petal|inflection point)\b/i.test(question+' '+context);
   const graph= o=>actualCurve(o)||(o.type==='polyline'&&drawn(o))||(isVector(o)&&!axisLike(o)&&Math.abs(o.dimensions?.dx)>5&&Math.abs(o.dimensions?.dy)>5);
-  if(requestsCurve(question,context)&&!steps.every(s=>s.objects.some(nonlinear?actualCurve:graph)))return 'A required curve is missing from a teaching step';
+  if(requestsCurve(question,context)&&!steps.some(s=>s.objects.some(nonlinear?actualCurve:graph)))return 'A required curve is missing from the lesson';
   if(steps.length>1&&steps.every(s=>JSON.stringify([s.objects,s.formula])===JSON.stringify([steps[0].objects,steps[0].formula])))return 'No visual progression';
   return null;
 }

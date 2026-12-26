@@ -1,7 +1,7 @@
 // Provider supplies concepts and relationships, not layout. The renderer owns
 // all geometry. Semantic flows are explanatory, not physical simulations.
 const NS='http://www.w3.org/2000/svg';
-const ink='#284b36',green='#497957',gold='#bd8042',cream='#fff8e3';
+const ink='#284b36',green='#497957',gold='#4c4235',cream='#fff8e3';
 const el=(tag,attrs={},value)=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n};
 const tx=(x,y,value,attrs={})=>el('text',{x,y,fill:ink,'font-size':15,'text-anchor':'middle',...attrs},value);
 const wrap=(v,n=14)=>{const lines=[];for(const word of v.split(/\s+/)){if(word.length>n){for(let i=0;i<word.length;i+=n)lines.push(word.slice(i,i+n));continue}if(!lines.length||lines.at(-1).length+1+word.length>n)lines.push(word);else lines[lines.length-1]+=' '+word}return lines.slice(0,3)};
@@ -42,7 +42,7 @@ export function renderBars(content,panel){
  d.values.forEach((v,i)=>{
   const y=34+i*(230/d.values.length),x=166;
   svg.append(tx(155,y+16,v.label,{'text-anchor':'end','font-size':13}),el('rect',{x,y,width:350,height:32,rx:5,fill:'#e3e9d5'}));
-  const color=['#497957','#bd8042','#407d9b','#8b6ba3'][i],bar=el('rect',{x,y,width:0,height:32,rx:5,fill:color}),label=tx(535,y+17,'',{'text-anchor':'start','font-size':13});
+  const color=['#497957','#4c4235','#78917a','#627d47'][i],bar=el('rect',{x,y,width:0,height:32,rx:5,fill:color}),label=tx(535,y+17,'',{'text-anchor':'start','font-size':13});
   svg.append(bar,label);bars.push({bar,label,v});
  });
  return f=>bars.forEach(({bar,label,v})=>{bar.setAttribute('width',350*v.amount/maximum*f);label.textContent=Number((v.amount*f).toPrecision(3))+' '+d.unit});

@@ -3,7 +3,7 @@ import {renderFlow,renderBars} from './semanticDiagram.js';
 // Program-owned SVG diagrams. Inputs are equations, matrices and physical
 // quantities, never SVG markup or screen coordinates supplied by a model.
 import {sampleFunction,vectorResult,motionState,rollingState} from './diagramMath.js';
-const NS='http://www.w3.org/2000/svg', ink='#284b36', muted='#78917a', blue='#386c94', gold='#aa7136';
+const NS='http://www.w3.org/2000/svg', ink='#284b36', muted='#78917a', sage='#78917a', accent='#4c4235';
 const fmt=n=>String(Number(n.toPrecision(4))).replace('-','−');
 const el=(tag,attrs={},label)=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(label!==undefined)e.textContent=label;return e};
 const line=(x1,y1,x2,y2,color=muted,w=1.5)=>el('line',{x1,y1,x2,y2,stroke:color,'stroke-width':w,'stroke-linecap':'round'});
@@ -41,7 +41,7 @@ function plot(content,p){
  if(!s)return null;
  const svg=canvas(content,'Computed function graph: '+d.expression),{x,y}=grid(svg,s.xMin,s.xMax,s.yMin,s.yMax);
  for(const segment of s.segments)svg.append(el('polyline',{points:segment.map(q=>x(q.x)+','+y(q.y)).join(' '),fill:'none',stroke:ink,'stroke-width':3.4,'stroke-linecap':'round','stroke-linejoin':'round'}));
- const dot=el('circle',{r:5,fill:gold,stroke:'#fff9e8','stroke-width':2});svg.append(dot);
+ const dot=el('circle',{r:5,fill:accent,stroke:'#fff9e8','stroke-width':2});svg.append(dot);
  const pts=s.segments.flat(),readout=text(330,295,'',ink,13);svg.append(readout);
  return f=>{const q=pts[Math.min(pts.length-1,Math.floor(f*(pts.length-1)))];dot.setAttribute('cx',x(q.x));dot.setAttribute('cy',y(q.y));readout.textContent='x = '+fmt(q.x)+'    y = '+fmt(q.y)};
 }
@@ -50,10 +50,10 @@ function vectors(content,p){
  const bound=Math.max(1,...a.map(Math.abs),...b.map(Math.abs))*1.2;
  // equal physical units per screen pixel: wide graph has wider x interval.
  const svg=canvas(content,'Matrix transformation from '+a.join(', ')+' to '+b.join(', ')),{x,y}=grid(svg,-bound*2.24,bound*2.24,-bound,bound);
- vectorArrow(svg,x(0),y(0),x(a[0]),y(a[1]),blue,3);
- const update=vectorArrow(svg,x(0),y(0),x(a[0]),y(a[1]),gold,4);
- const target=el('circle',{cx:x(b[0]),cy:y(b[1]),r:5,fill:gold});svg.append(target);
- svg.append(text(165,288,'Original ('+a.map(fmt).join(', ')+')',blue,14),text(470,288,'Transformed ('+b.map(fmt).join(', ')+')',gold,14));
+ vectorArrow(svg,x(0),y(0),x(a[0]),y(a[1]),sage,3);
+ const update=vectorArrow(svg,x(0),y(0),x(a[0]),y(a[1]),accent,4);
+ const target=el('circle',{cx:x(b[0]),cy:y(b[1]),r:5,fill:accent});svg.append(target);
+ svg.append(text(165,288,'Original ('+a.map(fmt).join(', ')+')',sage,14),text(470,288,'Transformed ('+b.map(fmt).join(', ')+')',accent,14));
  return f=>update(x(0),y(0),x(a[0]+(b[0]-a[0])*f),y(a[1]+(b[1]-a[1])*f));
 }
 function motion(content,p){
@@ -70,8 +70,8 @@ function motion(content,p){
  const block=el('g');block.append(el('rect',{x:-29,y:ground-50,width:58,height:49,rx:5,fill:'#d9c79c',stroke:'#6b7355','stroke-width':2}),text(0,ground-25,'Block',ink,13));
  svg.append(block);
  const forceScale=85/Math.max(1,d.left,d.right);
- const left=vectorArrow(block,-29,ground-25,-29-d.left*forceScale,ground-25,blue),right=vectorArrow(block,29,ground-25,29+d.right*forceScale,ground-25,ink);
- block.append(text(-49-d.left*forceScale/2,ground-64,fmt(d.left)+' N',blue,13),text(49+d.right*forceScale/2,ground-64,fmt(d.right)+' N',ink,13));
+ const left=vectorArrow(block,-29,ground-25,-29-d.left*forceScale,ground-25,sage),right=vectorArrow(block,29,ground-25,29+d.right*forceScale,ground-25,ink);
+ block.append(text(-49-d.left*forceScale/2,ground-64,fmt(d.left)+' N',sage,13),text(49+d.right*forceScale/2,ground-64,fmt(d.right)+' N',ink,13));
  const t=text(110,48,'',ink,16),v=text(320,48,'',ink,16),a=text(526,48,'',ink,16),distance=text(320,244,'',ink,14);
  svg.append(t,v,a,distance);
  return f=>{const s=motionState(d,f);block.setAttribute('transform','translate('+(base+s.x*scale)+' 0)');t.textContent='t = '+fmt(s.t)+' s';v.textContent='v = '+fmt(s.v)+' m/s';a.textContent='a = '+fmt(s.a)+' m/s²';distance.textContent='Δx = '+fmt(s.x)+' m';};
@@ -79,7 +79,7 @@ function motion(content,p){
 function rolling(content,p){
  const d=p.data,svg=canvas(content,'Rolling race: two objects accelerate down identical inclines');
  const names={disk:'Solid disk',hoop:'Thin hoop',sphere:'Solid sphere'};
- const colors=['#3b7862','#ba8048'];
+ const colors=['#3b7862','#627d47'];
  const shapes=[d.first,d.second],r=17,run=420,drop=Math.min(70,run*Math.tan(d.angle*Math.PI/180)*.31);
  // The two lanes share the same projected geometry and visual time scale.
  const updates=shapes.map((shape,i)=>{
@@ -116,19 +116,19 @@ function projectile(content,p){
  const {x,y}=grid(svg,0,s.range*1.12,0,Math.max(.1,s.peak)*1.25);
  const points=Array.from({length:101},(_,i)=>projectileState(d,i/100));
  svg.append(el('polyline',{points:points.map(q=>x(q.x)+','+y(q.y)).join(' '),fill:'none',stroke:muted,'stroke-width':2,'stroke-dasharray':'5 4'}));
- const dot=el('circle',{r:6,fill:gold,stroke:'#fff8e3','stroke-width':2});svg.append(dot);
+ const dot=el('circle',{r:6,fill:accent,stroke:'#fff8e3','stroke-width':2});svg.append(dot);
  const readout=text(320,292,'',ink,13);svg.append(readout);
  return f=>{const q=projectileState(d,f);dot.setAttribute('cx',x(q.x));dot.setAttribute('cy',y(q.y));readout.textContent='t = '+fmt(q.t)+' s   ·   vₓ = '+fmt(q.vx)+' m/s   ·   vᵧ = '+fmt(q.vy)+' m/s'};
 }
 function pendulum(content,p){
  const d=p.data,svg=canvas(content,'Small angle pendulum oscillation'),px=320,py=32,L=205;
  const equilibrium=line(px,py,px,py+L,muted,1);equilibrium.setAttribute('stroke-dasharray','5 4');svg.append(equilibrium,line(260,py,380,py,ink,4));
- const rope=line(px,py,px,py+L,ink,3),bob=el('circle',{r:18,fill:gold,stroke:ink,'stroke-width':2}),readout=text(320,280,'',ink,14);svg.append(rope,bob,readout);
+ const rope=line(px,py,px,py+L,ink,3),bob=el('circle',{r:18,fill:accent,stroke:ink,'stroke-width':2}),readout=text(320,280,'',ink,14);svg.append(rope,bob,readout);
  return f=>{const q=pendulumState(d,f),bx=px+L*Math.sin(q.theta),by=py+L*Math.cos(q.theta);rope.setAttribute('x2',bx);rope.setAttribute('y2',by);bob.setAttribute('cx',bx);bob.setAttribute('cy',by);readout.textContent='θ = '+fmt(q.theta*180/Math.PI)+'°   ·   t = '+fmt(q.t)+' s   ·   T ≈ '+fmt(q.period)+' s'};
 }
 function wave(content,p){
  const d=p.data,svg=canvas(content,'Travelling wave and fixed particle'),{x,y}=grid(svg,0,2*d.wavelength,-d.amplitude*1.4,d.amplitude*1.4);
- const curve=el('polyline',{fill:'none',stroke:greenColor(),'stroke-width':3}),dot=el('circle',{r:6,fill:gold,stroke:'#fff8e3','stroke-width':2}),fixed=d.wavelength*.75;
+ const curve=el('polyline',{fill:'none',stroke:greenColor(),'stroke-width':3}),dot=el('circle',{r:6,fill:accent,stroke:'#fff8e3','stroke-width':2}),fixed=d.wavelength*.75;
  const guide=line(x(fixed),18,x(fixed),260,muted,2);guide.setAttribute('stroke-dasharray','4 4');svg.append(curve,guide,dot);
  const readout=text(320,292,'',ink,13);svg.append(readout);
  return f=>{const pts=Array.from({length:151},(_,i)=>{const z=2*d.wavelength*i/150;return x(z)+','+y(waveState(d,z,f).y)});curve.setAttribute('points',pts.join(' '));const q=waveState(d,fixed,f);dot.setAttribute('cx',x(fixed));dot.setAttribute('cy',y(q.y));readout.textContent='t = '+fmt(q.t)+' s   ·   Wave speed = '+fmt(q.speed)+' m/s'};
