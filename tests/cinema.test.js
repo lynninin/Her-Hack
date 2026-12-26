@@ -18,3 +18,16 @@ test('reviewing a correct concept does not imply an incorrect answer',()=>{
  assert.doesNotMatch(payload.question,/mistakes/);
  assert.equal(payload.context,'Direction and magnitude');
 });
+
+test('projection scenery uses a warm forest palette with a quiet central clearing',async()=>{
+ const {drawScenery}=await import('../frontend/animations/pixelArt.js');
+ const calls=[];
+ const context={fillStyle:'',fillRect(x,y,w,h){calls.push({color:this.fillStyle,x,y,w,h})}};
+ const canvas={getContext(){return context}};
+ drawScenery(canvas);
+ assert.equal(canvas.width,320);assert.equal(canvas.height,180);
+ const center=calls.filter(r=>r.x<=160&&r.x+r.w>160&&r.y<=90&&r.y+r.h>90).at(-1);
+ assert.equal(center.color,'#eee7cd');
+ assert.ok(calls.some(r=>r.color==='#547650'));
+ assert.ok(!calls.some(r=>r.color==='#c1dde0'));
+});
