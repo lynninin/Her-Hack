@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="../shared/v21.css"><script type="module" src="../shared/navigation.js"></script>
   <link rel="stylesheet" href="../shared/location-scenes.css">
   <link rel="stylesheet" href="../shared/scene-transitions.css">
+  <link rel="stylesheet" href="./cinema.css">
   <script type="module" src="../shared/location-scenes.js"></script>
   <script type="module" src="../shared/scene-transitions.js"></script>
 </head>
@@ -35,38 +36,20 @@
 
     <section class="kf-results" id="battle-results" aria-label="Your battle results"></section>
     <div class="quest-grid">
-      <section class="quest-panel" id="lesson-panel" aria-labelledby="lesson-title" hidden>
-        <header class="lesson-heading">
-          <h2 id="lesson-title">Choose a concept</h2>
-          <p id="lesson-description" role="status"></p>
-        </header>
-
-        <p class="animation-load-status" id="animation-load-status" role="status" hidden></p>
-
-        <div id="lesson-content" hidden>
+      <section class="quest-panel" id="lesson-panel" aria-label="Cinema screen">
         <div class="stage">
           <canvas class="scenery" id="scenery" width="200" height="112" aria-hidden="true"></canvas>
           <svg id="lesson-svg" viewBox="0 0 800 450" role="img" aria-labelledby="svg-title svg-description">
             <title id="svg-title">Educational animation</title>
             <desc id="svg-description"></desc>
           </svg>
+          <div class="cinema-message" id="animation-load-status" role="status" data-state="idle">Choose a concept</div>
         </div>
-
-        <ul id="diagram-notes" class="diagram-notes" aria-label="Additional diagram notes" hidden></ul>
-        <div class="guide">
-          <canvas id="guide-portrait" width="42" height="42" role="img" aria-label="Pip, a forest guide wearing a green cap"></canvas>
-          <div>
-            <p class="guide-name">Pip <span></span></p>
-            <p id="step-description" aria-live="polite">Select a concept to begin.</p>
-            <p id="step-formula" class="step-formula" hidden></p>
-          </div>
-        </div>
-
+        <div id="lesson-content" hidden>
         <div class="progress-row">
           <span id="step-label">Step 0 / 0</span>
           <progress id="step-progress" value="0" max="1" aria-label="Quest step"></progress>
         </div>
-
         <div class="controls" id="playback-controls" aria-label="Playback controls">
           <button id="play" class="play" type="button" disabled>▶ Play</button>
           <button id="previous" type="button" disabled>← Prev</button>
@@ -83,6 +66,19 @@
           <button id="study-quest-retry" type="button" hidden>Retry animation</button>
           <a class="kf-action" href="../forest/forest.html">My Forest</a>
           <a id="study-quest-practice" href="../battle.html#practice" hidden>Continue to practice</a>
+        </div>
+        <header class="lesson-heading">
+          <h2 id="lesson-title">Choose a concept</h2>
+          <p id="lesson-description" role="status"></p>
+        </header>
+        <ul id="diagram-notes" class="diagram-notes" aria-label="Additional diagram notes" hidden></ul>
+        <div class="guide">
+          <canvas id="guide-portrait" width="42" height="42" role="img" aria-label="Pip, a forest guide wearing a green cap"></canvas>
+          <div>
+            <p class="guide-name">Pip <span></span></p>
+            <p id="step-description" aria-live="polite">Select a concept to begin.</p>
+            <p id="step-formula" class="step-formula" hidden></p>
+          </div>
         </div>
 
         <p id="review-status" class="review-status" role="status" hidden></p>

@@ -192,9 +192,11 @@ function resetLesson() {
   lesson = undefined
   activeReview = undefined
   reviewTracker = undefined
-  get('lesson-panel').hidden = true
   get('lesson-content').hidden = true
-  showLoadState('')
+  renderer.reset()
+  elements.svgTitle.textContent = 'Educational animation'
+  elements.svgDescription.textContent = ''
+  showLoadState('idle', 'Choose a concept')
 }
 
 export async function loadAnimation(visualSpec, review = undefined) {
@@ -288,68 +290,95 @@ function historyReplace(url) { window.history.replaceState(null,"",url); }
 function renderBattleResults(autoSelect = false) {
   const container = get('battle-results')
   const params = new URLSearchParams(location.search)
-  const battle = getHistoricalBattle(params.get("attempt")) || getLatestBattle()
+  const battle = getHistoricalBattle(params.get('attempt')) || getLatestBattle()
   container.replaceChildren()
-  const heading = document.createElement('h2')
-  heading.textContent = 'Review queue'
-  container.append(heading)
   const history = getQuizHistory()
-  if (history.length > 1) {
-    const select = document.createElement('select')
-    select.setAttribute('aria-label','Quiz attempt')
+  function field(labelText, select) {
+    const label = document.createElement('label')
+    label.className = 'cinema-field'
+    const name = document.createElement('span')
+    name.textContent = labelText
+    label.append(name, select)
+    container.append(label)
+  }
+  const attempt = document.createElement('select')
+  attempt.setAttribute('aria-label','Quiz attempt')
+  if (!history.length) {
+    attempt.add(new Option('No quizzes yet',''))
+    attempt.disabled = true
+  } else {
     for (const [i,entry] of history.entries()) {
-      const option = document.createElement('option')
-      option.value = entry.attemptId
-      option.textContent = `${entry.quiz.subject || 'Study material'} · Quiz ${history.length - i} · ${summarize(entry.quiz,entry.answers).accuracy}%`
+      const accuracy = summarize(entry.quiz,entry.answers).accuracy
+      const option = new Option(`${entry.quiz.subject || 'Study material'} · Quiz ${history.length-i}${accuracy===null?'':' · '+accuracy+'%'}`, entry.attemptId)
       option.selected = entry.attemptId === battle?.attemptId
-      select.append(option)
+      attempt.add(option)
     }
-    select.addEventListener('change', () => {
+    attempt.addEventListener('change', () => {
       resetLesson()
       const url = new URL(location.href)
-      url.searchParams.set('attempt',select.value)
+      url.searchParams.set('attempt',attempt.value)
       url.searchParams.delete('concept')
       historyReplace(url)
       renderBattleResults()
     })
-    container.append(select)
   }
-  const summary = document.createElement('p')
-  container.append(summary)
+  field('Quiz', attempt)
+  const select = document.createElement('select')
+  select.id = 'concept-select'
+  select.setAttribute('aria-label','Concept')
+  const placeholder = new Option(battle?'Choose a concept':'No concepts yet','')
+  select.add(placeholder)
+  field('Concept',select)
   if (!battle) {
-    summary.textContent = 'No quiz results yet.'
+    select.disabled = true
     const link = document.createElement('a')
-    link.href = '../battle.html'; link.className = 'kf-action'; link.textContent = 'Go to Battle →'
+    link.href = '../battle.html'; link.className = 'kf-action'; link.textContent = 'Start a quiz →'
     container.append(link)
+    showLoadState('idle','Complete a Battle to unlock lessons')
     return
   }
   const result = summarize(battle.quiz, battle.answers)
-  summary.textContent = `${battle.quiz.subject || 'Study material'} · ${result.correct}/${result.answered} correct · ${result.accuracy}% accuracy`
-  const detail = document.createElement('p')
-  detail.textContent = result.weak.length ? 'Missed concepts' : 'No missed concepts.'
-  container.append(detail)
-  const list = document.createElement('div'); list.className = 'kf-review-list'; container.append(list)
-  for (const concept of result.weak) {
-    const reviewed = isAnimationReviewed(battle.quiz.subject, concept.id, concept)
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.textContent = `${formatAcademicText(concept.title, battle.quiz.subject)} · ${Math.round(concept.correct / concept.answered * 100)}%${reviewed ? ' · Reviewed ✓' : ''}`
-    button.addEventListener('click', async () => {
-      resetLesson()
-      const revision = reviewRevision
-      button.disabled = true
-      try {
-        const local = battle.quiz.quizId === 'local-sample' && sampleSources[concept.id] && loadSample(concept.id)
-        const response = local || requestReviewAnimation(concept)
-        const review = { subject: battle.quiz.subject, conceptId: concept.id, descriptor: concept }
-        if (revision === reviewRevision) await loadAnimation(response, review)
-      } catch { /* loadAnimation shows the error; clicking the button retries. */ }
-      finally { button.disabled = false }
-    })
-    list.append(button)
-    if (autoSelect && new URLSearchParams(location.search).get('concept') === concept.id) button.click()
+  const weakIds = new Set(result.weak.map(c=>c.id))
+  const other = result.concepts.filter(c=>!weakIds.has(c.id))
+  function group(label, concepts) {
+    if (!concepts.length) return
+    const options = document.createElement('optgroup')
+    options.label = label
+    for (const concept of concepts) {
+      const reviewed = isAnimationReviewed(battle.quiz.subject, concept.id, concept)
+      const text = formatAcademicText(concept.title, battle.quiz.subject) + (reviewed?' · Reviewed ✓':'')
+      options.append(new Option(text,concept.id))
+    }
+    select.append(options)
   }
+  group('To review',result.weak)
+  group('Other concepts',other)
+  const chosen = result.concepts.find(c=>c.id===params.get('concept'))
+  if (chosen) select.value=chosen.id
+  const retry = document.createElement('button')
+  retry.type='button';retry.textContent='Retry';retry.className='cinema-retry';retry.hidden=true
+  container.append(retry)
+  async function loadConcept() {
+    resetLesson()
+    retry.hidden=true
+    const concept=result.concepts.find(c=>c.id===select.value)
+    const url=new URL(location.href)
+    if(!concept){url.searchParams.delete('concept');historyReplace(url);return}
+    url.searchParams.set('concept', concept.id)
+    historyReplace(url)
+    const revision=reviewRevision
+    try {
+      const local=battle.quiz.quizId==='local-sample'&&sampleSources[concept.id]&&loadSample(concept.id)
+      const response=local||requestReviewAnimation(concept)
+      const review={subject:battle.quiz.subject,conceptId:concept.id,descriptor:concept}
+      if(revision===reviewRevision)await loadAnimation(response,review)
+    } catch {if(revision===reviewRevision)retry.hidden=false}
+  }
+  select.addEventListener('change',loadConcept)
+  retry.addEventListener('click',loadConcept)
+  if(autoSelect&&chosen)void loadConcept()
 }
+
 if (renderer) {
   connectControls()
   get('lesson-svg').addEventListener(ANIMATION_COMPLETE_EVENT, ({detail}) => {
@@ -370,7 +399,7 @@ if (renderer) {
     if(new URLSearchParams(location.search).get('example')==='polar-rose') return
     if (event.key === 'knowledge-forest:learning-v1') {
       resetLesson()
-      renderBattleResults()
+      renderBattleResults(true)
     } else if (event.key === 'knowledge-forest:subjects') {
       if (activeReview) updateReviewStatus()
       renderBattleResults()

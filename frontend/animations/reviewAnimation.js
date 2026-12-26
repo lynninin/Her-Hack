@@ -11,7 +11,7 @@ const pending = new Map()
 export function reviewPayload(concept) {
   return {
     conceptId: String(concept.id),
-    question: 'Explain ' + concept.title + ' in a short visual lesson addressing my mistakes.',
+    question: 'Explain ' + concept.title + (concept.mistakes.length ? ' in a short visual lesson addressing my mistakes.' : ' in a short visual lesson.'),
     context: [concept.summary, ...concept.mistakes.map(m => `Question: ${m.prompt}\nI answered: ${m.selected}\nCorrect: ${m.expected}`)].filter(Boolean).join('\n')
   }
 }
