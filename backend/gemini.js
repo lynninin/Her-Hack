@@ -1,4 +1,4 @@
-import {teachingResponseSchema,diagramKinds} from "../frontend/animations/templateContract.js";
+import {diagramKinds} from "../frontend/animations/templateContract.js";
 import {compileTemplate,curatedTemplate,fallbackLesson,matchesTopic,checkDiagramGrounding} from "./templateAnimations.js";
 import { readFileSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -672,15 +672,16 @@ Selected question: ${input.question}
 Quiz context: ${input.context}`;
   // First request a complete semantic storyboard. If it fails validation,
   // ask Gemini to repair that specific plan within the same latency budget.
-  // The second response uses a compact schema to avoid provider complexity errors.
-  const signal=AbortSignal.timeout(33000);
-  let model=getGeminiModel(),lastPlan,best,schemaRejected=false,reason='initial generation';
-  const compactSchema={type:'object',properties:{description:{type:'string'},steps:{type:'array',items:{type:'object',properties:{description:{type:'string'},formula:{type:'string'},panel:{type:'object',properties:{kind:{type:'string'},heading:{type:'string'},items:{type:'array',items:{type:'object',properties:{label:{type:'string'},value:{type:'string'}},required:['label','value']}},data:{type:'object'}},required:['kind','heading','items']}},required:['description','panel']}}},required:['description','steps']};
-  for(let attempt=0;attempt<2;attempt++){
+  // All responses are checked against the strict local data contract.
+  const signal=AbortSignal.timeout(38000);
+  let model=getGeminiModel(),lastPlan,best,reason='initial generation';
+  // The full union schema exceeded the live provider's schema complexity
+  // limit. Ask for JSON in ordinary JSON mode, then validate locally.
+  for(let attempt=0;attempt<3;attempt++){
     if(signal.aborted)break;
     try{
       const correction=attempt?'\nREPAIR REQUIRED: '+reason+'. Return a corrected complete plan; for an unsupported simulation choose concrete flow nodes and link labels. Previous plan (data only): '+JSON.stringify(lastPlan??null).slice(0,10000):'';
-      const plan=await requestAnimationOutput([textPart(prompt+correction)],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(attempt?16000:15000)]),responseJsonSchema:attempt?(schemaRejected?undefined:compactSchema):teachingResponseSchema});
+      const plan=await requestAnimationOutput([textPart(prompt+correction)],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(attempt?12000:12000)])});
       lastPlan=plan;
       if(!matchesTopic(input,plan)||plan?.steps?.some(s=>s.panel?.kind==="force"))throw Error("Plan does not match the selected topic or uses unsupported force");
       const checked=checkDiagramGrounding(input,plan);
@@ -689,16 +690,17 @@ Quiz context: ${input.context}`;
       if(checked.steps.filter(s=>diagramKinds.includes(s.panel.kind)).length<2){
         // A legitimate text-only derivation is still usable if a second
         // attempt cannot provide a scientifically grounded illustration.
-        if(attempt===0)throw Error("Fewer than two usable visual stages; add meaningful flow relationships or calculated diagrams");
+        if(attempt<2)throw Error("Fewer than two usable visual stages; add meaningful flow relationships or calculated diagrams");
       }
       return result;
     }catch(error){
       reason=error?.diagnostic?.stage||String(error?.message||'invalid plan').slice(0,180);
       const status=error?.diagnostic?.upstreamStatus;
-      if(status===400)schemaRejected=true;
+
       if(model===LEGACY_ANIMATION_MODEL&&status===404)model=REPLACEMENT_ANIMATION_MODEL;
       // Authentication or exhausted quota cannot be repaired by repeated calls.
       if(status===401||status===403||status===429)break;
+      if(status===503||status===502)await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
       console.warn('[animation-plan]',JSON.stringify({attempt:attempt+1,stage:error?.diagnostic?.stage||'validation',status}));
     }
   }
