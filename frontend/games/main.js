@@ -15,6 +15,7 @@ import { getBattle, saveBattle, summarize, clearBattle, getHistoricalBattle } fr
 import { sampleQuiz } from "./sampleQuiz.js";
 import { recordStudyResults } from "../forest/database.js";
 import { requestReviewAnimation } from "../animations/reviewAnimation.js";
+import { formatAcademicText } from "../shared/academicNotation.js";
 
 // ==================================
 // INITIALIZE
@@ -139,7 +140,7 @@ function renderQuestion() {
         return;
     }
 
-    elements.questionText.textContent = question.prompt;
+    elements.questionText.textContent = formatAcademicText(question.prompt, subject);
 
     const progress = questionManager.getProgress();
 
@@ -154,7 +155,7 @@ function renderQuestion() {
     question.options.forEach((option, index) => {
         const button = document.createElement("button");
 
-        button.textContent = option;
+        button.textContent = formatAcademicText(option, subject);
         button.className = "answer-btn";
 
         button.addEventListener("click", () => {
@@ -326,7 +327,7 @@ async function showAnalysis(includeAI = true) {
         const link = document.createElement("a");
         link.className = "kf-action";
         link.href = "animations/animation.html?concept=" + encodeURIComponent(concept.id) + "&from=battle&attempt=" + encodeURIComponent(getBattle()?.attemptId || "");
-        link.textContent = "Review " + concept.title;
+        link.textContent = "Review " + formatAcademicText(concept.title, subject);
         root.append(link, document.createTextNode(" "));
     }
     if (quizId === "local-sample" || !includeAI) return;
@@ -337,11 +338,11 @@ async function showAnalysis(includeAI = true) {
         if (currentAttempt !== attempt || quiz.questions !== quizQuestions) return;
         const diagnosis = analysis.diagnosis || {};
         const text = document.createElement("p");
-        text.textContent = diagnosis.summary ?? analysis.summary ?? "Keep practising!";
+        text.textContent = formatAcademicText(diagnosis.summary ?? analysis.summary ?? "Keep practising!", subject);
         root.append(text);
         for (const item of diagnosis.diagnoses || []) {
             const p = document.createElement("p");
-            p.textContent = `Question ${item.questionId}: ${item.whyWrong || ""} ${item.howToFix || ""}`;
+            p.textContent = formatAcademicText(`Question ${item.questionId}: ${item.whyWrong || ""} ${item.howToFix || ""}`, subject);
             root.append(p);
         }
     } catch {

@@ -1,5 +1,6 @@
 import { getSubjects, growthStage, growthLabel } from './database.js';
 import { getQuizHistory, summarize } from '../shared/learning.js';
+import { formatAcademicText } from '../shared/academicNotation.js';
 
 const subjects = getSubjects(), history = getQuizHistory();
 const $ = id => document.getElementById(id);
@@ -28,9 +29,9 @@ function openSubject(subject) {
   for (const c of subject.concepts) {
     const tile = element('button',null,'tree-tile');
     tile.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${treeImage(c)}</svg>`;
-    tile.append(element('p',c.name),element('small',growthLabel(c),'stage-label'));
+    tile.append(element('p',formatAcademicText(c.name,subject.name)),element('small',growthLabel(c),'stage-label'));
     tile.addEventListener('click',()=> {
-      $('concept-details').textContent = `${c.name} · ${growthLabel(c)}${c.accuracy == null ? '' : ' · '+Math.round(c.accuracy*100)+'% correct'}${c.animationReviewed ? ' · Animation reviewed ✓' : ''}`;
+      $('concept-details').textContent = `${formatAcademicText(c.name,subject.name)} · ${growthLabel(c)}${c.accuracy == null ? '' : ' · '+Math.round(c.accuracy*100)+'% correct'}${c.animationReviewed ? ' · Animation reviewed ✓' : ''}`;
     });
     container.append(tile);
   }
@@ -72,8 +73,8 @@ function renderHistory() {
       if (!Object.hasOwn(battle.answers,q.id)) continue;
       const correct = battle.answers[q.id]===q.correctIndex;
       const item=element('div',null,'history-question');
-      item.append(element('strong',(correct?'✓ ':'✕ ')+q.prompt),element('small','Your answer: '+q.options[battle.answers[q.id]]));
-      if (!correct) item.append(element('small','Correct: '+q.options[q.correctIndex]));
+      item.append(element('strong',(correct?'✓ ':'✕ ')+formatAcademicText(q.prompt,battle.quiz.subject)),element('small','Your answer: '+formatAcademicText(q.options[battle.answers[q.id]],battle.quiz.subject)));
+      if (!correct) item.append(element('small','Correct: '+formatAcademicText(q.options[q.correctIndex],battle.quiz.subject)));
       body.append(item);
     }
     if (result.weak.length) {

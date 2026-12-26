@@ -89,7 +89,7 @@ function makeDrawable(type) {
   return { group, labelGroup, elements, label, plate }
 }
 
-function paintDrawable(drawable, from, to, progress, opacity) {
+function paintDrawable(drawable, from, to, progress, opacity, subject) {
   const { group, labelGroup, elements, label, plate } = drawable
   const { type } = to
   const dim = (key) => mix(from.dimensions[key], to.dimensions[key], progress)
@@ -134,7 +134,7 @@ function paintDrawable(drawable, from, to, progress, opacity) {
   }
 
   const changingLabel = from.label !== to.label
-  const formatted = formatVisualLabel((progress < 0.5 ? from.label : to.label) ?? '')
+  const formatted = formatVisualLabel((progress < 0.5 ? from.label : to.label) ?? '', subject)
   label.textContent = formatted.text
   const enclosed = type === 'rectangle' || type === 'circle'
   const backdrop = enclosed ? color : '#fffef8'
@@ -157,7 +157,7 @@ function paintDrawable(drawable, from, to, progress, opacity) {
   const length=label.getComputedTextLength?.() || 0
   if (length > maxWidth) label.setAttribute('font-size',Math.max(14,fontSize*maxWidth/length))
   const actual=label.getComputedTextLength?.() || 0
-  const fittedSize=Number(label.getAttribute('font-size'))
+  let fittedSize=Number(label.getAttribute('font-size'))
   const usePlate=Boolean(formatted.text && (!enclosed || actual>inner))
   const finalWidth=usePlate?Math.max(20,available-12):maxWidth
   // Wrap exceptionally long text instead of compressing character spacing.
@@ -174,8 +174,18 @@ function paintDrawable(drawable, from, to, progress, opacity) {
     }
     if(row)lines.push(row)
   }
+  if (actual>finalWidth && !formatted.text.includes(' ')) {
+    fittedSize=Math.max(6,fittedSize*finalWidth/actual)
+    label.setAttribute('font-size',fittedSize)
+  }
   let measured=0
   for(const row of lines){label.textContent=row;measured=Math.max(measured,label.getComputedTextLength?.()||0)}
+  if (measured>finalWidth) {
+    const scale=finalWidth/measured
+    fittedSize=Math.max(6,fittedSize*scale)
+    label.setAttribute('font-size',fittedSize)
+    measured*=scale
+  }
   label.replaceChildren()
   for(const [i,row] of lines.entries()){
     const part=svgElement('tspan',{x:labelX,y:labelY+(i-(lines.length-1)/2)*fittedSize*1.22})
@@ -199,7 +209,7 @@ export function createVisualRenderer(svg) {
 
   return {
     reset() { layer.replaceChildren(); labelLayer.replaceChildren(); drawables.clear() },
-    draw(previous, next, fraction = 1) {
+    draw(previous, next, fraction = 1, subject = '') {
       const blend = fraction * fraction * (3 - 2 * fraction)
       const before = new Map(previous.map((object) => [object.id, object]))
       const after = new Map(next.map((object) => [object.id, object]))
@@ -225,7 +235,7 @@ export function createVisualRenderer(svg) {
         const drawable = drawables.get(id)
         if (fraction === 0 || fraction === 1) { layer.append(drawable.group); labelLayer.append(drawable.labelGroup) }
         const opacity = !from ? blend : !to ? 1 - blend : 1
-        paintDrawable(drawable, from ?? to, to ?? from, blend, opacity)
+        paintDrawable(drawable, from ?? to, to ?? from, blend, opacity, subject)
       }
     },
   }

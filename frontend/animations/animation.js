@@ -2,6 +2,7 @@ import { createVisualRenderer, validateVisual } from './visualRenderer.js'
 import { drawScenery, drawGuide } from './pixelArt.js'
 import { loadVisualSchema, validatePlaygroundJson } from './playgroundValidation.js'
 import { requestReviewAnimation } from './reviewAnimation.js'
+import { formatAcademicText } from '../shared/academicNotation.js'
 import { getLatestBattle, getQuizHistory, getHistoricalBattle, summarize } from '../shared/learning.js'
 import { isAnimationReviewed, markAnimationReviewed } from '../forest/database.js'
 import { sampleQuiz } from '../games/sampleQuiz.js'
@@ -64,8 +65,8 @@ function updateControls() {
 
 function announceStep() {
   const { description } = lesson.steps[stepIndex]
-  elements.step.textContent = description
-  elements.svgDescription.textContent = description
+  elements.step.textContent = formatAcademicText(description, activeReview?.subject)
+  elements.svgDescription.textContent = elements.step.textContent
   updateControls()
 }
 
@@ -78,7 +79,7 @@ function enterStep(index, animated) {
   const to = currentObjects()
   const duration = animated && !reducedMotion.matches ? Math.min(620, lesson.steps[index].duration * 0.4) : 0
   transition = duration ? { from, to, duration, elapsed: 0 } : undefined
-  renderer.draw(duration ? from : to, to, duration ? 0 : 1)
+  renderer.draw(duration ? from : to, to, duration ? 0 : 1, activeReview?.subject)
   announceStep()
 }
 
@@ -90,7 +91,7 @@ function tick(now) {
   if (transition) {
     transition.elapsed += delta
     const fraction = Math.min(1, transition.elapsed / transition.duration)
-    renderer.draw(transition.from, transition.to, fraction)
+    renderer.draw(transition.from, transition.to, fraction, activeReview?.subject)
     if (fraction === 1) transition = undefined
   }
 
@@ -155,9 +156,9 @@ function chooseLesson(spec, review = sampleReview(spec)) {
   rate = 1
   elements.speed.value = String(rate)
   stepIndex = 0
-  elements.title.textContent = spec.title
-  elements.description.textContent = spec.description
-  elements.svgTitle.textContent = spec.title
+  elements.title.textContent = formatAcademicText(spec.title, activeReview?.subject)
+  elements.description.textContent = formatAcademicText(spec.description, activeReview?.subject)
+  elements.svgTitle.textContent = elements.title.textContent
   enterStep(0, false)
 }
 
@@ -187,7 +188,7 @@ export async function loadAnimation(visualSpec, review = undefined) {
   const revision = ++loadRevision
   get('lesson-panel').hidden = false
   get('lesson-content').hidden = true
-  elements.title.textContent = review?.descriptor?.title || 'Animation'
+  elements.title.textContent = formatAcademicText(review?.descriptor?.title || 'Animation', review?.subject)
   elements.description.textContent = ''
   showLoadState('loading', 'Preparing your animation…')
 
@@ -312,7 +313,7 @@ function renderBattleResults(autoSelect = false) {
     const reviewed = isAnimationReviewed(battle.quiz.subject, concept.id, concept)
     const button = document.createElement('button')
     button.type = 'button'
-    button.textContent = `${concept.title} · ${Math.round(concept.correct / concept.answered * 100)}%${reviewed ? ' · Reviewed ✓' : ''}`
+    button.textContent = `${formatAcademicText(concept.title, battle.quiz.subject)} · ${Math.round(concept.correct / concept.answered * 100)}%${reviewed ? ' · Reviewed ✓' : ''}`
     button.addEventListener('click', async () => {
       resetLesson()
       const revision = reviewRevision

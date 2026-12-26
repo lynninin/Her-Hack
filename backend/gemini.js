@@ -256,6 +256,7 @@ Rules:
 - Return one JSON object with a questions array and exactly ${questionsPerConcept} questions per concept.
 - Copy the supplied concept's string id into conceptId. The API assigns question IDs.
 - Put the complete, non-empty question text in the prompt field.
+- Write all mathematical, physical and chemical notation in readable Unicode academic symbols: π, ∫, ∑, √, θ, λ, Δ, x², v₀, m/s², H₂O, CO₂, →, ≤, ≠. Never spell formulas out as pi, integral(...), sqrt(...), or use * for multiplication. Preserve exact programming syntax in code questions. Do not invent missing bounds or values.
 - Use exactly 4 options per question.
 - correctIndex must be a zero-based integer (0, 1, 2, or 3).
 - optionMisconceptions must have exactly 4 entries.
@@ -574,6 +575,7 @@ Requirements:
 - "renderer" must be "svg".
 - Coordinates are CENTER points for rectangles, circles and text; width/height extend equally in both directions. Line/arrow coordinates are the START and dx/dy are relative to it. Polyline points are relative to its position.
 - Keep ALL geometry extents and text within x [30,770], y [30,420]. Use a dedicated diagram area and separate caption area. Avoid overlapping labels, shapes, or edges. Never use a giant filled rectangle as a background or to cover existing elements.
+- Write all mathematical, physical and chemical notation in readable Unicode academic symbols: π, ∫, ∑, √, θ, λ, Δ, x², v₀, m/s², H₂O, CO₂, →, ≤, ≠. Never spell formulas out as pi, integral(...), sqrt(...), or use * for multiplication. Preserve exact programming syntax in code questions. Do not invent missing bounds or values.
 - For mathematics, use actual graphs (axes, tick labels, plotted numeric points using polyline) or geometric diagrams, not boxes containing formulas. Plot points computed from the provided function, verify the actual mathematics, and show sign changes when relevant. Use short formulas, at most 45 characters per line and fontSize 16–24; longer explanations belong only in step.description.
 - Polyline dimensions contain points (2–128 {x,y} relative coordinates) and strokeWidth (1–30). Use stable IDs when animating and no fill.
 - Aim for 3–4 meaningful steps, one new visual idea per step. Use only essential objects (usually 4–8 per step); use around 12–32 curve points when sufficient for accuracy. Keep text brief and visibly separate. Add more only if required for a correct explanation.
