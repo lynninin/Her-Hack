@@ -25,3 +25,5 @@
 .kf-animations .diagram-notes{background:none}
 @media(min-width:900px) and (max-height:850px){.kf-animations .journey-heading,.kf-animations .kf-results,.kf-animations .quest-panel{max-width:min(1080px,calc((100dvh - 232px)*16/9))}}
 @media(max-width:700px){.kf-animations .journey{padding:12px 12px 28px}.kf-animations .journey-heading{margin-bottom:10px}.kf-animations .quest-panel{padding:0}.kf-animations .kf-results{column-gap:9px;row-gap:8px}.cinema-field,.cinema-field:first-child{flex:1 1 140px}.kf-animations .cinema-field select{font-size:.82rem;min-height:38px;padding:7px}.kf-animations .stage{border-width:5px}.kf-animations .controls{gap:5px}}
+.kf-animations #study-quest-practice{display:inline-flex;align-items:center;color:#f8ead0;border:1px solid #b99e77;border-radius:5px;background:#49392e;padding:8px 12px;text-decoration:none;font-size:.88rem;font-weight:650}
+.kf-animations #study-quest-practice:hover{background:#66513c;color:#fff5df}
