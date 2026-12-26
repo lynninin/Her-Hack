@@ -1,5 +1,5 @@
 import {diagramKinds} from "../frontend/animations/templateContract.js";
-import {compileTemplate,curatedTemplate,fallbackLesson,matchesTopic,checkDiagramGrounding} from "./templateAnimations.js";
+import {compileTemplate,curatedTemplate,fallbackLesson,matchesTopic,checkDiagramGrounding,normalizeTeachingPlan} from "./templateAnimations.js";
 import { readFileSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
 import { cubicInflectionLesson, polarRoseAreaLesson } from "./mathAnimations.js";
@@ -684,7 +684,9 @@ Quiz context: ${input.context}`;
       const plan=await requestAnimationOutput([textPart(prompt+correction)],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(attempt?12000:12000)])});
       lastPlan=plan;
       if(!matchesTopic(input,plan)||plan?.steps?.some(s=>s.panel?.kind==="force"))throw Error("Plan does not match the selected topic or uses unsupported force");
-      const checked=checkDiagramGrounding(input,plan);
+      const normalized=normalizeTeachingPlan(plan);
+      if(!normalized)throw Error("Missing three distinct explanatory steps");
+      const checked=checkDiagramGrounding(input,normalized);
       const result=validateAnimationLesson(compileTemplate(input,checked,{includeQuiz:false}));
       best=result;
       if(checked.steps.filter(s=>diagramKinds.includes(s.panel.kind)).length<2){
@@ -701,7 +703,7 @@ Quiz context: ${input.context}`;
       // Authentication or exhausted quota cannot be repaired by repeated calls.
       if(status===401||status===403||status===429)break;
       if(status===503||status===502)await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
-      console.warn('[animation-plan]',JSON.stringify({attempt:attempt+1,stage:error?.diagnostic?.stage||'validation',status}));
+      console.warn('[animation-plan]',JSON.stringify({attempt:attempt+1,stage:error?.diagnostic?.stage||'validation',status,validation:status?undefined:(reason.startsWith("Plan does")?"topic":reason.startsWith("Missing")?"steps":reason.startsWith("Fewer")?"diagram_count":reason.startsWith("Invalid teaching plan")?"contract":"other")}));
     }
   }
   return best||validateAnimationLesson(fallbackLesson(input));

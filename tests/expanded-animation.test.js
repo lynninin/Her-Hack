@@ -32,3 +32,9 @@ test('fallback source-based review is labelled honestly and is usable on network
  const result=await requestReviewAnimation({id:'atp',title:'ATP synthesis',summary:'ATP stores usable energy.',mistakes:[{prompt:'What produces ATP?',selected:'Nucleus',expected:'Cellular respiration'}]});
  assert.equal(result.fallback,true);assert.ok(result.steps.every(s=>s.panel.kind==='flow'));
 });
+test('salvages extra provider metadata and invalid geometry without rendering it',async()=>{
+ const {normalizeTeachingPlan}=await import('../backend/templateAnimations.js');
+ const raw={description:'Cellular process',steps:[1,2,3].map(n=>({description:'Explain state '+n,panel:{kind:'flow',heading:'Stage '+n,items:[{label:'Stage',value:String(n)}],debug:'ignored',data:{nodes:[{label:'Cell',x:500},{label:'Membrane'}],links:[{from:0,to:1,label:'transport'}],x:88}}}))};
+ const clean=normalizeTeachingPlan(raw);assert.ok(validTeachingPlan(clean));assert.ok(clean.steps.every(s=>s.panel.kind==='flow'));assert.equal(clean.steps[0].panel.data.x,undefined);assert.equal(clean.steps[0].panel.data.nodes[0].x,undefined);
+ raw.steps[0].panel.data.links[0].to=99;assert.equal(normalizeTeachingPlan(raw).steps[0].panel.kind,'guided');
+});

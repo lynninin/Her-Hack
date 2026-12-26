@@ -20,6 +20,45 @@ function answerSteps(context){
   return quizEvidence(context).map(e=>step('comparison','Return to your quiz',[item('Your answer',e.selected),item('Quiz answer key',e.expected)],
     trim(e.question+' — The quiz answer key gives: '+e.fullExpected,500)));
 }
+// The provider occasionally returns extra properties, missing optional
+// fields, oversized labels, or a partial storyboard. Keep meaningful text and
+// valid semantic diagrams, never raw geometry. Invalid data becomes a guided
+// step and is sent back for repair rather than throwing away all useful work.
+export function normalizeTeachingPlan(raw){
+  if(!raw||!Array.isArray(raw.steps))return null;
+  const steps=[];
+  const allowed={
+    plot:['expression','xMin','xMax'],vector:['matrix','vector'],motion:['left','right','mass','velocity','duration'],
+    rolling:['first','second','angle','length','radius','phase'],projectile:['speed','angle','height'],
+    pendulum:['length','amplitude'],wave:['amplitude','wavelength','frequency'],
+    flow:['nodes','links','focus'],bars:['values','unit']
+  };
+  for(const s of raw.steps.slice(0,5)){
+    if(!s||typeof s.description!=='string'||!s.description.trim())continue;
+    const p=s.panel||{},heading=trim(p.heading||s.heading||s.title||s.description,70),description=trim(s.description,360);
+    const items=Array.isArray(p.items)?p.items.slice(0,4).filter(i=>typeof i?.label==='string'&&typeof i?.value==='string'&&i.label.trim()&&i.value.trim()).map(i=>item(trim(i.label,32),trim(i.value,110))):[];
+    let kind=p.kind, data;
+    if(allowed[kind]&&p.data&&typeof p.data==='object'){
+      data=Object.fromEntries(allowed[kind].filter(k=>Object.hasOwn(p.data,k)).map(k=>[k,p.data[k]]));
+      if(kind==='flow'){
+        if(Array.isArray(data.nodes))data.nodes=data.nodes.map(n=>({label:trim(n?.label,24),...(typeof n?.detail==='string'&&n.detail.trim()?{detail:trim(n.detail,36)}:{})}));
+        if(Array.isArray(data.links))data.links=data.links.map(l=>({from:l?.from,to:l?.to,label:trim(l?.label,22)}));
+      }
+      if(kind==='bars'&&Array.isArray(data.values))data.values=data.values.map(v=>({label:trim(v?.label,20),amount:v?.amount}));
+    }
+    let panel={kind,heading,items:items.length?items:[item('Focus',trim(heading,110))],...(data?{data}:{})};
+    if(!validPanel(panel)){
+      panel={kind:'guided',heading,items:items.slice(0,2).length?items.slice(0,2):[item('Focus',trim(description,110))]};
+    }
+    if(!validPanel(panel))continue;
+    const formula=typeof s.formula==='string'&&s.formula.trim()?trim(s.formula,160):undefined;
+    if(steps.some(q=>q.description===description))continue;
+    steps.push({description,panel,...(formula?{formula}:{})});
+  }
+  if(steps.length<3)return null;
+  const description=trim(raw.description||raw.title||steps[0].description,300);
+  return {description,steps};
+}
 export function matchesTopic(input,plan){
   const title=input.question.match(/^Explain (.+?) in a short visual lesson/i)?.[1];
   if(!title)return true;
