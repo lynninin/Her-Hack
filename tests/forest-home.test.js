@@ -5,7 +5,7 @@ import {locations,trailY,WORLD_WIDTH,START_X,advancePosition} from '../frontend/
 test('opening is fullscreen and only reveals one destination at a time',()=>{
  const html=readFileSync('frontend/index.html','utf8');
  assert.equal(html,readFileSync('frontend/home.html','utf8'));
- assert.match(html,/id="forest-map"/);assert.match(html,/id="arrival" aria-live="polite" hidden/);
+ assert.match(html,/id="forest-map"/);assert.match(html,/id="arrival-back"/);assert.match(html,/id="arrival-continue"/);assert.match(html,/id="arrival" aria-live="polite" hidden/);
  assert.doesNotMatch(html,/trail-destinations|world-pin/);
  assert.deepEqual(Object.keys(locations),['battle','animation','forest']);
  const stops=Object.values(locations);
@@ -19,4 +19,13 @@ test('walking speed is independent of frame rate and stops exactly at the destin
  for(let i=0;i<240;i++)fast=advancePosition(fast,550,1/60);
  assert.equal(slow,550);assert.equal(fast,550);
  assert.equal(advancePosition(550,120,10),120);
+});
+
+test('destination pages include matching pixel scenes, transitions, and a return link',()=>{
+ for(const [path,kind] of [['frontend/battle.html','battle'],['frontend/animations/animation.html','cinema'],['frontend/forest/forest.html','estate']]){
+  const html=readFileSync(path,'utf8');
+  assert.ok(html.includes('data-location-scene="'+kind+'"'));
+  assert.match(html,/scene-transitions\.js/);
+  assert.match(html,/Go back/);
+ }
 });

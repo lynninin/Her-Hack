@@ -10,9 +10,14 @@
   <script type="module" src="./animation.js"></script>
     <link rel="stylesheet" href="../shared/theme.css">
     <link rel="stylesheet" href="../shared/v21.css"><script type="module" src="../shared/navigation.js"></script>
+  <link rel="stylesheet" href="../shared/location-scenes.css">
+  <link rel="stylesheet" href="../shared/scene-transitions.css">
+  <script type="module" src="../shared/location-scenes.js"></script>
+  <script type="module" src="../shared/scene-transitions.js"></script>
 </head>
 <body class="kf-page kf-animations">
-    <header data-kf-navigation></header>
+    <canvas class="location-backdrop" data-location-scene="cinema" aria-hidden="true"></canvas>
+<header data-kf-navigation></header>
   <a class="skip" href="#quest">Skip to quest</a>
   <header class="topbar" hidden>
     <div class="topbar-inner">
@@ -25,7 +30,7 @@
     <div class="journey-heading">
       
       <h1>Animation</h1>
-      <a href="../forest/forest.html#history" class="kf-secondary-link">Quiz history ↗</a>
+      <div class="location-header-actions"><a href="../index.html" class="kf-secondary-link">← Go back</a><a href="../forest/forest.html#history" class="kf-secondary-link">Quiz history ↗</a></div>
     </div>
 
     <section class="kf-results" id="battle-results" aria-label="Your battle results"></section>

@@ -20,3 +20,11 @@
 .game-noscript{position:absolute;top:65%;left:50%;transform:translateX(-50%);background:#284c35;color:white;padding:12px}.game-noscript a{color:white}
 @media(max-width:600px){.game-opening{top:15%}.game-opening h1{max-width:420px;margin-inline:auto!important}.game-brand{left:16px;font-size:.92rem}.arrival{top:15%}.walk-controls{justify-content:space-between;bottom:max(18px,env(safe-area-inset-bottom));width:calc(100% - 32px)}.walk-controls button{min-width:64px;height:56px}#walk-hint{max-width:170px;font-size:.75rem}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.arrival-actions{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+.arrival-actions button{border:2px solid #e1cf91;background:#f2e4ba;color:#28452f;box-shadow:0 4px 0 #75674b;padding:12px 21px;font-size:.98rem;font-weight:650;cursor:pointer;border-radius:3px}
+.arrival-actions button:hover{background:#fff2d2}
+.forest-game #forest-map{transition:transform .42s ease}
+.scene-departing .forest-game #forest-map{transform:scale(1.035)}
+.arrival-actions #arrival-back{background:#233e30;color:#f5eccd;border-color:#c5ba8e;box-shadow:0 4px 0 #172e24}
+.arrival-actions #arrival-back:hover{background:#43634a}
+@media(max-width:600px){.arrival-actions{gap:7px}.arrival-actions button,.arrival-actions a{font-size:.78rem;padding:10px 12px;gap:7px}}

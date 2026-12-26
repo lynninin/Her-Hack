@@ -1,13 +1,13 @@
 // Original pixel-art landscape. All landmarks share one continuous trail.
 export const locations = {battle:550,animation:1050,forest:1550};
 export const WORLD_WIDTH=1850, WORLD_HEIGHT=264, START_X=120;
-export function advancePosition(pos, target, seconds, speed=112) {
+export const WALK_SPEED=200;
+export function advancePosition(pos, target, seconds, speed=WALK_SPEED) {
   const delta=target-pos;
   return pos+Math.sign(delta)*Math.min(Math.abs(delta),Math.max(0,seconds)*speed);
 }
 export function trailY(x) { return Math.round(201 + 12*Math.sin((x+18)/49) + 6*Math.sin(x/23)); }
-export function initForestMap(canvas, {initialX=START_X,onPosition=()=>{}}={}) {
-  const ctx=canvas.getContext('2d'); if(!ctx)return;
+export function buildForestLandscape() {
   const W=WORLD_WIDTH,H=WORLD_HEIGHT;
   const scene=document.createElement('canvas'); scene.width=W;scene.height=H;
   const g=scene.getContext('2d');g.imageSmoothingEnabled=false;
@@ -80,6 +80,11 @@ export function initForestMap(canvas, {initialX=START_X,onPosition=()=>{}}={}) {
   // Foreground ferns, stones, wildflowers, and forest border.
   for(let i=0;i<690;i++){const x=rand()*W,y=trailY(x)+17+rand()*40;if(y>H)continue;if(i%5===0)shrub(x,y,.6+rand());else if(i%3===0)flower(x,y);else r(x,y,2,1,'#759252');}
   for(let x=-8;x<W;x+=35+Math.round(rand()*45))tree(x,270+rand()*11,1.03+rand()*.45,1);
+  return scene;
+}
+export function initForestMap(canvas, {initialX=START_X,onPosition=()=>{}}={}) {
+  const ctx=canvas.getContext('2d'); if(!ctx)return;
+  const W=WORLD_WIDTH,H=WORLD_HEIGHT,scene=buildForestLandscape();
   // Side-scrolling camera: the viewport is never wide enough to reveal two stops.
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let pos=Math.max(16,Math.min(W-16,initialX)), direction=0, facing=1, last=0, target=null;
@@ -94,11 +99,11 @@ export function initForestMap(canvas, {initialX=START_X,onPosition=()=>{}}={}) {
   function draw(time) {
     const dt=last?Math.min(2,(time-last)/1000):0;last=time;
     if(target!==null){direction=Math.sign(target-pos);if(direction)facing=direction;pos=advancePosition(pos,target,dt);if(pos===target){target=null;direction=0;}}
-    else if(direction){facing=direction;pos=Math.max(16,Math.min(W-16,pos+direction*112*dt));}
+    else if(direction){facing=direction;pos=Math.max(16,Math.min(W-16,pos+direction*WALK_SPEED*dt));}
     cameraX=Math.round(Math.max(0,Math.min(W-viewW,pos-viewW*.45)));
     cameraY=Math.round(Math.max(0,Math.min(H-viewH,trailY(pos)-viewH*.76)));
     ctx.drawImage(scene,cameraX,cameraY,viewW,viewH,0,0,viewW,viewH);
-    const x=Math.round(pos)-cameraX,y=trailY(pos)-cameraY,step=direction?Math.floor(time/105)%2:0;
+    const x=Math.round(pos)-cameraX,y=trailY(pos)-cameraY,step=direction?Math.floor(time/85)%2:0;
     const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x+(facing===1?a:-a-w),y+b,w,h);};
     rect(-5,3,11,3,'#52604488');rect(-3,-3+step,3,7,'#4c4738');rect(1,-3+(1-step),3,7,'#4c4738');
     rect(-5,-10,10,10,'#b47c44');rect(-3,-10,7,8,'#e2b45d');rect(-6,-9,3,6,'#6f6840');
