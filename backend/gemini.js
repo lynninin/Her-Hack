@@ -576,7 +576,7 @@ Requirements:
 - Keep ALL geometry extents and text within x [30,770], y [30,420]. Use a dedicated diagram area and separate caption area. Avoid overlapping labels, shapes, or edges. Never use a giant filled rectangle as a background or to cover existing elements.
 - For mathematics, use actual graphs (axes, tick labels, plotted numeric points using polyline) or geometric diagrams, not boxes containing formulas. Plot points computed from the provided function, verify the actual mathematics, and show sign changes when relevant. Use short formulas, at most 45 characters per line and fontSize 16–24; longer explanations belong only in step.description.
 - Polyline dimensions contain points (2–128 {x,y} relative coordinates) and strokeWidth (1–30). Use stable IDs when animating and no fill.
-- Use 3–6 meaningful steps, one new visual idea per step. Keep text brief and visibly separate.
+- Aim for 3–4 meaningful steps, one new visual idea per step. Use only essential objects (usually 4–8 per step); use around 12–32 curve points when sufficient for accuracy. Keep text brief and visibly separate. Add more only if required for a correct explanation.
 - Reuse the same object "id" and "type" across steps whenever an element moves, changes color/highlight, or animates.
 - Object "id" must match ^[A-Za-z][A-Za-z0-9_-]{0,63}$ and be unique within each step.
 - Object "color" must be a 6-digit hex string like "#83ad62".

@@ -17,7 +17,7 @@ function animationUrl(baseUrl) {
   return url.href
 }
 
-export async function requestAnimation({ question, conceptId, context }, { baseUrl = '', timeoutMs = 60_000 } = {}) {
+export async function requestAnimation({ question, conceptId, context }, { baseUrl = '', timeoutMs = 60_000, sessionId, keepalive = false } = {}) {
   if (typeof question !== 'string' || !question.trim()) {
     throw new Error('Enter a question to generate an animation.')
   }
@@ -29,6 +29,7 @@ export async function requestAnimation({ question, conceptId, context }, { baseU
   }
 
   const url = animationUrl(baseUrl)
+  const body = JSON.stringify(payload)
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   let response
@@ -36,8 +37,9 @@ export async function requestAnimation({ question, conceptId, context }, { baseU
   try {
     response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(payload),
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(sessionId ? { 'X-Animation-Session': sessionId } : {}) },
+      body,
+      keepalive: keepalive && new TextEncoder().encode(body).length < 60_000,
       // The public route uses server-side Gemini credentials.
       credentials: 'omit',
       signal: controller.signal,

@@ -14,6 +14,7 @@ import { readStudyQuest } from "./studyQuest.js";
 import { getBattle, saveBattle, summarize, clearBattle, getHistoricalBattle } from "../shared/learning.js";
 import { sampleQuiz } from "./sampleQuiz.js";
 import { recordStudyResults } from "../forest/database.js";
+import { requestReviewAnimation } from "../animations/reviewAnimation.js";
 
 // ==================================
 // INITIALIZE
@@ -329,6 +330,8 @@ async function showAnalysis(includeAI = true) {
         root.append(link, document.createTextNode(" "));
     }
     if (quizId === "local-sample" || !includeAI) return;
+    // Prepare just the first missed concept while the results are visible.
+    if (result.weak[0]) void requestReviewAnimation(result.weak[0], { prefetch: true }).catch(() => {});
     try {
         const analysis = await analyzeQuizResult(quiz.quizId, quiz.concepts, quiz.questions, answers);
         if (currentAttempt !== attempt || quiz.questions !== quizQuestions) return;

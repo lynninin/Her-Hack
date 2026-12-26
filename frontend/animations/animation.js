@@ -1,7 +1,7 @@
 import { createVisualRenderer, validateVisual } from './visualRenderer.js'
 import { drawScenery, drawGuide } from './pixelArt.js'
 import { loadVisualSchema, validatePlaygroundJson } from './playgroundValidation.js'
-import { requestAnimation } from './animationApi.js'
+import { requestReviewAnimation } from './reviewAnimation.js'
 import { getLatestBattle, getQuizHistory, getHistoricalBattle, summarize } from '../shared/learning.js'
 import { isAnimationReviewed, markAnimationReviewed } from '../forest/database.js'
 import { sampleQuiz } from '../games/sampleQuiz.js'
@@ -189,12 +189,11 @@ export async function loadAnimation(visualSpec, review = undefined) {
   get('lesson-content').hidden = true
   elements.title.textContent = review?.descriptor?.title || 'Animation'
   elements.description.textContent = ''
-  showLoadState('loading', 'Loading animation…')
+  showLoadState('loading', 'Preparing your animation…')
 
   try {
-    const spec = structuredClone(await visualSpec)
-    if (revision !== loadRevision) return false
-    const schema = await loadVisualSchema()
+    const [rawSpec, schema] = await Promise.all([visualSpec, loadVisualSchema()])
+    const spec = structuredClone(rawSpec)
     if (revision !== loadRevision) return false
     const errors = validatePlaygroundJson(spec, schema)
     if (errors.length) throw new Error(errors[0])
@@ -320,14 +319,7 @@ function renderBattleResults(autoSelect = false) {
       button.disabled = true
       try {
         const local = battle.quiz.quizId === 'local-sample' && sampleSources[concept.id] && loadSample(concept.id)
-        const response = local || requestAnimation({
-          conceptId: concept.id,
-          question: 'Explain ' + concept.title + ' in a short visual lesson addressing my mistakes.',
-          context: [concept.summary, ...concept.mistakes.map(m => `Question: ${m.prompt}\nI answered: ${m.selected}\nCorrect: ${m.expected}`)].filter(Boolean).join('\n')
-        }).then(spec => {
-          if (spec.conceptId !== concept.id) throw new Error('The generated lesson did not match the selected concept.')
-          return spec
-        })
+        const response = local || requestReviewAnimation(concept)
         const review = { subject: battle.quiz.subject, conceptId: concept.id, descriptor: concept }
         if (revision === reviewRevision) await loadAnimation(response, review)
       } catch { /* loadAnimation shows the error; clicking the button retries. */ }

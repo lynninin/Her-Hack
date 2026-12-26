@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import crypto from "node:crypto";
+import { createAnimationReuse } from "./animationReuse.js";
 import { fileURLToPath } from "node:url";
 import {
   extractPdfInfo,
@@ -247,11 +248,13 @@ app.post("/api/analyze", async (req, res) => {
 });
 
 
+const getAnimationLesson = createAnimationReuse(generateAnimationLesson);
+
 // 4. POST /api/animation — Generate Lynn's Knowledge Forest SVG lesson JSON
 app.post("/api/animation", async (req, res) => {
   try {
     const { question, conceptId = "", context = "" } = req.body || {};
-    const lesson = await generateAnimationLesson({ question, conceptId, context });
+    const lesson = await getAnimationLesson(req.get("X-Animation-Session"), { question, conceptId, context });
     return res.json(lesson);
   } catch (err) {
     if (err instanceof AnimationGenerationError) {
