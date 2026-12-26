@@ -1,5 +1,6 @@
 import { getSubjects, growthStage, growthLabel } from './database.js';
-import { getQuizHistory, summarize } from '../shared/learning.js';
+import { getQuizHistory } from '../shared/learning.js';
+import { renderQuizHistory } from './historyReview.js';
 import { formatAcademicText } from '../shared/academicNotation.js';
 
 const subjects = getSubjects(), history = getQuizHistory();
@@ -56,34 +57,8 @@ function renderWorld() {
   }
 }
 function renderHistory() {
-  const root = $('history-list');
-  $('history-count').textContent = `${history.length} attempts`;
-  if (!history.length) { root.append(element('p','No quizzes yet.','muted')); return; }
-  for (const [i,battle] of history.entries()) {
-    const result = summarize(battle.quiz,battle.answers);
-    const details = element('details',null,'history-entry');
-    const summary = element('summary');
-    const copy = element('div',null,'history-copy');
-    const when = battle.updatedAt ? new Date(battle.updatedAt).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : 'Earlier record';
-    copy.append(element('strong',battle.quiz.subject || 'Study Material'),element('small',`Quiz ${history.length-i} · ${when} · ${result.answered}/${result.total} answered${battle.phase === 'abandoned' ? ' · Incomplete' : battle.phase !== 'finished' ? ' · In progress' : ''}`));
-    summary.append(copy,element('span',`${result.accuracy}%`,'history-score')); details.append(summary);
-    const body = element('div',null,'history-detail');
-    body.append(element('p',`${result.correct}/${result.answered} correct`,'muted'));
-    for (const q of battle.quiz.questions) {
-      if (!Object.hasOwn(battle.answers,q.id)) continue;
-      const correct = battle.answers[q.id]===q.correctIndex;
-      const item=element('div',null,'history-question');
-      item.append(element('strong',(correct?'✓ ':'✕ ')+formatAcademicText(q.prompt,battle.quiz.subject)),element('small','Your answer: '+formatAcademicText(q.options[battle.answers[q.id]],battle.quiz.subject)));
-      if (!correct) item.append(element('small','Correct: '+formatAcademicText(q.options[q.correctIndex],battle.quiz.subject)));
-      body.append(item);
-    }
-    if (result.weak.length) {
-      const link=element('a','Review missed concepts →','kf-action');
-      link.href='../animations/animation.html?attempt='+encodeURIComponent(battle.attemptId); body.append(link);
-    }
-    const retry=element("a","Retry quiz","kf-outline"); retry.href="../battle.html?retry="+encodeURIComponent(battle.attemptId); body.append(retry);
-    details.append(body); root.append(details);
-  }
+  $('history-count').textContent = history.length + (history.length===1?' attempt':' attempts');
+  renderQuizHistory($('history-list'),history,new URLSearchParams(location.search).get('attempt'));
 }
 $('back-button').addEventListener('click',()=>{
   $('subject-page').hidden=true; $('world-page').hidden=false; $('island-container').querySelector('button')?.focus();

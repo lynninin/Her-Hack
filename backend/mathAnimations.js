@@ -114,7 +114,7 @@ export function polarRoseAreaLesson({question,context='',conceptId=''}) {
   const area=piRatio(aInt*aInt,4*n*scale*scale)
   const equation='r = '+fmt(a)+' '+kind+'('+n+'θ)'
   const cx=400,cy=225,size=168
-  const axes=[line('axis-x',cx-size-38,cy,2*size+76,0,'#becbc1',1.3),line('axis-y',cx,cy-size-29,0,2*size+58,'#becbc1',1.3),
+  const axes=[line('axis-x',cx-size-38,cy,2*size+76,0,'#6d8275',1.6),line('axis-y',cx,cy-size-29,0,2*size+58,'#6d8275',1.6),
     text('x-axis','x',cx+size+49,cy,16),text('y-axis','y',cx,cy-size-42,16)]
   function point(t, radiusScale=1){
     const r=fn(n*t)*size*radiusScale
@@ -125,7 +125,7 @@ export function polarRoseAreaLesson({question,context='',conceptId=''}) {
     const points=Array.from({length:65},(_,i)=>point(start+i*Math.PI/n/64))
     return shape('petal-'+index,'polyline',cx,cy,{points,strokeWidth:index===0?3.5:2,fillOpacity},color)
   }
-  const all=Array.from({length:petals},(_,i)=>petal(i,'#5b826a'))
+  const all=Array.from({length:petals},(_,i)=>petal(i,'#365d49'))
   const focus=()=>[...all.slice(1),petal(0,GREEN,.2)]
   const boundary=(id,t,label,offset)=>{
     const len=size*.97
