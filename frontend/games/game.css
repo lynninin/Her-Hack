@@ -1,0 +1,580 @@
+
+/* ==================================
+   GLOBAL
+================================== */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+    background: radial-gradient(
+        circle at center,
+        var(--kf-bg) 0%,
+        #263e2c 75%
+    );
+
+    color: white;
+    font-family: "Courier New", monospace;
+
+    display: flex;
+    justify-content: center;
+
+    padding: 30px 15px;
+}
+
+
+/* ==================================
+   GAME CONTAINER
+================================== */
+
+.game-container {
+    width: 100%;
+    max-width: 1000px;
+
+    background: var(--kf-paper);
+    border: 5px solid var(--kf-gold);
+
+    box-shadow:
+        0 0 10px var(--kf-gold),
+        0 0 30px var(--kf-wood);
+
+    padding: 25px;
+    text-align: center;
+}
+
+
+/* ==================================
+   HEADER
+================================== */
+
+.game-header {
+    margin-bottom: 30px;
+}
+
+.subtitle {
+    color: var(--kf-green);
+    font-size: 12px;
+    letter-spacing: 4px;
+    margin-bottom: 10px;
+}
+
+.game-header h1 {
+    color: var(--kf-gold);
+    font-size: clamp(28px, 5vw, 48px);
+
+    text-shadow:
+        4px 4px var(--kf-wood),
+        6px 6px black;
+}
+
+.animation-quests-link {
+    display: inline-block;
+    margin-top: 12px;
+    color: var(--kf-gold);
+    text-underline-offset: 0.25em;
+}
+
+.header-description {
+    color: var(--kf-muted);
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+
+/* ==================================
+   UPLOAD SECTION
+================================== */
+
+.upload-section {
+    background: var(--kf-panel);
+    border: 2px solid var(--kf-wood);
+    padding: 20px;
+    margin-bottom: 25px;
+}
+
+.upload-section h2 {
+    color: var(--kf-gold);
+    font-size: 17px;
+    margin-bottom: 12px;
+}
+
+.upload-section p {
+    color: var(--kf-muted);
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+#pdf-input {
+    width: 100%;
+    color: white;
+    padding: 12px;
+    border: 1px dashed var(--kf-border);
+    margin-bottom: 12px;
+}
+
+.upload-btn {
+    background: var(--kf-green);
+    color: white;
+    border: 2px solid var(--kf-green);
+    padding: 12px 25px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.upload-btn:hover {
+    background: var(--kf-wood);
+}
+
+#upload-message {
+    margin-top: 12px;
+}
+
+
+/* ==================================
+   HEALTH BARS
+================================== */
+
+.health-container {
+    display: flex;
+    justify-content: space-between;
+    gap: 25px;
+    margin-bottom: 20px;
+}
+
+.health-box {
+    flex: 1;
+    text-align: left;
+}
+
+.health-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.health-heading h3 {
+    font-size: 16px;
+    color: var(--kf-gold);
+}
+
+.health-heading span {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.health-box p {
+    color: var(--kf-muted);
+    font-size: 11px;
+    margin-top: 6px;
+}
+
+.health-track {
+    height: 22px;
+    background: #263e2c;
+    border: 2px solid white;
+    overflow: hidden;
+}
+
+.health-fill {
+    height: 100%;
+    width: 100%;
+    transition: width 0.5s ease;
+}
+
+.player-fill {
+    background: #22c55e;
+}
+
+.enemy-fill {
+    background: #ef4444;
+}
+
+
+/* ==================================
+   BATTLE ARENA
+   ONE COMPLETE IMAGE
+================================== */
+
+.game-arena {
+    width: 100%;
+    max-width: 850px;
+
+    height: 320px;
+
+    margin: 0 auto;
+
+    overflow: hidden;
+
+    border: 3px solid var(--kf-border);
+    background: #263e2c;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#arena-image {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+    object-position: center;
+}
+
+
+/* ==================================
+   IMAGE ANIMATIONS
+================================== */
+
+#arena-image.attacking {
+    animation: arenaAttack 0.45s ease;
+}
+
+#arena-image.hurt {
+    animation: arenaHurt 0.45s ease;
+}
+
+#arena-image.victory {
+    animation: arenaVictory 0.8s ease;
+}
+
+#arena-image.defeat {
+    animation: arenaDefeat 0.8s ease forwards;
+}
+
+@keyframes arenaAttack {
+    0%, 100% {
+        transform: translateX(0);
+    }
+
+    50% {
+        transform: translateX(8px);
+    }
+}
+
+@keyframes arenaHurt {
+    0%, 100% {
+        filter: brightness(1);
+        transform: translateX(0);
+    }
+
+    50% {
+        filter: brightness(0.7);
+        transform: translateX(5px);
+    }
+}
+
+@keyframes arenaVictory {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+@keyframes arenaDefeat {
+    to {
+        filter: grayscale(1);
+        opacity: 0.75;
+    }
+}
+
+
+/* ==================================
+   BATTLE MESSAGE
+================================== */
+
+.battle-message {
+    margin: 22px 0;
+}
+
+.game-message {
+    color: var(--kf-gold);
+    font-size: 20px;
+    margin-bottom: 12px;
+    text-shadow: 2px 2px var(--kf-wood);
+}
+
+.game-message.correct {
+    color: #4ade80;
+}
+
+.game-message.wrong {
+    color: #fb7185;
+}
+
+.victory-message {
+    color: var(--kf-gold);
+    font-size: 28px;
+    animation: arenaVictory 0.8s infinite;
+}
+
+.defeat-message {
+    color: #fb7185;
+    font-size: 28px;
+}
+
+#progress {
+    color: var(--kf-muted);
+    font-size: 13px;
+}
+
+
+/* ==================================
+   QUIZ
+================================== */
+
+.quiz-container {
+    background: var(--kf-panel);
+    border: 3px solid var(--kf-wood);
+    padding: 22px;
+    margin-top: 15px;
+}
+
+.quiz-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+
+    color: var(--kf-green);
+    font-size: 11px;
+    letter-spacing: 2px;
+
+    margin-bottom: 18px;
+}
+
+#question {
+    font-size: 19px;
+    line-height: 1.5;
+    color: white;
+    margin-bottom: 22px;
+}
+
+.options-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.answer-btn {
+    padding: 15px;
+    background: var(--kf-green);
+    border: 3px solid var(--kf-border);
+    color: white;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.answer-btn:hover:not(:disabled) {
+    background: var(--kf-wood);
+    border-color: var(--kf-gold);
+    transform: translateY(-3px);
+}
+
+.answer-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* ==================================
+   SCORE
+================================== */
+
+.score-section {
+    background: var(--kf-panel);
+    border: 2px solid #22c55e;
+    padding: 15px;
+    margin-top: 20px;
+}
+
+.score-section h3 {
+    color: #4ade80;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+#score {
+    color: white;
+    font-size: 13px;
+}
+
+
+/* ==================================
+   GAME CONTROLS
+================================== */
+
+.game-controls {
+    margin-top: 20px;
+}
+
+.start-btn,
+.restart-btn {
+    width: 100%;
+    max-width: 280px;
+
+    padding: 16px;
+
+    background: var(--kf-green);
+    color: white;
+
+    border: 3px solid var(--kf-gold);
+
+    font-family: inherit;
+    font-weight: bold;
+    font-size: 16px;
+
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.restart-btn {
+    background: #15803d;
+}
+
+.start-btn:hover:not(:disabled),
+.restart-btn:hover:not(:disabled) {
+    transform: scale(1.04);
+    filter: brightness(1.2);
+}
+
+.start-btn:disabled,
+.restart-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* ==================================
+   HIDDEN ELEMENTS
+================================== */
+
+[hidden] {
+    display: none !important;
+}
+
+
+/* ==================================
+   AI ANALYSIS
+================================== */
+
+.analysis-section {
+    margin-top: 25px;
+    padding: 20px;
+
+    background: var(--kf-panel);
+    border: 2px solid var(--kf-green);
+
+    text-align: left;
+    line-height: 1.7;
+}
+
+.study-quest-button {
+    margin-top: 8px;
+    padding: 6px 12px;
+    border: 2px solid var(--kf-gold);
+    background: var(--kf-green);
+    color: var(--kf-gold);
+    box-shadow: 2px 2px #0e0a18;
+    font: inherit;
+    cursor: pointer;
+}
+
+.analysis-section h3 {
+    color: var(--kf-gold);
+    margin-bottom: 12px;
+}
+
+.analysis-section h4 {
+    color: var(--kf-green);
+    margin-top: 15px;
+}
+
+.analysis-section p {
+    color: var(--kf-ink);
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+
+/* ==================================
+   FOOTER
+================================== */
+
+.game-footer {
+    margin-top: 25px;
+    color: var(--kf-border);
+    font-size: 11px;
+    letter-spacing: 3px;
+}
+
+
+/* ==================================
+   RESPONSIVE
+================================== */
+
+@media (max-width: 600px) {
+
+    body {
+        padding: 10px;
+    }
+
+    .game-container {
+        padding: 15px;
+    }
+
+    .health-container {
+        gap: 12px;
+    }
+
+    .health-heading h3 {
+        font-size: 12px;
+    }
+
+    .health-heading span {
+        font-size: 15px;
+    }
+
+    .game-arena {
+        height: 210px;
+    }
+
+    #question {
+        font-size: 16px;
+    }
+
+    .quiz-heading {
+        font-size: 9px;
+    }
+
+    .options-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Page layout and readable game text use the common forest theme. */
+.kf-battle .game-container { margin: 1.5rem auto; border: 2px solid var(--kf-wood); border-radius: var(--kf-radius); box-shadow: var(--kf-shadow); }
+.kf-battle .game-header h1, .kf-battle .game-message, .kf-battle .upload-section h2, .kf-battle .health-heading h3, .kf-battle .analysis-section h3 { color: var(--kf-green); text-shadow: none; }
+.kf-battle .animation-quests-link, .kf-battle #pdf-input, .kf-battle #question, .kf-battle #score { color: var(--kf-ink); }
+.kf-battle .health-track { border-color: var(--kf-wood); }
+.kf-battle .game-message.correct, .kf-battle .score-section h3 { color: #27643b; }
+.kf-battle .game-message.wrong { color: #a52e40; }
+.kf-battle .game-footer { color: var(--kf-muted); }
+.kf-battle .answer-btn:hover:not(:disabled), .kf-battle .upload-btn:hover { background: #456849; }
+.kf-battle .arena-image { border-radius: var(--kf-radius); }
+.kf-battle .game-container { width: calc(100% - 2rem); }

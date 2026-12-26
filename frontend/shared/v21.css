@@ -1,0 +1,99 @@
+/* V2.1: one quiet visual language for the three learning screens. */
+.kf-page{--kf-body:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--kf-heading:var(--kf-body);--kf-paper:#fffefa;--kf-bg:#f5f6ef;--kf-green:#2e5940;--kf-border:#dfe5d8;--kf-shadow:0 12px 32px #2a493409;font-family:var(--kf-body)}
+.kf-page :is(h1,h2,h3,button,input,select){font-family:var(--kf-body);letter-spacing:-.025em}
+.kf-page .kf-header .kf-nav-inner{min-height:65px}
+.kf-page :is(.game-header,.journey-heading,.page-header){display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 20px;padding:0}
+.kf-page :is(.game-header,.journey-heading,.page-header) h1{font-size:clamp(1.85rem,3.6vw,2.6rem);letter-spacing:-.045em;margin:0;font-weight:720}
+.kf-secondary-link{color:var(--kf-green);font-size:.9rem;font-weight:650;text-decoration:none}
+.kf-secondary-link:hover{text-decoration:underline}
+.kf-outline{display:inline-flex;align-items:center;justify-content:center;border:1px solid #cad7c1;border-radius:11px;background:#fffefa;color:#365740;padding:11px 16px;font-weight:650;text-decoration:none;cursor:pointer;line-height:1.25}
+.kf-outline:hover{background:#edf3e6}
+.kf-page progress{appearance:none;width:100%;height:7px;border:0;background:#e2e8dc;border-radius:99px;overflow:hidden}
+.kf-page progress::-webkit-progress-bar{background:#e2e8dc}
+.kf-page progress::-webkit-progress-value{background:#7ba464;border-radius:99px}
+.kf-page progress::-moz-progress-bar{background:#7ba464}
+.kf-battle .game-container,.kf-animations .journey,.kf-forest .forest-shell{max-width:1150px;padding-top:34px}
+.kf-battle .battle-stage-panel,.kf-battle .battle-study-panel,.kf-animations .quest-menu,.kf-animations .quest-panel,.kf-forest .stat-card,.history-panel{background:#fffefa;border:1px solid #e4e9de;box-shadow:var(--kf-shadow);border-radius:20px}
+.kf-battle .battle-layout{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px}
+.kf-battle .battle-stage-panel{padding:16px}.kf-battle .battle-study-panel{padding:24px}
+.kf-battle .game-arena{aspect-ratio:1.45}
+.kf-battle .health-heading{margin-bottom:5px}
+.kf-battle .health-heading h3,.kf-battle .quiz-heading,.kf-battle .score-section h3{font-size:.82rem;text-transform:none;letter-spacing:0}
+.kf-battle .health-track{height:8px}
+.kf-battle .upload-section{padding-bottom:15px}
+.kf-battle #pdf-input{width:100%;margin:4px 0 9px}
+.subject-field{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:.85rem;color:var(--kf-muted)}
+.subject-field input{flex:1;min-width:0;border:1px solid #dce3d5;border-radius:9px;background:#f7f8f3;padding:9px 11px;color:var(--kf-ink)}
+.kf-battle .upload-section #upload-message:empty{display:none}
+.kf-battle .quiz-heading{display:flex;justify-content:space-between;margin-bottom:5px}
+.kf-battle #quiz-progress{margin:0 0 14px}
+.kf-battle .answer-btn{background:#f6f7f2;font-weight:550;border-color:#e5e9df;padding:13px 15px}
+.kf-battle .score-section{background:#edf3e7;border:0}
+.kf-battle .analysis-section{margin-top:22px;border:0;padding:23px;border-radius:20px}
+.kf-battle .analysis-section h3{margin:0;font-size:1.1rem;text-transform:none}
+.kf-battle .quiz-result-score{font-size:3rem!important;line-height:1.1;font-weight:750;color:var(--kf-green);margin:12px 0 0}
+.kf-battle .result-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.kf-battle .result-actions a{margin:0}
+.kf-animations .kf-results{border:0;background:#e8f0df;padding:18px 20px;box-shadow:none;display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap;margin-bottom:20px}
+.kf-animations .kf-results h2{margin:0;font-size:1rem}.kf-animations .kf-results p{margin:0;font-size:.88rem}
+.kf-animations .kf-results .kf-review-list{flex-basis:100%;margin-top:2px}
+.kf-animations .kf-results button{font-weight:600;font-size:.86rem;border:0;background:#fffefa}
+.kf-animations .kf-results select{min-height:35px;max-width:100%;padding:4px 10px;border-radius:9px}
+.kf-animations .quest-grid{grid-template-columns:minmax(220px,250px) minmax(0,1fr)}
+.kf-animations .quest-button{border:0;background:#f5f7f0}
+.kf-animations .quest-button[aria-pressed=true]{background:#e2edd7;box-shadow:inset 3px 0 #679352}
+.kf-animations .quest-button strong{font-size:.94rem;line-height:1.3}
+.kf-animations .guide{border:0;padding:12px;background:#eff4e9}
+.kf-animations .guide-name{font-size:.82rem;color:var(--kf-muted)}
+.kf-animations .lesson-heading h2{font-size:1.5rem}
+.kf-animations .lesson-heading p{font-size:.9rem}
+.kf-animations .review-status{border:0;font-size:.9rem;padding:9px 13px}
+.kf-forest .statistics{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kf-forest .stat-card{padding:17px 20px}.kf-forest .stat-card h2{font-size:2rem;margin:6px 0 0;line-height:1.1}
+.kf-forest .stat-card p{font-size:.84rem;color:#586e58;font-weight:600}
+.kf-forest .section-heading h2{font-size:1.2rem}
+.kf-forest #world-page{min-height:240px;background:radial-gradient(ellipse at 50% 10%,#e8f3dc,#d4e7cf);border:0;margin-bottom:12px}
+.kf-forest #island-container{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:start;min-height:240px;padding:16px;gap:16px}
+.kf-forest .island{width:100%;max-width:300px;margin:auto;padding:0;background:none;border:0;filter:none}
+.kf-forest .island svg{width:100%;height:auto;display:block;max-height:215px}
+.kf-forest .island-label{margin:0;padding:13px;border:0;text-align:left;background:#fffefa}
+.kf-forest .island-label h2{font-size:1.1rem;margin:0;overflow-wrap:anywhere}
+.kf-forest .island-label p{margin:5px 0 7px;font-size:.8rem}
+.kf-forest .growth-legend{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:center;margin:0 0 22px}
+.kf-forest .growth-legend span{display:flex;align-items:center;font-size:.8rem;color:var(--kf-muted);gap:5px}
+.kf-forest .growth-legend img{width:30px;height:30px;object-fit:contain}
+.kf-forest .review-card{margin:0 0 22px;border:0;padding:16px 20px;background:#e9f0e1}
+.kf-forest .review-card .kf-action{margin-left:auto}
+.kf-forest #tree-container{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));width:100%;padding:14px;background:#edf3e3;border:0}
+.kf-forest .tree-tile{min-height:145px;border:0;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:4px;background:#fffefa;color:var(--kf-ink);padding:8px}
+.kf-forest .tree-tile p{font-size:.84rem;overflow-wrap:anywhere;margin:0}
+.kf-forest .tree-tile svg{width:80px;height:80px}
+.stage-label{font-size:.71rem;background:#e5eedb;color:#365b3b;padding:2px 7px;border-radius:99px}
+.history-panel{padding:23px;scroll-margin-top:95px}
+.history-panel .section-heading{margin-bottom:12px}
+#history-count,.muted{font-size:.85rem;color:var(--kf-muted)}
+.history-entry{border-top:1px solid #e4e9df}.history-entry summary{cursor:pointer;padding:15px 0;display:flex;align-items:center;gap:10px;list-style:none}
+.history-entry summary::after{content:'›';font-size:1.4rem;color:var(--kf-muted);margin-left:6px;transition:transform .2s}
+.history-entry[open] summary::after{transform:rotate(90deg)}
+.history-copy{flex:1;min-width:0;overflow-wrap:anywhere}.history-copy small,.history-question small{display:block;font-size:.8rem;color:var(--kf-muted)}
+.history-score{font-weight:750;color:#365d3b;background:#e5eedb;border-radius:9px;padding:7px 11px;font-variant-numeric:tabular-nums}
+.history-detail{padding:0 0 15px}
+.history-question{background:#f5f7f0;padding:12px;border-radius:9px;margin:8px 0;font-size:.9rem}
+.history-question small{margin-top:5px}
+@media(max-width:850px){.kf-battle .battle-layout,.kf-animations .quest-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.kf-battle .game-container,.kf-animations .journey,.kf-forest .forest-shell{padding:20px 15px}.kf-battle .battle-study-panel{padding:17px}.kf-forest .statistics{grid-template-columns:repeat(2,minmax(0,1fr))}.kf-forest .stat-card:last-child{grid-column:auto}.kf-forest #island-container{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:12px}.kf-forest .island-label{padding:10px}.kf-forest .review-card{flex-wrap:wrap}.history-panel{padding:16px}}
+/* Focus on answering during play; put scores and next actions above the fold. */
+.kf-battle.is-playing #upload,.kf-battle.is-playing .game-controls,.kf-battle.is-finished #upload,.kf-battle.is-finished .quiz-container,.kf-battle.is-finished .score-section,.kf-battle.is-finished #start-btn{display:none}
+.kf-battle.is-playing .quiz-container{padding-top:0}
+.kf-battle.is-finished .battle-study-panel{display:flex;flex-direction:column;gap:16px}
+.kf-battle.is-finished .analysis-section{margin:0;padding:0;box-shadow:none;order:-1;background:none}
+.kf-battle.is-finished .game-controls{margin:0}
+.kf-battle .analysis-section .result-actions{gap:8px}
+.kf-battle .analysis-section .result-actions>*{flex:1 1 auto;text-align:center}
+.kf-battle .analysis-section .result-actions #new-quiz-btn{order:-1;background:#2e5940;color:white;border-color:#2e5940}
+.kf-battle .analysis-section .result-actions>a.kf-action{background:#e5eedb;color:#2e5940;border-color:#d5e2c9}
+.history-detail>.kf-outline{margin-left:8px}
+
+/* Only the selected quiz review queue drives the animation player. */
+.kf-animations .quest-grid{grid-template-columns:minmax(0,1fr)}
+.kf-animations .quest-panel{width:100%;max-width:900px;margin:0 auto}

@@ -1,0 +1,30 @@
+@font-face{font-family:Lora;src:url('fonts/lora-regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Lora;src:url('fonts/lora-bold.ttf') format('truetype');font-weight:700;font-display:swap}
+.kf-home{--kf-heading:Lora,Georgia,"Times New Roman",serif;--kf-body:system-ui,-apple-system,"Segoe UI",sans-serif;background:#789760;margin:0;overflow:hidden;color:#f8f0d6}
+.forest-game{position:relative;isolation:isolate;width:100%;height:100vh;height:100dvh;overflow:hidden;touch-action:none;background:#819866}
+#forest-map{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.game-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#152d25aa 0%,#152d2520 32%,transparent 52%,transparent 80%,#152d25a6 100%)}
+.game-opening{position:absolute;top:12%;left:50%;transform:translateX(-50%);width:min(92%,850px);text-align:center;text-shadow:0 3px 3px #243d2f9c}
+.kf-home .game-opening h1{font-weight:700;font-size:clamp(2.8rem,7.7vw,6.5rem);letter-spacing:-.055em;line-height:1.07;margin:0 0 12px;color:#fff5d8;text-wrap:balance}
+.game-opening p{font-size:clamp(.86rem,1.7vw,1.13rem);margin:0 0 25px;color:#fff7e1;letter-spacing:.035em}
+.game-opening button,.arrival a{border:2px solid #e1cf91;background:#284c35;color:#fff6d9;box-shadow:0 4px 0 #142c22;padding:12px 23px;font-size:.98rem;font-weight:650;text-decoration:none;cursor:pointer;display:inline-flex;gap:20px;align-items:center;border-radius:3px}
+.game-opening button:hover,.arrival a:hover{background:#3d6544}
+.game-brand{position:absolute;top:max(18px,env(safe-area-inset-top));left:24px;text-decoration:none;font:700 1.05rem Lora,Georgia,serif;color:#fff5d8;text-shadow:0 2px 4px #18382b}
+.arrival{position:absolute;top:10%;left:50%;transform:translateX(-50%);width:min(90%,550px);text-align:center;text-shadow:0 2px 3px #172e24}
+.kf-home .arrival h2{font-size:clamp(2.5rem,6vw,4.1rem);line-height:1.08;margin:0 0 7px;font-weight:700;letter-spacing:-.045em;color:#fff5d8}
+.arrival p{margin:0 0 16px;color:#fff6db;font-size:.9rem}
+.walk-controls{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:15px;align-items:center;justify-content:center;width:min(94%,480px);color:#fcf5d7;text-shadow:0 2px 3px #18382b}
+.walk-controls button{border:1px solid #d9ca94;background:#233f30e8;color:#fff4d8;font-size:1.55rem;line-height:1;min-width:55px;height:51px;border-radius:6px;box-shadow:0 3px 0 #142f24;cursor:pointer;touch-action:none;user-select:none}
+.walk-controls button:active,.walk-controls button[aria-pressed=true]{background:#54784d;transform:translateY(2px);box-shadow:0 1px 0 #142f24}
+#walk-hint{font-size:.82rem;font-weight:550;text-align:center}
+.game-noscript{position:absolute;top:65%;left:50%;transform:translateX(-50%);background:#284c35;color:white;padding:12px}.game-noscript a{color:white}
+@media(max-width:600px){.game-opening{top:15%}.game-opening h1{max-width:420px;margin-inline:auto!important}.game-brand{left:16px;font-size:.92rem}.arrival{top:15%}.walk-controls{justify-content:space-between;bottom:max(18px,env(safe-area-inset-bottom));width:calc(100% - 32px)}.walk-controls button{min-width:64px;height:56px}#walk-hint{max-width:170px;font-size:.75rem}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.arrival-actions{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+.arrival-actions button{border:2px solid #e1cf91;background:#f2e4ba;color:#28452f;box-shadow:0 4px 0 #75674b;padding:12px 21px;font-size:.98rem;font-weight:650;cursor:pointer;border-radius:3px}
+.arrival-actions button:hover{background:#fff2d2}
+.forest-game #forest-map{transition:transform .42s ease}
+.scene-departing .forest-game #forest-map{transform:scale(1.035)}
+.arrival-actions #arrival-back{background:#233e30;color:#f5eccd;border-color:#c5ba8e;box-shadow:0 4px 0 #172e24}
+.arrival-actions #arrival-back:hover{background:#43634a}
+@media(max-width:600px){.arrival-actions{gap:7px}.arrival-actions button,.arrival-actions a{font-size:.78rem;padding:10px 12px;gap:7px}}

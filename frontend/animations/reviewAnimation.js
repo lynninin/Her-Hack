@@ -1,0 +1,70 @@
+import { requestAnimation } from './animationApi.js'
+import { validateVisual } from './visualRenderer.js'
+
+const CACHE_KEY = 'knowledge-forest:animation-cache-v1'
+const SESSION_KEY = 'knowledge-forest:animation-session-v1'
+const MAX_ENTRIES = 12
+const MAX_BYTES = 1_000_000
+const TTL_MS = 14 * 24 * 60 * 60 * 1000
+const pending = new Map()
+
+export function reviewPayload(concept) {
+  return {
+    conceptId: String(concept.id),
+    question: 'Explain ' + concept.title + (concept.mistakes.length ? ' in a short visual lesson addressing my mistakes.' : ' in a short visual lesson.'),
+    context: [concept.summary, ...concept.mistakes.map(m => `Question: ${m.prompt}\nI answered: ${m.selected}\nCorrect: ${m.expected}`)].filter(Boolean).join('\n')
+  }
+}
+
+function sessionId() {
+  try {
+    let id = sessionStorage.getItem(SESSION_KEY)
+    if (!id) {
+      id = crypto.randomUUID()
+      sessionStorage.setItem(SESSION_KEY, id)
+    }
+    return id
+  } catch { return undefined }
+}
+
+async function cacheId(payload) {
+  try {
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['visual-v2',payload])))
+    return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
+  } catch { return null }
+}
+function entries() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]')
+    return Array.isArray(saved) ? saved.filter(e => e && e.expires > Date.now()) : []
+  } catch { return [] }
+}
+function remember(key, spec) {
+  if (!key) return
+  try {
+    const list = [{ key, expires: Date.now() + TTL_MS, spec }, ...entries().filter(e => e.key !== key)].slice(0, MAX_ENTRIES)
+    while (list.length > 1 && JSON.stringify(list).length > MAX_BYTES) list.pop()
+    if (JSON.stringify(list).length <= MAX_BYTES) localStorage.setItem(CACHE_KEY, JSON.stringify(list))
+  } catch { /* Quiz storage is more important; generation still works. */ }
+}
+function checked(spec, payload) {
+  if (spec?.conceptId !== payload.conceptId) throw new Error('The generated lesson did not match the selected concept.')
+  return validateVisual(spec)
+}
+
+export async function requestReviewAnimation(concept, { prefetch = false } = {}) {
+  const payload = reviewPayload(concept)
+  const key = await cacheId(payload)
+  const cached = key && entries().find(e => e.key === key)
+  if (cached) {
+    try { return checked(cached.spec, payload) } catch { /* Corrupted entry: fetch again. */ }
+  }
+  const inflightKey = key || JSON.stringify(payload)
+  if (pending.has(inflightKey)) return pending.get(inflightKey)
+  const promise = requestAnimation(payload, { sessionId: sessionId(), keepalive: prefetch })
+    .then(spec => checked(spec, payload))
+    .then(spec => { remember(key, spec); return spec })
+    .finally(() => pending.delete(inflightKey))
+  pending.set(inflightKey, promise)
+  return promise
+}

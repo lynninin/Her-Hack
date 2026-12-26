@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#304d35">
+  <title>Animation Quests | Knowledge Forest</title>
+  <link rel="icon" href="./assets/forest-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./animation.css">
+  <script type="module" src="./animation.js"></script>
+    <link rel="stylesheet" href="../shared/theme.css">
+    <link rel="stylesheet" href="../shared/v21.css"><script type="module" src="../shared/navigation.js"></script>
+  <link rel="stylesheet" href="../shared/location-scenes.css">
+  <link rel="stylesheet" href="../shared/scene-transitions.css">
+  <link rel="stylesheet" href="./cinema.css">
+  <script type="module" src="../shared/location-scenes.js"></script>
+  <script type="module" src="../shared/scene-transitions.js"></script>
+</head>
+<body class="kf-page kf-animations">
+    <canvas class="location-backdrop" data-location-scene="cinema" aria-hidden="true"></canvas>
+<header data-kf-navigation></header>
+  <a class="skip" href="#quest">Skip to quest</a>
+  <header class="topbar" hidden>
+    <div class="topbar-inner">
+      <a class="brand" href="../home.html"><span class="brand-tree" aria-hidden="true"></span> Knowledge Forest</a>
+      <a class="back-link" id="quest-back-link" href="../home.html">Home</a>
+    </div>
+  </header>
+
+  <main class="journey" id="quest" tabindex="-1">
+    <div class="journey-heading">
+      
+      <h1>Animation</h1>
+      <div class="location-header-actions"><a href="../index.html" class="kf-secondary-link">← Go back</a><a href="../forest/forest.html#history" class="kf-secondary-link">Quiz history ↗</a></div>
+    </div>
+
+    <section class="kf-results" id="battle-results" aria-label="Your battle results"></section>
+    <div class="quest-grid">
+      <section class="quest-panel" id="lesson-panel" aria-label="Cinema screen">
+        <div class="stage">
+          <canvas class="scenery" id="scenery" width="200" height="112" aria-hidden="true"></canvas>
+          <svg id="lesson-svg" viewBox="0 0 800 450" role="img" aria-labelledby="svg-title svg-description">
+            <title id="svg-title">Educational animation</title>
+            <desc id="svg-description"></desc>
+          </svg>
+          <div class="cinema-message" id="animation-load-status" role="status" data-state="idle">Choose a concept</div>
+        </div>
+        <div id="lesson-content" hidden>
+        <div class="progress-row">
+          <span id="step-label">Step 0 / 0</span>
+          <progress id="step-progress" value="0" max="1" aria-label="Quest step"></progress>
+        </div>
+        <div class="controls" id="playback-controls" aria-label="Playback controls">
+          <button id="play" class="play" type="button" disabled>▶ Play</button>
+          <button id="previous" type="button" disabled>← Prev</button>
+          <button id="next" type="button" disabled>Next →</button>
+          <button id="replay" type="button" disabled>↺ Replay</button>
+          <label class="speed">Speed
+            <select id="speed" disabled>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+            </select>
+          </label>
+          <button id="study-quest-retry" type="button" hidden>Retry animation</button>
+          <a class="kf-action" href="../forest/forest.html">My Forest</a>
+          <a id="study-quest-practice" href="../battle.html#practice" hidden>Continue to practice</a>
+        </div>
+        <header class="lesson-heading">
+          <h2 id="lesson-title">Choose a concept</h2>
+          <p id="lesson-description" role="status"></p>
+        </header>
+        <ul id="diagram-notes" class="diagram-notes" aria-label="Additional diagram notes" hidden></ul>
+        <div class="guide">
+          <canvas id="guide-portrait" width="42" height="42" role="img" aria-label="Pip, a forest guide wearing a green cap"></canvas>
+          <div>
+            <p class="guide-name">Pip <span></span></p>
+            <p id="step-description" aria-live="polite">Select a concept to begin.</p>
+            <p id="step-formula" class="step-formula" hidden></p>
+          </div>
+        </div>
+
+        <p id="review-status" class="review-status" role="status" hidden></p>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

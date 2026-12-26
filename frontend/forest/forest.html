@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Forest | Knowledge Forest</title>
+  <link rel="stylesheet" href="forest.css"><link rel="stylesheet" href="../shared/theme.css"><link rel="stylesheet" href="../shared/v21.css"><link rel="stylesheet" href="history.css">
+  <script type="module" src="../shared/navigation.js"></script><link rel="icon" href="../animations/assets/forest-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../shared/location-scenes.css">
+  <link rel="stylesheet" href="../shared/scene-transitions.css">
+  <script type="module" src="../shared/location-scenes.js"></script>
+  <script type="module" src="../shared/scene-transitions.js"></script>
+</head>
+<body class="kf-page kf-forest">
+<canvas class="location-backdrop" data-location-scene="estate" aria-hidden="true"></canvas>
+<header data-kf-navigation></header>
+<main class="forest-shell">
+  <header class="page-header"><h1>My Forest</h1><div class="location-header-actions"><a class="kf-secondary-link" href="../index.html">← Go back</a><a class="kf-action" href="../battle.html?new=1">+ New quiz</a></div></header>
+  <section class="statistics" aria-label="Learning statistics">
+    <div class="stat-card"><p>Concepts learned</p><h2 id="learned-count">0</h2></div>
+    <div class="stat-card"><p>Mastered</p><h2 id="mastered-count">0</h2></div>
+    <div class="stat-card"><p>Reviewed</p><h2 id="streak">0</h2></div>
+    <div class="stat-card"><p>Quizzes</p><h2 id="quiz-count">0</h2></div>
+  </section>
+  <div class="section-heading"><h2>Your islands</h2><a class="kf-secondary-link" href="#history">Quiz history ↓</a></div>
+  <section id="world-page" aria-label="Subject islands"><canvas class="estate-garden" data-location-scene="estate" aria-hidden="true"></canvas><div id="island-container"></div></section>
+  <section id="subject-page" hidden>
+    <button id="back-button" class="kf-outline">← All islands</button>
+    <h2 id="subject-title"></h2><p id="subject-progress"></p><div id="tree-container"></div>
+    <p id="concept-details" aria-live="polite">Select a tree to view its progress.</p>
+  </section>
+  <div class="growth-legend" aria-label="Growth stages">
+    <span><img src="assets/trees/seed.png" alt="">Discovered</span>
+    <span><img src="assets/trees/sprout.png" alt="">Practiced</span>
+    <span><img src="assets/trees/sapling.png" alt="">Reviewed</span>
+    <span><img src="assets/trees/tree.png" alt="">Mastered</span>
+  </div>
+  <section class="review-card"><img class="review-icon" src="assets/icons/watering-can.png" alt=""><div class="review-text"><h3>Ready to review</h3><p id="review-count"></p></div><a class="kf-action" href="../animations/animation.html">Review →</a></section>
+  <section id="history" class="history-panel"><div class="section-heading"><h2>Quiz history</h2><span id="history-count"></span></div><div id="history-list"></div></section>
+</main>
+<script type="module" src="forest.js"></script>
+</body>
+</html>
