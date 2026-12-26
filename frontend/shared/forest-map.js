@@ -19,6 +19,18 @@ export function advancePosition(pos, target, seconds, speed=WALK_SPEED) {
   const delta=target-pos;
   return pos+Math.sign(delta)*Math.min(Math.abs(delta),Math.max(0,seconds)*speed);
 }
+export function cameraViewport(width,height) {
+  const scale=Math.max(width/MAX_VIEW_WIDTH,height/WORLD_HEIGHT);
+  const scaledWidth=Math.ceil(WORLD_WIDTH*scale),scaledHeight=Math.ceil(WORLD_HEIGHT*scale);
+  const scaleX=scaledWidth/WORLD_WIDTH,scaleY=scaledHeight/WORLD_HEIGHT;
+  const viewW=width/scaleX,viewH=height/scaleY;
+  // Fixed vertical framing: the avatar follows the winding ground, not the entire viewport.
+  const y=Math.max(0,Math.min(WORLD_HEIGHT-viewH,201-viewH*.76));
+  return {scaledWidth,scaledHeight,scaleX,scaleY,viewW,viewH,y};
+}
+export function cameraTargetX(pos,viewW){
+  return Math.max(0,Math.min(WORLD_WIDTH-viewW,pos-viewW*.45));
+}
 export function trailY(x) { return Math.round(201 + 12*Math.sin((x+18)/49) + 6*Math.sin(x/23)); }
 export function buildForestLandscape() {
   const W=WORLD_WIDTH,H=WORLD_HEIGHT;
@@ -101,30 +113,42 @@ export function initForestMap(canvas, {initialX=START_X,onPosition=()=>{}}={}) {
   // Side-scrolling camera: the viewport is never wide enough to reveal two stops.
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let pos=Math.max(16,Math.min(W-16,initialX)), direction=0, facing=1, last=0, target=null;
-  let viewW=480,viewH=264, cameraX=0,cameraY=0;
+  let viewport, cameraX=0, scaled=null;
   function resize(){
-    const width=canvas.clientWidth||innerWidth,height=canvas.clientHeight||innerHeight;
-    const scale=Math.max(width/MAX_VIEW_WIDTH,height/H);
-    viewW=Math.max(1,Math.round(width/scale));viewH=Math.max(1,Math.round(height/scale));
-    canvas.width=viewW;canvas.height=viewH;ctx.imageSmoothingEnabled=false;
+    const width=Math.max(1,Math.round(canvas.clientWidth||innerWidth)),height=Math.max(1,Math.round(canvas.clientHeight||innerHeight));
+    viewport=cameraViewport(width,height);
+    canvas.width=width;canvas.height=height;ctx.imageSmoothingEnabled=false;
+    cameraX=cameraTargetX(pos,viewport.viewW);
+    // Rasterize at the viewport's pixel scale once. Each frame then pans whole screen pixels,
+    // not coarse world pixels, avoiding visible stepping while preserving crisp pixel shapes.
+    scaled=null;
+    if(viewport.scaledWidth<=16000&&viewport.scaledWidth*viewport.scaledHeight<=16000000){
+      scaled=document.createElement('canvas');scaled.width=viewport.scaledWidth;scaled.height=viewport.scaledHeight;
+      const layer=scaled.getContext('2d');layer.imageSmoothingEnabled=false;
+      layer.drawImage(scene,0,0,scaled.width,scaled.height);
+    }
   }
   resize();window.addEventListener('resize',resize);
   function draw(time) {
     const dt=last?Math.min(2,(time-last)/1000):0;last=time;
     if(target!==null){direction=Math.sign(target-pos);if(direction)facing=direction;pos=advancePosition(pos,target,dt);if(pos===target){target=null;direction=0;}}
     else if(direction){facing=direction;pos=Math.max(16,Math.min(W-16,pos+direction*WALK_SPEED*dt));}
-    cameraX=Math.round(Math.max(0,Math.min(W-viewW,pos-viewW*.45)));
-    cameraY=Math.round(Math.max(0,Math.min(H-viewH,trailY(pos)-viewH*.76)));
-    ctx.drawImage(scene,cameraX,cameraY,viewW,viewH,0,0,viewW,viewH);
-    const x=Math.round(pos)-cameraX,y=trailY(pos)-cameraY,step=direction?Math.floor(time/85)%2:0;
-    const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x+(facing===1?a:-a-w),y+b,w,h);};
+    const {scaleX,scaleY,viewW,viewH,y:cameraY,scaledWidth,scaledHeight}=viewport;
+    const nextX=cameraTargetX(pos,viewW);
+    cameraX+= (nextX-cameraX)*(1-Math.exp(-dt*14));
+    if(Math.abs(nextX-cameraX)<.12)cameraX=nextX;
+    const ox=Math.round(cameraX*scaleX),oy=Math.round(cameraY*scaleY);
+    if(scaled)ctx.drawImage(scaled,ox,oy,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
+    else ctx.drawImage(scene,-ox,-oy,scaledWidth,scaledHeight);
+    const x=pos*scaleX-ox,y=trailY(pos)*scaleY-oy,step=direction?Math.floor(time/85)%2:0;
+    const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x+(facing===1?a:-a-w)*scaleX),Math.round(y+b*scaleY),Math.ceil(w*scaleX),Math.ceil(h*scaleY));};
     rect(-5,3,11,3,'#52604488');rect(-3,-3+step,3,7,'#4c4738');rect(1,-3+(1-step),3,7,'#4c4738');
     rect(-5,-10,10,10,'#b47c44');rect(-3,-10,7,8,'#e2b45d');rect(-6,-9,3,6,'#6f6840');
     rect(-3,-17,7,8,'#edd0a0');rect(-5,-19,11,4,'#654e36');rect(-3,-21,7,3,'#8e7044');rect(2,-14,1,1,'#46382d');
     if(!reduced.matches){for(let i=0;i<Math.ceil(W/37);i++){
-      const mote=fireflyPosition(i,time),px=mote.x-cameraX,py=mote.y-cameraY;
-      if(px < -2 || px > viewW || py < -2 || py > viewH) continue;
-      ctx.fillStyle=i%2?'#f6df9b99':'#e7ebacaa';ctx.fillRect(Math.round(px),Math.round(py),2,2);
+      const mote=fireflyPosition(i,time),px=mote.x*scaleX-ox,py=mote.y*scaleY-oy;
+      if(px < -2*scaleX || px > canvas.width || py < -2*scaleY || py > canvas.height) continue;
+      ctx.fillStyle=i%2?'#f6df9b99':'#e7ebacaa';ctx.fillRect(Math.round(px),Math.round(py),Math.ceil(2*scaleX),Math.ceil(2*scaleY));
     }}
     onPosition(pos);
     requestAnimationFrame(draw);

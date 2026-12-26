@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {locations,trailY,WORLD_WIDTH,START_X,advancePosition,MAX_VIEW_WIDTH,migrateTrailPosition,fireflyPosition} from '../frontend/shared/forest-map.js';
+import {locations,trailY,WORLD_WIDTH,START_X,advancePosition,MAX_VIEW_WIDTH,migrateTrailPosition,fireflyPosition,cameraViewport,cameraTargetX} from '../frontend/shared/forest-map.js';
 test('opening is fullscreen and only reveals one destination at a time',()=>{
  const html=readFileSync('frontend/index.html','utf8');
  assert.equal(html,readFileSync('frontend/home.html','utf8'));
@@ -38,4 +38,15 @@ test('fireflies drift around fixed world positions independent of the camera',()
  assert.ok(Math.abs(a.x-b.x)<10&&Math.abs(a.y-b.y)<8);
  assert.equal(a.x-100-(a.x-200),100);
  assert.deepEqual(fireflyPosition(12,1000),a);
+});
+
+test('camera keeps vertical framing fixed and scrolls smoothly across the landscape',()=>{
+ for(const [w,h] of [[1366,930],[390,844],[1920,1080]]){
+  const camera=cameraViewport(w,h);
+  assert.ok(camera.y>=0&&camera.y+camera.viewH<=264+1e-8);
+  const x1=cameraTargetX(500,camera.viewW),x2=cameraTargetX(500.2,camera.viewW);
+  assert.ok(Math.abs(x2-x1-.2)<1e-8);
+  assert.ok(camera.viewW<=MAX_VIEW_WIDTH);
+  assert.ok(cameraViewport(w,h).y===camera.y);
+ }
 });
