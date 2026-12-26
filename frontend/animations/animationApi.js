@@ -64,7 +64,7 @@ export async function requestAnimation({ question, conceptId, context }, { baseU
   }
 
   if (!response.ok) {
-    const detail = response.status < 500 && typeof data?.error === 'string'
+    const detail = (response.status < 500 || data?.error === 'The generated lesson did not contain a usable curve. Please retry.') && typeof data?.error === 'string'
       ? data.error.trim().slice(0, 300)
       : ''
     throw new Error('Animation backend returned HTTP ' + response.status + '.' + (detail ? ' ' + detail : ''))

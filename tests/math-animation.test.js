@@ -53,3 +53,47 @@ test('animation endpoint returns computed cubic lesson without calling the model
     assert.equal(ajv(lesson),true);
   } finally { await new Promise(resolve=>server.close(resolve)); }
 });
+
+test('reported polar rose draws its four actual petals, correct bounds, shaded area and exact result',async()=>{
+  const {polarRoseAreaLesson}=await import('../backend/mathAnimations.js');
+  const {hasUsableCurve}=await import('../frontend/animations/lessonQuality.js');
+  const spec=polarRoseAreaLesson({question:'Explain area of petals',conceptId:'rose',context:'Question: Find the area of one petal of r = 3*cos(2theta).\nI answered: 9 * pi / 2\nCorrect: 9 * pi / 8'});
+  assert.ok(spec);assert.equal(ajv(spec),true);assert.deepEqual(validatePlaygroundJson(spec,schema),[]);assert.equal(validateVisual(spec),spec);
+  assert.ok(hasUsableCurve(spec));
+  const first=spec.steps[0], petals=first.objects.filter(o=>o.id.startsWith('petal-'));
+  assert.equal(petals.length,4);
+  for(const p of petals){
+    assert.equal(p.dimensions.points.length,65);
+    assert.deepEqual(p.dimensions.points[0],{x:0,y:0}); // -0 is geometrically equivalent
+    assert.deepEqual(p.dimensions.points.at(-1),{x:0,y:0});
+  }
+  const last=spec.steps.at(-1), chosen=last.objects.find(o=>o.id==='petal-0');
+  assert.ok(chosen.dimensions.fillOpacity>0);
+  assert.match(spec.steps[1].formula,/−π\/4 ≤ θ ≤ π\/4/);
+  assert.equal(last.formula,'A = 9π/8');
+  assert.match(last.description,/all 4 petals/);
+});
+test('rose template supports other sine/cosine coefficients and refuses ambiguous total-area tasks',async()=>{
+  const {polarRoseAreaLesson}=await import('../backend/mathAnimations.js');
+  const a=polarRoseAreaLesson({question:'Find area of one petal of r = 4 sin(3θ).'});
+  assert.ok(a);assert.equal(a.steps[0].objects.filter(o=>o.id.startsWith('petal-')).length,3);
+  assert.equal(a.steps[1].formula,'0 ≤ θ ≤ π/3');
+  assert.equal(a.steps.at(-1).formula,'A = 4π/3');
+  assert.equal(polarRoseAreaLesson({question:'Find total area of all petals of r=3cos(2θ)'}),null);
+  assert.equal(polarRoseAreaLesson({question:'Find area of one petal of r=3cos(2θ)+1'}),null);
+});
+test('empty axes or collinear fake curves do not pass the visual quality gate',async()=>{
+  const {requestsCurve,hasUsableCurve}=await import('../frontend/animations/lessonQuality.js');
+  assert.equal(requestsCurve('Area of one petal','r=3cos(2θ)'),true);
+  assert.equal(hasUsableCurve({steps:[{objects:[{type:'line'},{type:'text'}]}]}),false);
+  assert.equal(hasUsableCurve({steps:[{objects:[{type:'polyline',dimensions:{points:Array.from({length:8},(_,i)=>({x:i,y:i}))}}]}]}),false);
+});
+test('polar rose endpoint computes lesson independently of Gemini',async()=>{
+  const {app}=await import('../backend/server.js');
+  const server=app.listen(0,'127.0.0.1');
+  await new Promise(resolve=>server.once('listening',resolve));
+  try {
+    const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/animation',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:'Find the area of one petal of r = 3 cos(2θ).',conceptId:'reported-rose'})});
+    assert.equal(res.status,200);const s=await res.json();assert.equal(s.steps.at(-1).formula,'A = 9π/8');assert.ok(ajv(s));
+  } finally { await new Promise(resolve=>server.close(resolve)); }
+});

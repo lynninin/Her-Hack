@@ -2,12 +2,14 @@ import { createVisualRenderer, validateVisual } from './visualRenderer.js'
 import { drawScenery, drawGuide } from './pixelArt.js'
 import { loadVisualSchema, validatePlaygroundJson } from './playgroundValidation.js'
 import { requestReviewAnimation } from './reviewAnimation.js'
+import { requestAnimation } from './animationApi.js'
 import { formatAcademicText } from '../shared/academicNotation.js'
 import { getLatestBattle, getQuizHistory, getHistoricalBattle, summarize } from '../shared/learning.js'
 import { isAnimationReviewed, markAnimationReviewed } from '../forest/database.js'
 import { sampleQuiz } from '../games/sampleQuiz.js'
 import { createReviewTracker } from './reviewProgress.js'
 import { fitLessonToCanvas } from './sceneLayout.js'
+import { usesDiagramStage } from './lessonQuality.js'
 
 export const ANIMATION_COMPLETE_EVENT = 'animation:complete'
 
@@ -72,9 +74,12 @@ function updateControls() {
 }
 
 function announceStep() {
-  const { description } = lesson.steps[stepIndex]
+  const { description, formula } = lesson.steps[stepIndex]
   elements.step.textContent = formatAcademicText(description, activeReview?.subject)
-  elements.svgDescription.textContent = elements.step.textContent
+  const eq=get('step-formula')
+  eq.textContent=formula?formatAcademicText(formula,activeReview?.subject):''
+  eq.hidden=!formula
+  elements.svgDescription.textContent = [elements.step.textContent,eq.textContent].filter(Boolean).join(' ')
   updateControls()
 }
 
@@ -159,6 +164,7 @@ function chooseLesson(spec, review = sampleReview(spec)) {
   cancelFrame()
   renderer.reset()
   lesson = fitLessonToCanvas(spec)
+  elements.svg.closest('.stage').classList.toggle('is-diagram',usesDiagramStage(spec))
   completionSent = false
   playing = false
   rate = 1
@@ -269,6 +275,12 @@ async function loadSample(conceptId) {
 function start() {
   drawScenery(get('scenery'))
   drawGuide(get('guide-portrait'))
+  // A read-only demonstration of the computed example; never changes quiz or review state.
+  if(new URLSearchParams(location.search).get('example')==='polar-rose') {
+    get('battle-results').hidden=true
+    void loadAnimation(requestAnimation({conceptId:'polar-rose-area',question:'Find the area of one petal of r = 3 cos(2θ).',context:'Question: Find the area of one petal of r = 3 cos(2θ).\nI answered: 9π/2\nCorrect: 9π/8'})).catch(()=>{})
+    return
+  }
   renderBattleResults(true)
 }
 
@@ -355,6 +367,7 @@ if (renderer) {
   start()
   // Another tab can finish a quiz or review a concept while this page is open.
   window.addEventListener('storage', event => {
+    if(new URLSearchParams(location.search).get('example')==='polar-rose') return
     if (event.key === 'knowledge-forest:learning-v1') {
       resetLesson()
       renderBattleResults()

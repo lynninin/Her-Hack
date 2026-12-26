@@ -313,6 +313,12 @@
           "items": {
             "$ref": "#/$defs/visualObject"
           }
+        },
+        "formula": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Optional academic equation displayed below the diagram."
         }
       },
       "required": [
@@ -352,6 +358,12 @@
           "type": "number",
           "minimum": 1,
           "maximum": 30
+        },
+        "fillOpacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Optional translucent fill for a closed region."
         }
       },
       "required": [

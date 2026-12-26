@@ -23,7 +23,7 @@ export function validateVisual(spec) {
   const typesById = new Map()
   for (const [index, step] of spec.steps.entries()) {
     if (!step || !isText(step.description, 500) || !bounded(step.duration, 300, 30000) ||
-        !Array.isArray(step.objects) || step.objects.length > 60) {
+        !Array.isArray(step.objects) || step.objects.length > 60 || (step.formula !== undefined && !isText(step.formula,160))) {
       throw new Error('Invalid step ' + (index + 1) + '.')
     }
 
@@ -46,7 +46,7 @@ export function validateVisual(spec) {
           throw new Error('Invalid ' + dimension + ' on ' + object.id + '.')
         }
       }
-      if (object.type === 'polyline' && (!Array.isArray(object.dimensions.points) || object.dimensions.points.length < 2 || object.dimensions.points.length > 128 || object.dimensions.points.some(p => !bounded(p?.x,-1600,1600) || !bounded(p?.y,-1600,1600)))) {
+      if (object.type === 'polyline' && ((object.dimensions?.fillOpacity !== undefined && !bounded(object.dimensions.fillOpacity,0,1)) || !Array.isArray(object.dimensions.points) || object.dimensions.points.length < 2 || object.dimensions.points.length > 128 || object.dimensions.points.some(p => !bounded(p?.x,-1600,1600) || !bounded(p?.y,-1600,1600)))) {
         throw new Error('Invalid curve points on ' + object.id + '.')
       }
       if (object.type === 'text' && object.label === undefined) {
@@ -115,7 +115,9 @@ function paintDrawable(drawable, from, to, progress, opacity, subject) {
   } else if (type === 'polyline') {
     const fromPoints = from.dimensions.points, toPoints = to.dimensions.points
     const points = fromPoints.length === toPoints.length ? toPoints.map((p,i)=>[mix(fromPoints[i].x,p.x,progress),mix(fromPoints[i].y,p.y,progress)]) : (progress < .5 ? fromPoints : toPoints).map(p=>[p.x,p.y])
-    setAttributes(elements[0], { points: points.map(p=>p.join(',')).join(' '), fill:'none', stroke:color, 'stroke-width':dim('strokeWidth'), 'stroke-linecap':'round', 'stroke-linejoin':'round' })
+    const fillOpacity=mix(from.dimensions.fillOpacity??0,to.dimensions.fillOpacity??0,progress)
+    const closed=points.length>2 && Math.hypot(points[0][0]-points.at(-1)[0],points[0][1]-points.at(-1)[1])<0.01
+    setAttributes(elements[0], { points: points.map(p=>p.join(',')).join(' '), fill:closed&&fillOpacity>0?color:'none', 'fill-opacity':fillOpacity, stroke:color, 'stroke-width':dim('strokeWidth'), 'stroke-linecap':'round', 'stroke-linejoin':'round' })
   } else if (type === 'line' || type === 'arrow') {
     const dx = dim('dx')
     const dy = dim('dy')

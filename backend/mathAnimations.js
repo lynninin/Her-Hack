@@ -71,3 +71,88 @@ export function cubicInflectionLesson({question,context='',conceptId=''}) {
     step('The second derivative changes from '+leftSign+' to '+rightSign+' at x = '+fmt(x0)+'. The inflection point is ('+fmt(x0)+', '+fmt(y0)+').',[left,right,first,second,solve,solution,guide,marker,pointLabel,leftLabel,rightLabel,result])
   ]};
 }
+
+// Rose curves r = a cos(nθ) or a sin(nθ): compute geometry and the one-petal
+// integral from the original question. Unsupported forms fall back to the AI.
+function gcd(a,b){while(b){[a,b]=[b,a%b]}return Math.abs(a)}
+function piRatio(num,den){
+  const sign=num<0?'−':'',d=gcd(Math.abs(num),den), p=Math.abs(num)/d,q=den/d
+  if(!p)return '0'
+  return sign+(p===1?'':p)+'π'+(q===1?'':'/'+q)
+}
+function parseRose(source) {
+  const s=source.replace(/\\theta\b/gi,'θ').replace(/(?<![A-Za-z])theta\b/gi,'θ').replace(/\\(?:cos|sin)\b/g,m=>m.slice(1))
+    .replace(/\\(?:cdot|times)\b/g,'·').replace(/−|–/g,'-')
+  const match=s.match(/\br\s*=\s*(\d+(?:\.\d{1,3})?)\s*[*·×]?\s*(cos|sin)\s*\(\s*(\d+)\s*[*·×]?\s*θ\s*\)/i)
+  if(!match)return null
+  const tail=s.slice(match.index+match[0].length)
+  if(/^\s*(?:[+\-*/×·÷^]|\d|[a-z]\s*\()/i.test(tail))return null
+  const a=Number(match[1]), n=Number(match[3])
+  if(!(a>0&&a<=1000&&n>=2&&n<=8))return null
+  const decimal=match[1].split('.')[1]?.length||0, scale=10**decimal, aInt=Math.round(a*scale)
+  return {a,n,kind:match[2].toLowerCase(),aInt,scale}
+}
+function answeredPiRatio(context) {
+  const line=context.split('\n').find(row=>/^I answered:/i.test(row))
+  if(!line)return null
+  const raw=line.replace(/^I answered:\s*/i,'').trim().replace(/\\pi|\bpi\b/gi,'π').replace(/\s|\*|·|×/g,'')
+  const m=raw.match(/^(\d+(?:\.\d+)?)?π(?:\/(\d+(?:\.\d+)?))?$/)
+  if(!m||Number(m[2]||1)===0)return null
+  return {raw,multiple:Number(m[1]||1)/Number(m[2]||1)}
+}
+export function polarRoseAreaLesson({question,context='',conceptId=''}) {
+  const source=context.split('\n').find(row=>/^Question:/i.test(row)&&/\br\s*=/i.test(row))||question
+  // Do not silently solve a different task, such as total area or an intersection.
+  if(!/area/i.test(source)||!/\b(?:one|a|single|each)\s+(?:rose\s+)?(?:petal|loop)\b|\barea\s+of\s+(?:the\s+)?petal\b|\bpetal\s+area\b/i.test(source)||
+     /\b(?:total|entire|all petals|between|outside|intersection|overlap)\b/i.test(source))return null
+  const parsed=parseRose(source);if(!parsed)return null
+  const {a,n,kind,aInt,scale}=parsed
+  const fn=kind==='cos'?Math.cos:Math.sin
+  const lo=kind==='cos'?-Math.PI/(2*n):0, hi=kind==='cos'?Math.PI/(2*n):Math.PI/n
+  const loLabel=kind==='cos'?piRatio(-1,2*n):'0', hiLabel=kind==='cos'?piRatio(1,2*n):piRatio(1,n)
+  const petals=n%2===0?2*n:n
+  const area=piRatio(aInt*aInt,4*n*scale*scale)
+  const equation='r = '+fmt(a)+' '+kind+'('+n+'θ)'
+  const cx=400,cy=225,size=168
+  const axes=[line('axis-x',cx-size-38,cy,2*size+76,0,'#becbc1',1.3),line('axis-y',cx,cy-size-29,0,2*size+58,'#becbc1',1.3),
+    text('x-axis','x',cx+size+49,cy,16),text('y-axis','y',cx,cy-size-42,16)]
+  function point(t, radiusScale=1){
+    const r=fn(n*t)*size*radiusScale
+    return Math.abs(r)<1e-9?{x:0,y:0}:{x:r*Math.cos(t),y:-r*Math.sin(t)}
+  }
+  function petal(index,color,fillOpacity=0) {
+    const start=lo+index*Math.PI/n
+    const points=Array.from({length:65},(_,i)=>point(start+i*Math.PI/n/64))
+    return shape('petal-'+index,'polyline',cx,cy,{points,strokeWidth:index===0?3.5:2,fillOpacity},color)
+  }
+  const all=Array.from({length:petals},(_,i)=>petal(i,'#5b826a'))
+  const focus=()=>[...all.slice(1),petal(0,GREEN,.2)]
+  const boundary=(id,t,label,offset)=>{
+    const len=size*.97
+    const x=len*Math.cos(t), y=-len*Math.sin(t)
+    return [line(id,cx,cy,x,y,GOLD,2.4),text(id+'-label','θ = '+label,cx+x+offset[0],cy+y+offset[1],17,GOLD)]
+  }
+  const limits=[...boundary('start-ray',lo,loLabel,[-12,16]),...boundary('end-ray',hi,hiLabel,[12,-16])]
+  const tip=point((lo+hi)/2)
+  const tipMarker=shape('petal-tip','circle',cx+tip.x,cy+tip.y,{radius:4},GREEN)
+  const tipLabel=text('tip-label','r = '+fmt(a),cx+tip.x+(kind==='cos'?35:20),cy+tip.y+18,18,GREEN)
+  const sector=()=>{
+    const t=lo+(hi-lo)*.64
+    const span=(hi-lo)*.045
+    const points=[{x:0,y:0},...Array.from({length:12},(_,i)=>point(t-span+2*span*i/11)),{x:0,y:0}]
+    return shape('thin-sector','polyline',cx,cy,{points,strokeWidth:1.5,fillOpacity:.62},GOLD)
+  }
+  const selected=answeredPiRatio(context)
+  const onePetalMultiple=a*a/(4*n)
+  const wasWhole=selected && Math.abs(selected.multiple-onePetalMultiple*petals)<1e-9 && petals>1
+  const finalExplanation=wasWhole
+    ? 'Your answer '+selected.raw+' is the area of all '+petals+' petals. The question asks for only one petal, so divide the total by '+petals+'.'
+    : 'The area of one petal is '+area+'. Use only the interval that traces this petal exactly once, and keep the factor ½.'
+  const step=(description,formula,objects)=>({description,formula,duration:5000,objects:[...axes,...objects]})
+  return {conceptId:conceptId||'polar-rose-area',title:'Area of one rose petal',description:equation+' — trace one petal, identify its limits, then integrate.',renderer:'svg',steps:[
+    step('This is the actual polar curve. It has '+petals+' petals; the maximum distance from the origin is '+fmt(a)+'.',equation,all),
+    step('One petal begins and ends at the origin where r = 0. The highlighted petal is traced once between these two angles.',loLabel+' ≤ θ ≤ '+hiLabel,[...focus(),...limits,tipMarker,tipLabel]),
+    step('A thin polar sector has area dA = ½r² dθ. Add these sectors over the highlighted petal only. Integrating '+kind+'² over this interval gives π/'+(2*n)+'.','A = ½ ∫ '+fmt(a*a)+' '+kind+'²('+n+'θ) dθ,   θ ∈ ['+loLabel+', '+hiLabel+']',[...focus(),...limits,sector()]),
+    step(finalExplanation,'A = '+area,[...focus(),...limits,tipMarker,tipLabel])
+  ]}
+}
