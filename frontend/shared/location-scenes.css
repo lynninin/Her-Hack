@@ -34,8 +34,7 @@
 .kf-forest .stat-card{background:#fff9ed;border:1px solid #d0be88;border-radius:7px;box-shadow:0 3px 0 #60754e}
 .kf-forest .section-heading h2{color:#fff5de;text-shadow:0 2px 3px #19362a;font-family:var(--kf-type);font-weight:700;font-size:1.24rem}
 .kf-forest .section-heading>.kf-secondary-link{color:#fff7e0;background:#31523bdc;border:1px solid #b8c095;border-radius:4px;padding:6px 10px}
-.kf-forest #world-page{position:relative;isolation:isolate;min-height:340px;border:2px solid #c6b380;border-radius:8px;box-shadow:0 4px 0 #536c46;background:#cad79c}
-.estate-garden{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;pointer-events:none;z-index:-1}
+.kf-forest #world-page{position:relative;isolation:isolate;min-height:340px;border:2px solid #c6b380;border-radius:8px;box-shadow:0 4px 0 #536c46;background:#fff9ed}
 .kf-forest #island-container{position:relative;min-height:340px;align-items:center;padding:24px}
 .kf-forest .island-label{background:#fff9e6f5;border:1px solid #c8b783;border-radius:5px;box-shadow:0 3px 0 #687a4d;text-align:center}
 .kf-forest .island:hover{filter:brightness(1.08)}

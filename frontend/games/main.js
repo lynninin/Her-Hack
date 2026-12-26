@@ -134,7 +134,7 @@ function updateDisplay() {
 function renderQuestion() {
     const question = questionManager.getCurrentQuestion();
 
-    // No more questions: player wins if still alive
+    // No more questions: resolve victory from the complete quiz.
     if (!question) {
         endGame();
         return;
@@ -206,30 +206,19 @@ function handleAnswer(selectedIndex) {
         elements.gameMessage.textContent =
             "Correct!";
 
-        game.correctAnswer();
-
         updateArena("attacking");
 
     } else {
         elements.gameMessage.textContent =
             "Not quite!";
 
-        game.wrongAnswer();
-
         updateArena("hurt");
     }
 
+    const summary = summarize(currentQuiz(), scoreManager.getAnswers());
+    game.answer(summary, result.isCorrect);
     updateDisplay();
-
-    const state = game.getGameState();
-
-    persistBattle(state.status !== "playing" || scoreManager.getTotal() === quizQuestions.length ? "finished" : "playing");
-
-    // Check whether the player has lost
-    if (state.status === "gameover" || state.status === "victory") {
-        endGame();
-        return;
-    }
+    persistBattle(summary.answered === summary.total ? "finished" : "playing");
 
     // Wait for the battle animation
     setTimeout(() => {
@@ -247,7 +236,7 @@ function handleAnswer(selectedIndex) {
             answering = false;
             renderQuestion();
         } else {
-            // All questions completed and player is alive
+            // All questions completed; use the quiz result.
             endGame();
         }
 
@@ -265,22 +254,19 @@ async function endGame(save = true) {
     elements.questionNumber.textContent = `${scoreManager.getTotal()} / ${quizQuestions.length}`;
     setAnswerButtonsDisabled(true);
 
-    const state = game.getGameState();
-
-    if (state.playerHP > 0) {
-        game.status = "victory";
+    const result = summarize(currentQuiz(), scoreManager.getAnswers());
+    const outcome = game.finish(result);
+    if (outcome === "victory") {
         updateArena("victory");
-
-        elements.gameMessage.textContent =
-            "Victory!";
-
-    } else {
-        game.status = "gameover";
+        elements.gameMessage.textContent = "Victory!";
+    } else if (outcome === "gameover") {
         updateArena("defeat");
-
-        elements.gameMessage.textContent =
-            "Battle complete";
+        elements.gameMessage.textContent = "Defeat";
+    } else {
+        updateArena("standing");
+        elements.gameMessage.textContent = outcome === "draw" ? "Draw" : "Battle incomplete";
     }
+    updateDisplay();
 
     elements.questionText.textContent =
         "Quiz complete";
@@ -370,7 +356,6 @@ function restoreBattle() {
     ({ concepts, quizId, subject } = quiz);
     document.getElementById("subject-input").value = subject;
     document.getElementById("quiz-progress").max = quizQuestions.length;
-    game.damage = 100 / quizQuestions.length;
     if (phase === "ready") { restartGame(); return; }
     setScreen("playing");
     game.startGame();
@@ -382,10 +367,10 @@ function restoreBattle() {
         if (!Object.hasOwn(answers, q.id)) break;
         const correct = answers[q.id] === q.correctIndex;
         scoreManager.recordAnswer(q, answers[q.id], correct);
-        if (correct) game.correctAnswer(); else game.wrongAnswer();
         questionManager.nextQuestion();
     }
-    if (phase === "finished" || game.status !== "playing" || !questionManager.hasQuestions()) endGame(false);
+    game.syncResult(summarize(currentQuiz(), scoreManager.getAnswers()));
+    if (phase === "finished" || !questionManager.hasQuestions()) endGame(false);
     else {
         elements.gameMessage.textContent = "Battle resumed!";
         game.resetCharacterStates();
@@ -492,7 +477,6 @@ function startGame() {
     subject = quizId === "local-sample" ? "Sample practice" : (document.getElementById("subject-input").value.trim() || subject || "Study Material");
     document.getElementById("subject-input").value = subject;
     document.getElementById("subject-input").disabled = true;
-    game.damage = 100 / quizQuestions.length;
     setScreen("playing");
     game.startGame();
     persistBattle("playing");
