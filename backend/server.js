@@ -253,8 +253,8 @@ const getAnimationLesson = createAnimationReuse(generateAnimationLesson);
 // 4. POST /api/animation — Generate Lynn's Knowledge Forest SVG lesson JSON
 app.post("/api/animation", async (req, res) => {
   try {
-    const { question, conceptId = "", context = "" } = req.body || {};
-    const lesson = await getAnimationLesson(req.get("X-Animation-Session"), { question, conceptId, context });
+    const { question, conceptId = "", context = "", engine } = req.body || {};
+    const lesson = await getAnimationLesson(req.get("X-Animation-Session"), { question, conceptId, context, engine });
     return res.json(lesson);
   } catch (err) {
     if (err instanceof AnimationGenerationError) {

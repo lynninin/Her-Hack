@@ -1,3 +1,5 @@
+import { renderTemplateFrame } from './templateRenderer.js'
+import { validateTemplateLesson } from './templateContract.js'
 import { createVisualRenderer, validateVisual } from './visualRenderer.js'
 import { drawScenery, drawGuide } from './pixelArt.js'
 import { loadVisualSchema, validatePlaygroundJson } from './playgroundValidation.js'
@@ -85,11 +87,18 @@ function announceStep() {
 
 function enterStep(index, animated) {
   const from = currentObjects()
+  const previousPanel=lesson.steps[stepIndex].panel
   stepIndex = index
   reviewTracker?.visit(index)
   elapsed = 0
   finished = false
   const to = currentObjects()
+  if(lesson.presentation==='template'){
+    transition=undefined
+    renderTemplateFrame(get('template-screen'),lesson.steps[index].panel,{subject:activeReview?.subject,previous:previousPanel,animate:animated&&!reducedMotion.matches})
+    announceStep()
+    return
+  }
   const duration = animated && !reducedMotion.matches ? Math.min(620, lesson.steps[index].duration * 0.4) : 0
   transition = duration ? { from, to, duration, elapsed: 0 } : undefined
   renderer.draw(duration ? from : to, to, duration ? 0 : 1, activeReview?.subject)
@@ -159,10 +168,12 @@ function chooseLesson(spec, review = sampleReview(spec)) {
   get("lesson-panel").hidden = false
   get("lesson-content").hidden = false
   activeReview = review
-  reviewTracker = createReviewTracker(spec.steps.length)
+  reviewTracker = spec.fallback ? undefined : createReviewTracker(spec.steps.length)
   updateReviewStatus()
   cancelFrame()
   renderer.reset()
+  get('template-screen').hidden=spec.presentation!=='template'
+  elements.svg.closest('.stage').classList.toggle('template-stage',spec.presentation==='template')
   lesson = fitLessonToCanvas(spec)
   elements.svg.closest('.stage').classList.toggle('is-diagram',usesDiagramStage(spec))
   completionSent = false
@@ -194,6 +205,8 @@ function resetLesson() {
   reviewTracker = undefined
   get('lesson-content').hidden = true
   renderer.reset()
+  get('template-screen').hidden=true
+  elements.svg.closest('.stage').classList.remove('template-stage')
   elements.svgTitle.textContent = 'Educational animation'
   elements.svgDescription.textContent = ''
   showLoadState('idle', 'Choose a concept')
@@ -212,6 +225,7 @@ export async function loadAnimation(visualSpec, review = undefined) {
     const [rawSpec, schema] = await Promise.all([visualSpec, loadVisualSchema(), document.fonts?.load('400 22px Lora').catch(() => {})])
     const spec = structuredClone(rawSpec)
     if (revision !== loadRevision) return false
+    if(spec.presentation==='template')validateTemplateLesson(spec)
     const errors = validatePlaygroundJson(spec, schema)
     if (errors.length) throw new Error(errors[0])
 
@@ -229,14 +243,14 @@ export async function loadAnimation(visualSpec, review = undefined) {
 function moveStep(index) {
   cancelFrame()
   enterStep(index, true)
-  if (reviewTracker?.isComplete(index)) completeLesson()
+  if (reviewTracker?.isComplete(index)||(lesson.fallback&&index===lesson.steps.length-1)) completeLesson()
   if (playing || transition) requestFrame()
 }
 
 function replay() {
   cancelFrame()
   completionSent = false
-  reviewTracker = createReviewTracker(lesson.steps.length)
+  reviewTracker = lesson.fallback ? undefined : createReviewTracker(lesson.steps.length)
   playing = true
   enterStep(0, false)
   requestFrame()
@@ -278,6 +292,17 @@ function start() {
   drawScenery(get('scenery'))
   drawGuide(get('guide-portrait'))
   // A read-only demonstration of the computed example; never changes quiz or review state.
+  const example=new URLSearchParams(location.search).get('example')
+  const demo={
+    oop:{conceptId:'oop-example',question:'Explain Constructors and Destructors in a short visual lesson.'},
+    forces:{conceptId:'force-example',question:'Explain Balanced forces in a short visual lesson.'},
+    matrix:{conceptId:'matrix-example',question:'Explain Matrix transformation in a short visual lesson.',context:'Question: What does the matrix [[2,0],[0,1]] do to the vector (3,4)?\nI answered: (3,8)\nCorrect: (6,4)'}
+  }[example]
+  if(demo){
+    get('battle-results').hidden=true
+    void loadAnimation(requestAnimation(demo)).catch(()=>{})
+    return
+  }
   if(new URLSearchParams(location.search).get('example')==='finite-limit') {
     get('battle-results').hidden=true
     void loadAnimation(requestAnimation({conceptId:'finite-limit',question:"Evaluate the limit as x approaches 0 of (sin(x) − x) / x³ using L’Hôpital’s rule."})).catch(()=>{})
@@ -373,10 +398,9 @@ function renderBattleResults(autoSelect = false) {
     historyReplace(url)
     const revision=reviewRevision
     try {
-      const local=battle.quiz.quizId==='local-sample'&&sampleSources[concept.id]&&loadSample(concept.id)
-      const response=local||requestReviewAnimation({...concept, sourceQuestions: battle.quiz.questions.filter(q=>String(q.conceptId)===String(concept.id)).map(q=>q.prompt||q.question).filter(Boolean)})
+      const response=requestReviewAnimation({...concept, sourceQuestions: battle.quiz.questions.filter(q=>String(q.conceptId)===String(concept.id)).map(q=>q.prompt||q.question).filter(Boolean)})
       const review={subject:battle.quiz.subject,conceptId:concept.id,descriptor:concept}
-      if(revision===reviewRevision)await loadAnimation(response,review)
+      if(revision===reviewRevision){await loadAnimation(response,review);if(revision===reviewRevision&&lesson?.fallback)retry.hidden=false}
     } catch {if(revision===reviewRevision)retry.hidden=false}
   }
   select.addEventListener('change',loadConcept)
@@ -401,7 +425,7 @@ if (renderer) {
   start()
   // Another tab can finish a quiz or review a concept while this page is open.
   window.addEventListener('storage', event => {
-    if(['polar-rose','finite-limit'].includes(new URLSearchParams(location.search).get('example'))) return
+    if(['polar-rose','finite-limit','oop','forces','matrix'].includes(new URLSearchParams(location.search).get('example'))) return
     if (event.key === 'knowledge-forest:learning-v1') {
       resetLesson()
       renderBattleResults(true)

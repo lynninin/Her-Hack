@@ -21,7 +21,7 @@ export async function requestAnimation({ question, conceptId, context }, { baseU
   if (typeof question !== 'string' || !question.trim()) {
     throw new Error('Enter a question to generate an animation.')
   }
-  const payload = { question: question.trim() }
+  const payload = { question: question.trim(), engine: "v3" }
   for (const [name, value] of Object.entries({ conceptId, context })) {
     if (value === undefined) continue
     if (typeof value !== 'string') throw new Error(name + ' must be a string.')

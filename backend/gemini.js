@@ -1,3 +1,5 @@
+import {teachingResponseSchema} from "../frontend/animations/templateContract.js";
+import {compileTemplate,curatedTemplate,fallbackLesson,matchesTopic} from "./templateAnimations.js";
 import { readFileSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
 import { cubicInflectionLesson, polarRoseAreaLesson } from "./mathAnimations.js";
@@ -394,9 +396,9 @@ function animationUpstreamError(response, data) {
   return new AnimationGenerationError(502, message, diagnostic);
 }
 
-async function requestAnimationOutput(parts, { model, apiKey, signal }) {
+async function requestAnimationOutput(parts, { model, apiKey, signal, responseJsonSchema }) {
   // Newer Gemini models no longer accept custom sampling parameters.
-  const response = await requestGemini(parts, { model: encodeURIComponent(model), apiKey, signal });
+  const response = await requestGemini(parts, { model: encodeURIComponent(model), apiKey, signal, responseJsonSchema });
   let data;
   try {
     data = await response.json();
@@ -551,7 +553,7 @@ function validateAnimationLesson(lesson) {
  * Single function for Lynn's Knowledge Forest SVG animation lesson contract.
  * @param {{ question: string, conceptId?: string, context?: string }} input
  */
-export async function generateAnimationLesson({ question, conceptId = "", context = "" }) {
+export async function generateAnimationLesson({ question, conceptId = "", context = "", engine }) {
   if (typeof question !== "string" || !question.trim()) {
     throw new AnimationGenerationError(400, "question string is required.");
   }
@@ -566,8 +568,9 @@ export async function generateAnimationLesson({ question, conceptId = "", contex
   if (computed) {
     const requestedTitle = question.match(/^Explain (.+?) in a short visual lesson/i)?.[1];
     if (requestedTitle && requestedTitle.length <= 100) computed.title = requestedTitle;
-    return validateAnimationLesson(computed);
+    return validateAnimationLesson(engine === "v3" ? {...computed,engine:"v3",presentation:"computed"} : computed);
   }
+  if (engine === "v3") return generateTemplateV3({question,conceptId,context});
   const apiKey = getEnv("GEMINI_API_KEY")?.trim();
   if (!apiKey) {
     throw new AnimationGenerationError(503, "Animation generation is not configured.", { stage: "configuration" });
@@ -655,6 +658,36 @@ ${JSON.stringify(EXAMPLE_ANIMATION_LESSON)}
   }
   return validated;
 }
+// V3 uses one small semantic response. Model output never reaches the SVG renderer.
+async function generateTemplateV3(input) {
+  const curated=curatedTemplate(input);
+  if(curated)return validateAnimationLesson(curated);
+  const apiKey=getEnv("GEMINI_API_KEY")?.trim();
+  if(!apiKey)return fallbackLesson(input);
+  const prompt=`Teach the exact selected concept using the quiz context. Give 3–5 genuinely different concrete teaching states, not decorative labels. Return JSON only:
+{"description":"short overview","steps":[{"description":"one short explanation","formula":"optional equation or code (omit if none)","panel":{"kind":"state","heading":"short step name","items":[{"label":"short name","value":"concrete value or state"}]}}]}
+Allowed kinds: state (object, memory, physical quantities), sequence (algorithm or ordered stages), comparison (exactly two items), timeline (date/event entries), equation (successive math expressions), reaction (exactly two items: reactants and products), guided (one or two clear worked ideas when no genuine diagram fits).
+Items 1–4 per step (equation and guided maximum two), label <=32 characters, value <=110, heading <=70, description <=360, formula <=160, overview <=300. Include meaningful content and progression, not just topic headings. If graph cannot be computed from provided data use equation/guided and explain; do not invent coordinates. For programming show actual state and links; physics use quantities with units, chemistry show balanced reactions when known, humanities use accurate events/date relationships. Do not emit SVG, HTML, CSS, shapes, coordinates, dimensions, or code to execute. If uncertain use guided explanation and state uncertainty. Original quiz answers are not automatically verified.
+Selected question: ${input.question}
+Quiz context: ${input.context}`;
+  const signal=AbortSignal.timeout(25000);
+  try {
+    let plan;
+    const model=getGeminiModel();
+    try {plan=await requestAnimationOutput([textPart(prompt)],{model,apiKey,signal,responseJsonSchema:teachingResponseSchema});}
+    catch(error){
+      if(model!==LEGACY_ANIMATION_MODEL||error?.diagnostic?.upstreamStatus!==404)throw error;
+      plan=await requestAnimationOutput([textPart(prompt)],{model:REPLACEMENT_ANIMATION_MODEL,apiKey,signal,responseJsonSchema:teachingResponseSchema});
+    }
+    if(!matchesTopic(input,plan)||plan?.steps?.some(s=>s.panel?.kind==="force"))throw Error("Unverified lesson topic");
+    return validateAnimationLesson(compileTemplate(input,plan));
+  } catch {
+    // No malformed SVG, no invented curve, no extra model retry. An honest
+    // quiz recap remains available; users can retry generation when ready.
+    return validateAnimationLesson(fallbackLesson(input));
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Optional: one router so a single backend endpoint can call everything.
 // Usage: handleRequest({ action: "extractPdfInfo", pdfBase64: "..." })

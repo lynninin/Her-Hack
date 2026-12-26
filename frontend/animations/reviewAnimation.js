@@ -1,3 +1,4 @@
+import { validateTemplateLesson } from './templateContract.js'
 import { requestAnimation } from './animationApi.js'
 import { lessonQualityIssue } from './lessonQuality.js'
 import { validateVisual } from './visualRenderer.js'
@@ -30,7 +31,7 @@ function sessionId() {
 
 async function cacheId(payload) {
   try {
-    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['visual-v3',payload])))
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['semantic-v3',payload])))
     return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
   } catch { return null }
 }
@@ -51,6 +52,9 @@ function remember(key, spec) {
 function checked(spec, payload) {
   if (spec?.conceptId !== payload.conceptId) throw new Error('The generated lesson did not match the selected concept.')
   const validated = validateVisual(spec)
+  if(validated.engine!=='v3')throw new Error('Outdated animation format. Please retry.')
+  if(validated.presentation==='template')return validateTemplateLesson(validated)
+  if(validated.presentation!=='computed')throw new Error('Unknown animation format.')
   const issue = lessonQualityIssue(validated, payload.question, payload.context)
   if (issue) throw new Error('The lesson could not be verified. Please retry.')
   return validated
@@ -67,8 +71,16 @@ export async function requestReviewAnimation(concept, { prefetch = false } = {})
   if (pending.has(inflightKey)) return pending.get(inflightKey)
   const promise = requestAnimation(payload, { sessionId: sessionId(), keepalive: prefetch })
     .then(spec => checked(spec, payload))
-    .then(spec => { remember(key, spec); return spec })
+    .catch(() => localRecap(concept,payload))
+    .then(spec => { if(!spec.fallback)remember(key, spec); return spec })
     .finally(() => pending.delete(inflightKey))
   pending.set(inflightKey, promise)
   return promise
+}
+
+function localRecap(concept,payload){
+  const cut=(v,n)=>[...String(v||'').trim()].slice(0,n).join('')
+  const steps=concept.mistakes.slice(0,2).map(m=>({duration:6000,description:cut(m.prompt+' — Quiz answer key: '+m.expected,500),objects:[],panel:{kind:'comparison',heading:'Return to your quiz',items:[{label:'Your answer',value:cut(m.selected,110)||'No answer'},{label:'Quiz answer key',value:cut(m.expected,110)||'Unavailable'}]}}))
+  if(!steps.length)steps.push({duration:5000,description:cut(concept.summary,500)||'The animation service is unavailable. Please retry.',objects:[],panel:{kind:'guided',heading:'Review the concept',items:[{label:'Topic',value:cut(concept.title,110)||'Concept'},{label:'Next step',value:'Retry for a full explanation.'}]}})
+  return validateTemplateLesson({engine:'v3',presentation:'template',fallback:true,conceptId:payload.conceptId,title:cut(concept.title,100)||'Concept review',description:'Quiz recap · full animation unavailable. Retry for the explanation.',renderer:'svg',steps})
 }
