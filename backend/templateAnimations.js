@@ -1,7 +1,9 @@
+import {evidencePlan} from '../frontend/animations/offlineReview.js';
+import {kinematicsPlan} from '../frontend/animations/kinematics.js';
 import {rollingPlan} from '../frontend/animations/rollingLesson.js';
 import {vectorResult,sampleFunction} from '../frontend/animations/diagramMath.js';
 import {normalizeExpression} from '../frontend/shared/mathExpression.js';
-import {validTeachingPlan,validPanel} from '../frontend/animations/templateContract.js';
+import {validTeachingPlan,validPanel,diagramKinds} from '../frontend/animations/templateContract.js';
 import {createHash} from 'node:crypto';
 const trim=(s,n)=>[...String(s||'').trim()].slice(0,n).join('');
 const item=(label,value)=>({label,value});
@@ -28,23 +30,20 @@ export function matchesTopic(input,plan){
 }
 export function compileTemplate(input,plan,{fallback=false,includeQuiz=true}={}){
   if(!fallback&&!validTeachingPlan(plan))throw Error('Invalid teaching plan');
-  const hasDiagram=plan.steps.some(s=>['plot','vector','motion','rolling'].includes(s.panel.kind));
+  const hasDiagram=plan.steps.some(s=>diagramKinds.includes(s.panel.kind));
   const steps=[...plan.steps,...(includeQuiz&&!hasDiagram?answerSteps(input.context||''):[])];
   if(!steps.length||!steps.every(s=>validPanel(s.panel)))throw Error('Invalid panel');
   return {engine:'v3',presentation:'template',fallback,conceptId:input.conceptId||'v3-'+createHash('sha256').update(input.question).digest('hex').slice(0,16),title:titleFor(input.question),description:plan.description,renderer:'svg',
     steps:steps.map(s=>({...s,duration:Math.min(10000,Math.max(4000,2000+s.description.length*34)),objects:[]}))};
 }
 export function fallbackLesson(input){
-  const evidence=quizEvidence(input.context||'');
-  if(evidence.length)return compileTemplate(input,{description:'Quiz recap · an illustrated explanation is not available yet.',steps:answerSteps(input.context||'')},{fallback:true,includeQuiz:false});
-  const q=(input.context||'').match(/^Question:\s*(.+)/m)?.[1]||input.question;
-  return compileTemplate(input,{description:'The visual lesson is unavailable. This is a prompt recap, not a solved explanation.',steps:[step('guided','Review the question',[item('Topic',titleFor(input.question)),item('Focus','Try the animation again for an explanation.')],trim(q,500))]},{fallback:true,includeQuiz:false});
+  return compileTemplate(input,evidencePlan(input),{fallback:true,includeQuiz:false});
 }
 // Curated concrete examples. Never execute user or model code; these are
 // teaching simulations, explicitly distinguished from an unseen quiz snippet.
 export function curatedTemplate(input){
   const topic=titleFor(input.question);
-  let plan=rollingPlan(input);
+  let plan=rollingPlan(input)||kinematicsPlan(input);
   if(plan)return compileTemplate(input,plan);
   if(/constructors?\b/i.test(topic)&&/destructors?\b/i.test(topic)){
     plan={description:'C++ example: a Buffer owns a dynamically allocated array. Follow the object and its resource through their lifetimes.',steps:[
@@ -113,6 +112,23 @@ export function curatedTemplate(input){
       step('state','Check the balanced equation',[item('Hydrogen','12 → 12 atoms'),item('Oxygen','18 → 18 atoms')],'The net equation conserves carbon, hydrogen, and oxygen atoms. Light provides energy; it is not an atom source.','6 CO₂ + 6 H₂O → C₆H₁₂O₆ + 6 O₂')
     ]};
   }
+  if(plan&&/linked list/i.test(topic)&&/insert/i.test(topic)){
+    const layouts=[{nodes:[{label:'A'},{label:'B'},{label:'X',detail:'new node'}],links:[{from:0,to:1,label:'next'}],focus:2},
+      {nodes:[{label:'A'},{label:'X'},{label:'B'}],links:[{from:0,to:2,label:'next'},{from:1,to:2,label:'X.next'}],focus:1},
+      {nodes:[{label:'A'},{label:'X'},{label:'B'}],links:[{from:0,to:1,label:'next'},{from:1,to:2,label:'next'}],focus:1}];
+    plan.steps.forEach((s,i)=>{s.panel={...s.panel,kind:'flow',data:layouts[i]}});
+  }
+  if(plan&&/constructors?\b/i.test(topic)&&/destructors?\b/i.test(topic)){
+    const labels=[['Storage','Array absent','prepare'],['Buffer b','Heap array','owns'],['Buffer b','[9, 2, 3]','updates'],['Buffer ends','Array released','delete[]']];
+    plan.steps.forEach((s,i)=>{const [a,b,rel]=labels[i];s.panel={...s.panel,kind:'flow',data:{nodes:[{label:a},{label:b}],links:[{from:0,to:1,label:rel}],focus:1}}});
+  }
+  if(plan&&/historical timeline/i.test(topic)){
+    plan.steps.forEach((s,i)=>{s.panel={...s.panel,kind:'flow',data:{nodes:[{label:'1990'},{label:'2010'},{label:'2020'}],links:[{from:0,to:1,label:'20 years later'},{from:1,to:2,label:'10 years later'}],focus:i}}});
+  }
+  if(plan&&/^photosynthesis(?: process)?$/i.test(topic)){
+    const links=[{from:0,to:1,label:'light energy'},{from:1,to:2,label:'produces'}];
+    plan.steps.forEach((s,i)=>{s.panel={...s.panel,kind:'flow',data:{nodes:[{label:'CO₂ + H₂O',detail:'Reactants'},{label:'Photosynthesis',detail:'Chloroplast'},{label:'Sugar + O₂',detail:'Products'}],links,focus:i}}});
+  }
   return plan?compileTemplate(input,plan):null;
 }
 
@@ -128,7 +144,7 @@ export function checkDiagramGrounding(input,plan){
         s.panel={kind:'guided',heading:s.panel.heading,items:s.panel.items.slice(0,2)};
       }else if(!known)s.panel.heading=('Example: '+s.panel.heading).slice(0,70);
     }
-    if(['motion','vector','rolling'].includes(s.panel?.kind))s.panel.heading=('Example: '+s.panel.heading).slice(0,70);
+    if(['motion','vector','rolling','projectile','pendulum','wave','bars'].includes(s.panel?.kind))s.panel.heading=('Example: '+s.panel.heading).slice(0,70);
   }
   return plan;
 }

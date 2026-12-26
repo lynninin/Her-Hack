@@ -9,7 +9,7 @@ const input=(title)=>({question:'Explain '+title+' in a short visual lesson.',co
 test('curated lifecycle, linked-list, force, chronology, and reaction use meaningful concrete states without model geometry',()=>{
  for(const title of ['Constructors and Destructors','Linked list insertion','Balanced forces','Historical timeline','Photosynthesis']){
   const l=curatedTemplate(input(title));assert.ok(l,title);assert.equal(l.fallback,false);assert.equal(validateVisual(l),l);assert.equal(validateTemplateLesson(l),l);
-  assert.ok(l.steps.length>=3);assert.ok(l.steps.every(s=>!s.objects.length));if(title==='Balanced forces')assert.ok(l.steps.every(s=>s.panel.kind==='motion'));else assert.equal(l.steps.at(-1).panel.items[1].value,'B');
+  assert.ok(l.steps.length>=3);assert.ok(l.steps.every(s=>!s.objects.length));assert.ok(l.steps.every(s=>['motion','flow'].includes(s.panel.kind)));
  }
  const l=curatedTemplate(input('Constructors and Destructors'));
  assert.match(l.steps[1].formula,/new int/);assert.match(l.steps[3].formula,/delete\[\]/);assert.equal(l.steps[2].panel.items[1].value,'[9, 2, 3]');
@@ -22,12 +22,13 @@ test('semantic contract rejects arbitrary layout, repeated states, long strings 
  }
  assert.ok(validTeachingPlan(plan()));
 });
-test('V3 endpoint asks model for semantic data and never uses returned SVG; falls back to quiz answer',async t=>{
+test('V4 repairs bad plans using Gemini, validates second response, and keeps review if both fail',async t=>{
  const original=process.env.GEMINI_API_KEY;process.env.GEMINI_API_KEY='test';t.after(()=>{if(original===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=original});
- let result=plan(),calls=0;
- t.mock.method(globalThis,'fetch',async (_url,options)=>{calls++;const req=JSON.parse(options.body);assert.ok(req.generationConfig.responseJsonSchema);assert.match(req.contents[0].parts[0].text,/no genuine diagram/);return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(result)}]}}]})});
- const good=await generateAnimationLesson(input('Algebra'));assert.equal(good.presentation,'template');assert.equal(good.fallback,false);assert.equal(calls,1);
- result={renderer:'svg',steps:[{objects:[]}]};const bad=await generateAnimationLesson(input('Algebra'));assert.equal(bad.fallback,true);assert.equal(bad.steps[0].panel.items[1].value,'B');assert.equal(calls,2);
+ const flow=()=>({description:'Algebra: follow variable values',steps:[1,2,3].map(n=>({description:'Algebra: evaluate expression '+n,panel:{kind:'flow',heading:'Evaluate '+n,items:[{label:'Value',value:String(n)}],data:{nodes:[{label:'Input',detail:String(n)},{label:'Output',detail:String(n*2)}],links:[{from:0,to:1,label:'multiply by 2'}],focus:1}}}))});
+ let calls=0,mode='repair';
+ t.mock.method(globalThis,'fetch',async (_url,options)=>{calls++;const req=JSON.parse(options.body);assert.ok(req.generationConfig.responseJsonSchema);assert.match(req.contents[0].parts[0].text,/flow/);if(calls%2===0)assert.match(req.contents[0].parts[0].text,/REPAIR REQUIRED/);const result=mode==='repair'&&calls%2===0?flow():{renderer:'svg',steps:[{objects:[]}]};return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(result)}]}}]})});
+ const good=await generateAnimationLesson(input('Algebra'));assert.equal(good.fallback,false);assert.ok(good.steps.every(s=>s.panel.kind==='flow'));assert.equal(calls,2);
+ mode='fail';const bad=await generateAnimationLesson(input('Algebra'));assert.equal(bad.fallback,true);assert.ok(bad.steps.every(s=>s.panel.kind==='flow'));assert.equal(bad.steps[1].panel.items[1].value,'B');assert.equal(calls,4);
 });
 test('fallback does not cache failed generation, so retry works immediately',async()=>{
  const r=fallbackLesson(input('Algebra'));assert.equal(r.fallback,true);validateTemplateLesson(r);

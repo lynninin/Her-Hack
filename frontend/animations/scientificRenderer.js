@@ -1,3 +1,5 @@
+import {projectileState,pendulumState,waveState} from './kinematics.js';
+import {renderFlow,renderBars} from './semanticDiagram.js';
 // Program-owned SVG diagrams. Inputs are equations, matrices and physical
 // quantities, never SVG markup or screen coordinates supplied by a model.
 import {sampleFunction,vectorResult,motionState,rollingState} from './diagramMath.js';
@@ -109,7 +111,30 @@ function rolling(content,p){
   caption.textContent='Elapsed '+fmt(time)+' s  ·  Same slope, no slipping';
  };
 }
+function projectile(content,p){
+ const d=p.data,s=projectileState(d,1),svg=canvas(content,'Calculated projectile trajectory');
+ const {x,y}=grid(svg,0,s.range*1.12,0,Math.max(.1,s.peak)*1.25);
+ const points=Array.from({length:101},(_,i)=>projectileState(d,i/100));
+ svg.append(el('polyline',{points:points.map(q=>x(q.x)+','+y(q.y)).join(' '),fill:'none',stroke:muted,'stroke-width':2,'stroke-dasharray':'5 4'}));
+ const dot=el('circle',{r:6,fill:gold,stroke:'#fff8e3','stroke-width':2});svg.append(dot);
+ const readout=text(320,292,'',ink,13);svg.append(readout);
+ return f=>{const q=projectileState(d,f);dot.setAttribute('cx',x(q.x));dot.setAttribute('cy',y(q.y));readout.textContent='t = '+fmt(q.t)+' s   ·   vₓ = '+fmt(q.vx)+' m/s   ·   vᵧ = '+fmt(q.vy)+' m/s'};
+}
+function pendulum(content,p){
+ const d=p.data,svg=canvas(content,'Small angle pendulum oscillation'),px=320,py=32,L=205;
+ const equilibrium=line(px,py,px,py+L,muted,1);equilibrium.setAttribute('stroke-dasharray','5 4');svg.append(equilibrium,line(260,py,380,py,ink,4));
+ const rope=line(px,py,px,py+L,ink,3),bob=el('circle',{r:18,fill:gold,stroke:ink,'stroke-width':2}),readout=text(320,280,'',ink,14);svg.append(rope,bob,readout);
+ return f=>{const q=pendulumState(d,f),bx=px+L*Math.sin(q.theta),by=py+L*Math.cos(q.theta);rope.setAttribute('x2',bx);rope.setAttribute('y2',by);bob.setAttribute('cx',bx);bob.setAttribute('cy',by);readout.textContent='θ = '+fmt(q.theta*180/Math.PI)+'°   ·   t = '+fmt(q.t)+' s   ·   T ≈ '+fmt(q.period)+' s'};
+}
+function wave(content,p){
+ const d=p.data,svg=canvas(content,'Travelling wave and fixed particle'),{x,y}=grid(svg,0,2*d.wavelength,-d.amplitude*1.4,d.amplitude*1.4);
+ const curve=el('polyline',{fill:'none',stroke:greenColor(),'stroke-width':3}),dot=el('circle',{r:6,fill:gold,stroke:'#fff8e3','stroke-width':2}),fixed=d.wavelength*.75;
+ const guide=line(x(fixed),18,x(fixed),260,muted,2);guide.setAttribute('stroke-dasharray','4 4');svg.append(curve,guide,dot);
+ const readout=text(320,292,'',ink,13);svg.append(readout);
+ return f=>{const pts=Array.from({length:151},(_,i)=>{const z=2*d.wavelength*i/150;return x(z)+','+y(waveState(d,z,f).y)});curve.setAttribute('points',pts.join(' '));const q=waveState(d,fixed,f);dot.setAttribute('cx',x(fixed));dot.setAttribute('cy',y(q.y));readout.textContent='t = '+fmt(q.t)+' s   ·   Wave speed = '+fmt(q.speed)+' m/s'};
+}
+function greenColor(){return '#497957'}
 export function renderScientificDiagram(content,panel){
- const render={plot,vectors,motion,rolling}[panel.kind==='vector'?'vectors':panel.kind];
+ const render={plot,vectors,motion,rolling,projectile,pendulum,wave,flow:renderFlow,bars:renderBars}[panel.kind==='vector'?'vectors':panel.kind];
  return render?.(content,panel)||null;
 }

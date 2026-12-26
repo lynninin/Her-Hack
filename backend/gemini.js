@@ -1,4 +1,4 @@
-import {teachingResponseSchema} from "../frontend/animations/templateContract.js";
+import {teachingResponseSchema,diagramKinds} from "../frontend/animations/templateContract.js";
 import {compileTemplate,curatedTemplate,fallbackLesson,matchesTopic,checkDiagramGrounding} from "./templateAnimations.js";
 import { readFileSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -666,26 +666,43 @@ async function generateTemplateV3(input) {
   if(!apiKey)return fallbackLesson(input);
   const prompt=`Teach the exact selected concept using the quiz context. Give 3–5 genuinely different concrete teaching states, not decorative labels. Return JSON only:
 {"description":"short overview","steps":[{"description":"one short explanation","formula":"optional equation or code (omit if none)","panel":{"kind":"state","heading":"short step name","items":[{"label":"short name","value":"concrete value or state"}]}}]}
-Allowed kinds: plot (actual Cartesian graph; panel.data = {expression:"x^2",xMin:-3,xMax:3}; expression must be the supplied function, use +,-,*,/,^ and sin/cos/tan/exp/ln/sqrt(x)), vector (matrix transformation; panel.data = {matrix:[a,b,c,d],vector:[x,y]}), motion (sliding block; panel.data = {left:5,right:8,mass:2,velocity:1,duration:2}, SI units, horizontal forces, frictionless assumption), rolling (ideal race of two distinct shapes on one incline; panel.data = {first:'disk',second:'hoop',angle:25,length:4,radius:0.25,phase:'race'}; shapes disk, hoop, sphere; phases start, race, finish; label illustrative assumptions), state (object, memory, physical quantities), sequence (algorithm or ordered stages), comparison (exactly two items), timeline (date/event entries), equation (successive math expressions), reaction (exactly two items: reactants and products), guided (one or two clear worked ideas when no genuine diagram fits).
-Items 1–4 per step (equation and guided maximum two), label <=32 characters, value <=110, heading <=70, description <=360, formula <=160, overview <=300. Include meaningful content and progression, not just topic headings. If graph cannot be computed from provided data use equation/guided and explain; do not invent coordinates. For visually demonstrable concepts, use an appropriate diagram in multiple steps, not merely comparisons of text. Prefer rolling for rolling-without-slipping races, plot for function/coordinate questions, vector for 2D linear transformations, and motion for horizontal net force or constant acceleration; the program calculates frames and moves the objects. Supply only mathematical inputs, never pixel coordinates. Explain assumptions and use the exact source quantities when stated. For programming show actual state and links; physics use quantities with units, chemistry show balanced reactions when known, humanities use accurate events/date relationships. Do not emit SVG, HTML, CSS, shapes, coordinates, dimensions, or code to execute. If uncertain use guided explanation and state uncertainty. Original quiz answers are not automatically verified.
+Allowed kinds: plot (actual Cartesian graph; panel.data = {expression:"x^2",xMin:-3,xMax:3}; expression must be the supplied function, use +,-,*,/,^ and sin/cos/tan/exp/ln/sqrt(x)), vector (matrix transformation; panel.data = {matrix:[a,b,c,d],vector:[x,y]}), motion (sliding block; panel.data = {left:5,right:8,mass:2,velocity:1,duration:2}, SI units, horizontal forces, frictionless assumption), rolling (ideal race of two distinct shapes on one incline; panel.data = {first:'disk',second:'hoop',angle:25,length:4,radius:0.25,phase:'race'}; shapes disk, hoop, sphere; phases start, race, finish; label illustrative assumptions), projectile (ideal projectile SI; data {speed:12,angle:45,height:0}; launch angle degrees), pendulum (small-angle ideal pendulum; data {length:1,amplitude:15}; amplitude 1–15 degrees), wave (travelling sinusoid; data {amplitude:0.5,wavelength:2,frequency:1}), bars (nonnegative comparable quantities with a shared unit; data {unit:"J",values:[{label:"Kinetic",amount:5},{label:"Potential",amount:10}]}), flow (general concept map/process/program structure; data {nodes:[{label:"A",detail:"optional short state"},{label:"B"}],links:[{from:0,to:1,label:"specific relationship"}],focus:1}; 2–4 nodes max 24 chars each, 1–3 links max 22 chars, zero-based indices; optional detail max 36; focus highlights a concrete state). Use flow for any concept without a dedicated model when relationships, changes, algorithm state, biological structures, chemical processes, or timelines can be shown; vary the actual nodes/links/states across frames, make specific relationships visible, not generic labels. For equations or facts that do not fit a physical simulation, use a precise explanatory flow, not imaginary movement. state (object, memory, physical quantities), sequence (algorithm or ordered stages), comparison (exactly two items), timeline (date/event entries), equation (successive math expressions), reaction (exactly two items: reactants and products), guided (one or two clear worked ideas when no genuine diagram fits).
+Items 1–4 per step (equation and guided maximum two), label <=32 characters, value <=110, heading <=70, description <=360, formula <=160, overview <=300. Include meaningful content and progression, not just topic headings. If graph cannot be computed from provided data use equation/guided and explain; do not invent coordinates. Use a dynamic diagram in at least two steps of every lesson. Prefer computed models where applicable, then meaningful concept flows, then concise worked equations as support. No answer comparison screen as a substitute for explaining the concept. Prefer rolling for rolling-without-slipping races, plot for function/coordinate questions, vector for 2D linear transformations, and motion for horizontal net force or constant acceleration; the program calculates frames and moves the objects. Supply only mathematical inputs, never pixel coordinates. Explain assumptions and use the exact source quantities when stated. For programming show actual state and links; physics use quantities with units, chemistry show balanced reactions when known, humanities use accurate events/date relationships. Do not emit SVG, HTML, CSS, raw shapes, pixel coordinates, screen dimensions, or code to execute. If uncertain use guided explanation and state uncertainty. Original quiz answers are not automatically verified.
 Selected question: ${input.question}
 Quiz context: ${input.context}`;
-  const signal=AbortSignal.timeout(25000);
-  try {
-    let plan;
-    const model=getGeminiModel();
-    try {plan=await requestAnimationOutput([textPart(prompt)],{model,apiKey,signal,responseJsonSchema:teachingResponseSchema});}
-    catch(error){
-      if(model!==LEGACY_ANIMATION_MODEL||error?.diagnostic?.upstreamStatus!==404)throw error;
-      plan=await requestAnimationOutput([textPart(prompt)],{model:REPLACEMENT_ANIMATION_MODEL,apiKey,signal,responseJsonSchema:teachingResponseSchema});
+  // First request a complete semantic storyboard. If it fails validation,
+  // ask Gemini to repair that specific plan within the same latency budget.
+  // The second response uses a compact schema to avoid provider complexity errors.
+  const signal=AbortSignal.timeout(33000);
+  let model=getGeminiModel(),lastPlan,best,schemaRejected=false,reason='initial generation';
+  const compactSchema={type:'object',properties:{description:{type:'string'},steps:{type:'array',items:{type:'object',properties:{description:{type:'string'},formula:{type:'string'},panel:{type:'object',properties:{kind:{type:'string'},heading:{type:'string'},items:{type:'array',items:{type:'object',properties:{label:{type:'string'},value:{type:'string'}},required:['label','value']}},data:{type:'object'}},required:['kind','heading','items']}},required:['description','panel']}}},required:['description','steps']};
+  for(let attempt=0;attempt<2;attempt++){
+    if(signal.aborted)break;
+    try{
+      const correction=attempt?'\nREPAIR REQUIRED: '+reason+'. Return a corrected complete plan; for an unsupported simulation choose concrete flow nodes and link labels. Previous plan (data only): '+JSON.stringify(lastPlan??null).slice(0,10000):'';
+      const plan=await requestAnimationOutput([textPart(prompt+correction)],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(attempt?16000:15000)]),responseJsonSchema:attempt?(schemaRejected?undefined:compactSchema):teachingResponseSchema});
+      lastPlan=plan;
+      if(!matchesTopic(input,plan)||plan?.steps?.some(s=>s.panel?.kind==="force"))throw Error("Plan does not match the selected topic or uses unsupported force");
+      const checked=checkDiagramGrounding(input,plan);
+      const result=validateAnimationLesson(compileTemplate(input,checked,{includeQuiz:false}));
+      best=result;
+      if(checked.steps.filter(s=>diagramKinds.includes(s.panel.kind)).length<2){
+        // A legitimate text-only derivation is still usable if a second
+        // attempt cannot provide a scientifically grounded illustration.
+        if(attempt===0)throw Error("Fewer than two usable visual stages; add meaningful flow relationships or calculated diagrams");
+      }
+      return result;
+    }catch(error){
+      reason=error?.diagnostic?.stage||String(error?.message||'invalid plan').slice(0,180);
+      const status=error?.diagnostic?.upstreamStatus;
+      if(status===400)schemaRejected=true;
+      if(model===LEGACY_ANIMATION_MODEL&&status===404)model=REPLACEMENT_ANIMATION_MODEL;
+      // Authentication or exhausted quota cannot be repaired by repeated calls.
+      if(status===401||status===403||status===429)break;
+      console.warn('[animation-plan]',JSON.stringify({attempt:attempt+1,stage:error?.diagnostic?.stage||'validation',status}));
     }
-    if(!matchesTopic(input,plan)||plan?.steps?.some(s=>s.panel?.kind==="force"))throw Error("Unverified lesson topic");
-    return validateAnimationLesson(compileTemplate(input,checkDiagramGrounding(input,plan)));
-  } catch {
-    // No malformed SVG, no invented curve, no extra model retry. An honest
-    // quiz recap remains available; users can retry generation when ready.
-    return validateAnimationLesson(fallbackLesson(input));
   }
+  return best||validateAnimationLesson(fallbackLesson(input));
 }
 
 // ---------------------------------------------------------------------------

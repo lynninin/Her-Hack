@@ -1,3 +1,5 @@
+import {kinematicsPlan} from './kinematics.js';
+import {evidencePlan} from './offlineReview.js';
 import {rollingPlan} from './rollingLesson.js';
 import { validateTemplateLesson } from './templateContract.js'
 import { requestAnimation } from './animationApi.js'
@@ -32,7 +34,7 @@ function sessionId() {
 
 async function cacheId(payload) {
   try {
-    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['scientific-v3.2',payload])))
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['scientific-v4',payload])))
     return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
   } catch { return null }
 }
@@ -64,7 +66,7 @@ function checked(spec, payload) {
 export async function requestReviewAnimation(concept, { prefetch = false } = {}) {
   const payload = reviewPayload(concept)
   // Route the actual quiz context, not just the prewritten example URL.
-  const plan=rollingPlan(payload);
+  const plan=rollingPlan(payload)||kinematicsPlan(payload);
   if(plan)return validateTemplateLesson({engine:'v3',presentation:'template',fallback:false,conceptId:payload.conceptId,title:String(concept.title).slice(0,100),description:plan.description,renderer:'svg',steps:plan.steps.map(s=>({...s,duration:5500,objects:[]}))});
   const key = await cacheId(payload)
   const cached = key && entries().find(e => e.key === key)
@@ -83,8 +85,6 @@ export async function requestReviewAnimation(concept, { prefetch = false } = {})
 }
 
 function localRecap(concept,payload){
-  const cut=(v,n)=>[...String(v||'').trim()].slice(0,n).join('')
-  const steps=concept.mistakes.slice(0,2).map(m=>({duration:6000,description:cut(m.prompt+' — Quiz answer key: '+m.expected,500),objects:[],panel:{kind:'comparison',heading:'Return to your quiz',items:[{label:'Your answer',value:cut(m.selected,110)||'No answer'},{label:'Quiz answer key',value:cut(m.expected,110)||'Unavailable'}]}}))
-  if(!steps.length)steps.push({duration:5000,description:cut(concept.summary,500)||'The animation service is unavailable. Please retry.',objects:[],panel:{kind:'guided',heading:'Review the concept',items:[{label:'Topic',value:cut(concept.title,110)||'Concept'},{label:'Next step',value:'Retry for a full explanation.'}]}})
-  return validateTemplateLesson({engine:'v3',presentation:'template',fallback:true,conceptId:payload.conceptId,title:cut(concept.title,100)||'Concept review',description:'Quiz recap · full animation unavailable. Retry for the explanation.',renderer:'svg',steps})
+  const plan=evidencePlan(payload);
+  return validateTemplateLesson({engine:'v3',presentation:'template',fallback:true,conceptId:payload.conceptId,title:String(concept.title||'Concept review').slice(0,100),description:plan.description,renderer:'svg',steps:plan.steps.map(s=>({...s,duration:6000,objects:[]}))});
 }

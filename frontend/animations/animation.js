@@ -306,6 +306,9 @@ function start() {
   const example=new URLSearchParams(location.search).get('example')
   const demo={
     oop:{conceptId:'oop-example',question:'Explain Constructors and Destructors in a short visual lesson.'},
+    projectile:{conceptId:'projectile-example',question:'Explain Projectile motion in a short visual lesson.'},
+    pendulum:{conceptId:'pendulum-example',question:'Explain Simple pendulum in a short visual lesson.'},
+    wave:{conceptId:'wave-example',question:'Explain Travelling wave in a short visual lesson.'},
     rolling:{conceptId:'rolling-example',question:'Explain Rotational kinetic energy in a short visual lesson addressing my mistakes.',context:'Question: A solid disk and a thin hoop roll without slipping down the same incline. Which reaches the bottom first?\nI answered: Both arrive together because mass and radius cancel.\nCorrect: The solid disk reaches the bottom first.'},
     forces:{conceptId:'force-example',question:'Explain Balanced forces in a short visual lesson.'},
     graph:{conceptId:'graph-example',question:'Plot the function f(x) = x^2 - 2 on [-3,3].'},
@@ -399,7 +402,7 @@ function renderBattleResults(autoSelect = false) {
   const chosen = result.concepts.find(c=>c.id===params.get('concept'))
   if (chosen) select.value=chosen.id
   const retry = document.createElement('button')
-  retry.type='button';retry.textContent='Retry';retry.className='cinema-retry';retry.hidden=true
+  retry.type='button';retry.textContent='Full explanation';retry.className='cinema-retry';retry.hidden=true
   container.append(retry)
   async function loadConcept() {
     resetLesson()
@@ -438,7 +441,7 @@ if (renderer) {
   start()
   // Another tab can finish a quiz or review a concept while this page is open.
   window.addEventListener('storage', event => {
-    if(['polar-rose','finite-limit','oop','forces','matrix','graph','rolling'].includes(new URLSearchParams(location.search).get('example'))) return
+    if(['polar-rose','finite-limit','oop','forces','matrix','graph','rolling','projectile','pendulum','wave'].includes(new URLSearchParams(location.search).get('example'))) return
     if (event.key === 'knowledge-forest:learning-v1') {
       resetLesson()
       renderBattleResults(true)
