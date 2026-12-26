@@ -1,6 +1,6 @@
 // Program-owned SVG diagrams. Inputs are equations, matrices and physical
 // quantities, never SVG markup or screen coordinates supplied by a model.
-import {sampleFunction,vectorResult,motionState} from './diagramMath.js';
+import {sampleFunction,vectorResult,motionState,rollingState} from './diagramMath.js';
 const NS='http://www.w3.org/2000/svg', ink='#284b36', muted='#78917a', blue='#386c94', gold='#aa7136';
 const fmt=n=>String(Number(n.toPrecision(4))).replace('-','−');
 const el=(tag,attrs={},label)=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(label!==undefined)e.textContent=label;return e};
@@ -74,7 +74,42 @@ function motion(content,p){
  svg.append(t,v,a,distance);
  return f=>{const s=motionState(d,f);block.setAttribute('transform','translate('+(base+s.x*scale)+' 0)');t.textContent='t = '+fmt(s.t)+' s';v.textContent='v = '+fmt(s.v)+' m/s';a.textContent='a = '+fmt(s.a)+' m/s²';distance.textContent='Δx = '+fmt(s.x)+' m';};
 }
+function rolling(content,p){
+ const d=p.data,svg=canvas(content,'Rolling race: two objects accelerate down identical inclines');
+ const names={disk:'Solid disk',hoop:'Thin hoop',sphere:'Solid sphere'};
+ const colors=['#3b7862','#ba8048'];
+ const shapes=[d.first,d.second],r=17,run=420,drop=Math.min(70,run*Math.tan(d.angle*Math.PI/180)*.31);
+ // The two lanes share the same projected geometry and visual time scale.
+ const updates=shapes.map((shape,i)=>{
+  const y0=47+i*121, x0=85, x1=x0+run, y1=y0+drop;
+  svg.append(text(12,y0-20,names[shape],colors[i],15,'start'),
+    el('path',{d:'M '+(x0-23)+' '+(y0-3)+' L '+x1+' '+y1+' L 575 '+y1,fill:'none',stroke:'#7f8869','stroke-width':4,'stroke-linecap':'round'}),
+    line(x1,y1-34,x1,y1+6,'#81664b',1.5),text(565,y1-12,'Finish','#73563e',12));
+  const angle=Math.atan2(drop,run),cx=x0+r*Math.sin(angle),cy=y0-r*Math.cos(angle);
+  const g=el('g'),wheel=el('g');
+  wheel.append(el('circle',{r,fill:shape==='hoop'?'#fff6df':colors[i],stroke:colors[i],'stroke-width':shape==='hoop'?7:2}),
+    line(0,0,r-3,0,shape==='hoop'?colors[i]:'#fff5d6',2.4),
+    el('circle',{r:2.8,fill:'#fff5d6'}));
+  if(shape==='sphere')wheel.append(el('ellipse',{rx:8,ry:r-2,fill:'none',stroke:'#fff5d6','stroke-width':1.2}));
+  g.append(wheel);svg.append(g);
+  const readout=text(330,y0-20,'',colors[i],12);svg.append(readout);
+  const result=rollingState(d,shape,1);
+  return f=>{
+   const s=rollingState(d,shape,f),progress=s.x/d.length;
+   g.setAttribute('transform','translate('+(cx+run*progress)+' '+(cy+drop*progress)+')');
+   wheel.setAttribute('transform','rotate('+(s.rotation*180/Math.PI)+')');
+   readout.textContent='a = '+fmt(s.a)+' m/s²   ·   '+(progress>=.999?'Arrived '+fmt(result.finish)+' s':'v = '+fmt(s.v)+' m/s');
+  }
+ });
+ const caption=text(320,286,'',ink,14);svg.append(caption);
+ return f=>{
+  const progress=d.phase==='start'?0:d.phase==='finish'?1:f;
+  updates.forEach(update=>update(progress));
+  const time=Math.max(...shapes.map(s=>rollingState(d,s,1).finish))*progress;
+  caption.textContent='Elapsed '+fmt(time)+' s  ·  Same slope, no slipping';
+ };
+}
 export function renderScientificDiagram(content,panel){
- const render={plot,vectors,motion}[panel.kind==='vector'?'vectors':panel.kind];
+ const render={plot,vectors,motion,rolling}[panel.kind==='vector'?'vectors':panel.kind];
  return render?.(content,panel)||null;
 }

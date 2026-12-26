@@ -62,7 +62,7 @@
 .force-arrow{height:clamp(9px,1.6cqw,17px);background:#3c7750;clip-path:polygon(0 26%,78% 26%,78% 0,100% 50%,78% 100%,78% 74%,0 74%);transition:width .5s}
 .force-left .force-arrow{transform:scaleX(-1)}
 /* Scientific views use a responsive, fixed coordinate system inside the screen. */
-.template-screen:is([data-kind="plot"],[data-kind="vector"],[data-kind="motion"]){padding:clamp(6px,2cqw,22px)}
-.template-screen:is([data-kind="plot"],[data-kind="vector"],[data-kind="motion"]) .template-heading{margin:0 0 6px;font-size:clamp(16px,2.8cqw,30px)}
+.template-screen:is([data-kind="plot"],[data-kind="vector"],[data-kind="motion"],[data-kind="rolling"]){padding:clamp(6px,2cqw,22px)}
+.template-screen:is([data-kind="plot"],[data-kind="vector"],[data-kind="motion"],[data-kind="rolling"]) .template-heading{margin:0 0 6px;font-size:clamp(16px,2.8cqw,30px)}
 .scientific-diagram{display:block;width:100%;max-height:43cqw;min-height:180px;overflow:visible;margin:0 auto;font-family:var(--kf-type)}
-@media(max-width:600px){.scientific-diagram{max-height:none;min-height:200px}.template-screen:is([data-kind="plot"],[data-kind="vector"],[data-kind="motion"]) .template-heading{margin-bottom:12px}}
+@media(max-width:600px){.scientific-diagram{max-height:none;min-height:200px}.template-screen:is([data-kind="plot"],[data-kind="vector"],[data-kind="motion"],[data-kind="rolling"]) .template-heading{margin-bottom:12px}}

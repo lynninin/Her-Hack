@@ -9,7 +9,7 @@ const input=(title)=>({question:'Explain '+title+' in a short visual lesson.',co
 test('curated lifecycle, linked-list, force, chronology, and reaction use meaningful concrete states without model geometry',()=>{
  for(const title of ['Constructors and Destructors','Linked list insertion','Balanced forces','Historical timeline','Photosynthesis']){
   const l=curatedTemplate(input(title));assert.ok(l,title);assert.equal(l.fallback,false);assert.equal(validateVisual(l),l);assert.equal(validateTemplateLesson(l),l);
-  assert.ok(l.steps.length>=4);assert.ok(l.steps.every(s=>!s.objects.length));assert.equal(l.steps.at(-1).panel.items[1].value,'B');
+  assert.ok(l.steps.length>=3);assert.ok(l.steps.every(s=>!s.objects.length));if(title==='Balanced forces')assert.ok(l.steps.every(s=>s.panel.kind==='motion'));else assert.equal(l.steps.at(-1).panel.items[1].value,'B');
  }
  const l=curatedTemplate(input('Constructors and Destructors'));
  assert.match(l.steps[1].formula,/new int/);assert.match(l.steps[3].formula,/delete\[\]/);assert.equal(l.steps[2].panel.items[1].value,'[9, 2, 3]');

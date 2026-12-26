@@ -2,14 +2,15 @@ import {renderScientificDiagram} from './scientificRenderer.js';
 import {formatAcademicText} from '../shared/academicNotation.js';
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 // All layout comes from CSS grid. Model content is text only; no innerHTML.
-export function renderTemplateFrame(root,panel,{subject,previous,animate=false}={}){
+export function renderTemplateFrame(root,panel,{subject,previous,animate=false,fallback=false}={}){
   root.hidden=false;
   root.dataset.kind=panel.kind;
   root.replaceChildren();
   const content=el('div','template-content');
-  const heading=el('h3','template-heading',panel.heading);
+  const heading=el('h3','template-heading',fallback?'Illustration unavailable':panel.heading);
   content.append(heading);
-  if(['plot','vector','motion'].includes(panel.kind)){
+  if(fallback){content.append(el('p','template-value','Retry for a visual explanation. Quiz feedback is below the screen.'));root.append(content);return;}
+  if(['plot','vector','motion','rolling'].includes(panel.kind)){
     const animator=renderScientificDiagram(content,panel);
     root.append(content);
     if(animator)animator(0);

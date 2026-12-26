@@ -36,3 +36,13 @@ export function sampleFunction(expression,xMin,xMax){
     return segments.length?{segments,xMin,xMax,yMin:low,yMax:high}:null;
   }catch{return null}
 }
+
+// Uniform solid shapes, ideal rolling without slipping from rest.
+export const rollingK={disk:.5,hoop:1,sphere:.4};
+export function rollingState(data,shape,fraction){
+ const k=rollingK[shape],a=9.81*Math.sin(data.angle*Math.PI/180)/(1+k);
+ const slow=Math.max(...[data.first,data.second].map(s=>Math.sqrt(2*data.length*(1+rollingK[s])/(9.81*Math.sin(data.angle*Math.PI/180)))));
+ const t=Math.min(Math.max(0,fraction)*slow,Math.sqrt(2*data.length/a));
+ const x=Math.min(data.length,.5*a*t*t);
+ return {t,x,a,v:a*t,rotation:x/data.radius,finish:Math.sqrt(2*data.length/a),translation:1/(1+k),rotationEnergy:k/(1+k)};
+}

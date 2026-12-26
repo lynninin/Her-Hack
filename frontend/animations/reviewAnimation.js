@@ -1,3 +1,4 @@
+import {rollingPlan} from './rollingLesson.js';
 import { validateTemplateLesson } from './templateContract.js'
 import { requestAnimation } from './animationApi.js'
 import { lessonQualityIssue } from './lessonQuality.js'
@@ -31,7 +32,7 @@ function sessionId() {
 
 async function cacheId(payload) {
   try {
-    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['scientific-v3.1',payload])))
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['scientific-v3.2',payload])))
     return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
   } catch { return null }
 }
@@ -62,6 +63,9 @@ function checked(spec, payload) {
 
 export async function requestReviewAnimation(concept, { prefetch = false } = {}) {
   const payload = reviewPayload(concept)
+  // Route the actual quiz context, not just the prewritten example URL.
+  const plan=rollingPlan(payload);
+  if(plan)return validateTemplateLesson({engine:'v3',presentation:'template',fallback:false,conceptId:payload.conceptId,title:String(concept.title).slice(0,100),description:plan.description,renderer:'svg',steps:plan.steps.map(s=>({...s,duration:5500,objects:[]}))});
   const key = await cacheId(payload)
   const cached = key && entries().find(e => e.key === key)
   if (cached) {

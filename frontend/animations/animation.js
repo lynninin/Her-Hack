@@ -98,7 +98,7 @@ function enterStep(index, animated) {
   if(lesson.presentation==='template'){
     transition=undefined
     panelPreview=undefined
-    panelAnimator=renderTemplateFrame(get('template-screen'),lesson.steps[index].panel,{subject:activeReview?.subject,previous:previousPanel,animate:animated&&!reducedMotion.matches})
+    panelAnimator=renderTemplateFrame(get('template-screen'),lesson.steps[index].panel,{subject:activeReview?.subject,previous:previousPanel,fallback:lesson.fallback,animate:animated&&!reducedMotion.matches})
     if(panelAnimator&&animated&&!playing){if(reducedMotion.matches)panelAnimator(1);else panelPreview={elapsed:0,duration:1600}}
     announceStep()
     return
@@ -306,6 +306,7 @@ function start() {
   const example=new URLSearchParams(location.search).get('example')
   const demo={
     oop:{conceptId:'oop-example',question:'Explain Constructors and Destructors in a short visual lesson.'},
+    rolling:{conceptId:'rolling-example',question:'Explain Rotational kinetic energy in a short visual lesson addressing my mistakes.',context:'Question: A solid disk and a thin hoop roll without slipping down the same incline. Which reaches the bottom first?\nI answered: Both arrive together because mass and radius cancel.\nCorrect: The solid disk reaches the bottom first.'},
     forces:{conceptId:'force-example',question:'Explain Balanced forces in a short visual lesson.'},
     graph:{conceptId:'graph-example',question:'Plot the function f(x) = x^2 - 2 on [-3,3].'},
     matrix:{conceptId:'matrix-example',question:'Explain Matrix transformation in a short visual lesson.',context:'Question: What does the matrix [[2,0],[0,1]] do to the vector (3,4)?\nI answered: (3,8)\nCorrect: (6,4)'}
@@ -437,7 +438,7 @@ if (renderer) {
   start()
   // Another tab can finish a quiz or review a concept while this page is open.
   window.addEventListener('storage', event => {
-    if(['polar-rose','finite-limit','oop','forces','matrix','graph'].includes(new URLSearchParams(location.search).get('example'))) return
+    if(['polar-rose','finite-limit','oop','forces','matrix','graph','rolling'].includes(new URLSearchParams(location.search).get('example'))) return
     if (event.key === 'knowledge-forest:learning-v1') {
       resetLesson()
       renderBattleResults(true)

@@ -1,3 +1,4 @@
+import {rollingPlan} from '../frontend/animations/rollingLesson.js';
 import {vectorResult,sampleFunction} from '../frontend/animations/diagramMath.js';
 import {normalizeExpression} from '../frontend/shared/mathExpression.js';
 import {validTeachingPlan,validPanel} from '../frontend/animations/templateContract.js';
@@ -27,7 +28,8 @@ export function matchesTopic(input,plan){
 }
 export function compileTemplate(input,plan,{fallback=false,includeQuiz=true}={}){
   if(!fallback&&!validTeachingPlan(plan))throw Error('Invalid teaching plan');
-  const steps=[...plan.steps,...(includeQuiz?answerSteps(input.context||''):[])];
+  const hasDiagram=plan.steps.some(s=>['plot','vector','motion','rolling'].includes(s.panel.kind));
+  const steps=[...plan.steps,...(includeQuiz&&!hasDiagram?answerSteps(input.context||''):[])];
   if(!steps.length||!steps.every(s=>validPanel(s.panel)))throw Error('Invalid panel');
   return {engine:'v3',presentation:'template',fallback,conceptId:input.conceptId||'v3-'+createHash('sha256').update(input.question).digest('hex').slice(0,16),title:titleFor(input.question),description:plan.description,renderer:'svg',
     steps:steps.map(s=>({...s,duration:Math.min(10000,Math.max(4000,2000+s.description.length*34)),objects:[]}))};
@@ -42,7 +44,8 @@ export function fallbackLesson(input){
 // teaching simulations, explicitly distinguished from an unseen quiz snippet.
 export function curatedTemplate(input){
   const topic=titleFor(input.question);
-  let plan;
+  let plan=rollingPlan(input);
+  if(plan)return compileTemplate(input,plan);
   if(/constructors?\b/i.test(topic)&&/destructors?\b/i.test(topic)){
     plan={description:'C++ example: a Buffer owns a dynamically allocated array. Follow the object and its resource through their lifetimes.',steps:[
       step('state','Before construction',[item('Buffer object','Not alive'),item('Heap array','Not allocated')],'Entering a scope prepares storage for Buffer b. The constructor will initialize its members.'),
@@ -125,7 +128,7 @@ export function checkDiagramGrounding(input,plan){
         s.panel={kind:'guided',heading:s.panel.heading,items:s.panel.items.slice(0,2)};
       }else if(!known)s.panel.heading=('Example: '+s.panel.heading).slice(0,70);
     }
-    if(['motion','vector'].includes(s.panel?.kind))s.panel.heading=('Example: '+s.panel.heading).slice(0,70);
+    if(['motion','vector','rolling'].includes(s.panel?.kind))s.panel.heading=('Example: '+s.panel.heading).slice(0,70);
   }
   return plan;
 }
