@@ -11,8 +11,8 @@
 .kf-animations .quest-grid{display:block}
 .kf-animations .quest-panel{max-width:1080px;width:100%;padding:0;background:none;border:0;outline:none;box-shadow:none}
 .kf-animations .stage{width:100%;aspect-ratio:16/9;max-width:none;margin:auto;border:9px solid #211c18;border-radius:3px;box-shadow:0 0 0 2px #b69561,0 9px 25px #17100dc0;position:relative}
-.kf-animations .stage .cinema-message{z-index:3;display:grid;place-items:center;text-align:center;margin:0;width:100%;height:100%;padding:22px;background:#1d2724ac;color:#fff1d6;border:0;font:700 clamp(1rem,3vw,1.9rem)/1.35 Lora,Georgia,serif;text-shadow:0 2px 3px #18251d;overflow-wrap:anywhere}
-.kf-animations .stage .cinema-message[data-state=error]{background:#362a25eb;font:500 clamp(.88rem,2vw,1.12rem)/1.5 system-ui,sans-serif}
+.kf-animations .stage .cinema-message{z-index:3;display:grid;place-items:center;text-align:center;margin:0;width:100%;height:100%;padding:22px;background:#1d2724ac;color:#fff1d6;border:0;font:700 clamp(1rem,3vw,1.9rem)/1.35 var(--kf-type);text-shadow:0 2px 3px #18251d;overflow-wrap:anywhere}
+.kf-animations .stage .cinema-message[data-state=error]{background:#362a25eb;font:500 clamp(.88rem,2vw,1.12rem)/1.5 var(--kf-type)}
 .kf-animations #lesson-content{padding:0}
 .kf-animations .progress-row{margin:12px 0 8px}
 .kf-animations .controls{gap:8px;padding:0;margin:0 0 14px}

@@ -1,5 +1,5 @@
 /* V2.1: one quiet visual language for the three learning screens. */
-.kf-page{--kf-body:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--kf-heading:var(--kf-body);--kf-paper:#fffefa;--kf-bg:#f5f6ef;--kf-green:#2e5940;--kf-border:#dfe5d8;--kf-shadow:0 12px 32px #2a493409;font-family:var(--kf-body)}
+.kf-page{--kf-body:var(--kf-type);--kf-heading:var(--kf-body);--kf-paper:#fffefa;--kf-bg:#f5f6ef;--kf-green:#2e5940;--kf-border:#dfe5d8;--kf-shadow:0 12px 32px #2a493409;font-family:var(--kf-body)}
 .kf-page :is(h1,h2,h3,button,input,select){font-family:var(--kf-body);letter-spacing:-.025em}
 .kf-page .kf-header .kf-nav-inner{min-height:65px}
 .kf-page :is(.game-header,.journey-heading,.page-header){display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 20px;padding:0}

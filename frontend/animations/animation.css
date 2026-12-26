@@ -10,7 +10,7 @@
   --pixel: var(--kf-heading);
   color: var(--ink);
   background: var(--kf-bg);
-  font: 1rem/1.55 system-ui, sans-serif;
+  font: 1rem/1.55 var(--kf-type);
 }
 
 * { box-sizing: border-box; }
@@ -146,7 +146,7 @@ button:not(:disabled):hover, select:hover { background-color: #faedce; }
   height: 1.65rem;
   background: #456849;
   color: #ffedb9;
-  font-family: monospace;
+  font-family: var(--kf-type);
   font-size: 1.18rem;
 }
 
@@ -174,12 +174,12 @@ button:not(:disabled):hover, select:hover { background-color: #faedce; }
 }
 .stage > * { grid-area: 1 / 1; display: block; width: 100%; height: 100%; }
 .scenery { image-rendering: pixelated; }
-.step-formula { margin-top:.55rem; padding:.65rem .85rem; border:1px solid #dce7d9; border-radius:9px; background:#fffefa; font:500 1.06rem/1.6 Arial, sans-serif; color:#20382b; overflow-wrap:anywhere; }
+.step-formula { margin-top:.55rem; padding:.65rem .85rem; border:1px solid #dce7d9; border-radius:9px; background:#fffefa; font:400 1.06rem/1.6 var(--kf-type); color:#20382b; overflow-wrap:anywhere; }
 .step-formula[hidden] { display:none; }
 .stage svg { position: relative; overflow: hidden; }
 .stage svg text {
-  font-family: Arial, "Segoe UI", system-ui, sans-serif;
-  font-weight: 500;
+  font-family: var(--kf-type);
+  font-weight: 400;
   stroke: none;
   paint-order: normal;
   text-rendering: geometricPrecision;
@@ -206,7 +206,7 @@ button:not(:disabled):hover, select:hover { background-color: #faedce; }
 }
 .guide canvas { width: 4rem; height: 4rem; image-rendering: pixelated; }
 .guide-name { margin: 0.1rem 0 0.2rem; color: #37553b; font-size: 0.95rem; }
-.guide-name span { color: #64563c; font: 0.8rem system-ui, sans-serif; }
+.guide-name span { color: #64563c; font: 0.8rem var(--kf-type); }
 #step-description { line-height: 1.4; }
 
 .progress-row {
@@ -265,7 +265,7 @@ progress::-webkit-progress-value {
   border-radius: 0;
   background: var(--cream);
   color: var(--ink);
-  font: 0.9rem/1.5 ui-monospace, Consolas, monospace;
+  font: 0.9rem/1.5 var(--kf-type);
   resize: vertical;
 }
 .animation-api-form input { resize: none; }

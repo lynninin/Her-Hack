@@ -24,7 +24,7 @@ test('animation uses a single family and weight for all labels, including formul
   const {readFileSync}=await import('node:fs');
   const css=readFileSync(new URL('../frontend/animations/animation.css',import.meta.url),'utf8');
   const renderer=readFileSync(new URL('../frontend/animations/visualRenderer.js',import.meta.url),'utf8');
-  assert.match(css,/\.stage svg text\s*\{[^}]*font-family: Arial[^}]*font-weight: 500/);
+  assert.match(css,/\.stage svg text\s*\{[^}]*font-family: var\(--kf-type\)[^}]*font-weight: 400/);
   assert.doesNotMatch(css,/text\[data-formula/);
   assert.doesNotMatch(renderer,/data-formula/);
   assert.match(renderer,/const fontSize = 22/);

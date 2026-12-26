@@ -32,8 +32,8 @@ function makeScene(width,height,kind){
    for(let i=0;i<W*H/28;i++){let x=random()*W,y=H*.25+random()*H*.75;r(x,y,1+random()*2,1,['#789455','#a9b97c','#a0b276','#698a56'][i%4]);}
    if(kind==='battle'){
      const left=W*.12,top=H*.28,aw=W*.76,ah=H*.64;
-     r(left-5,top-5,aw+10,ah+10,'#526e4d');r(left,top,aw,ah,'#a48b5c');r(left+8,top+8,aw-16,ah-16,'#c9b17d');r(left+11,top+10,aw-22,ah-20,'#d1b884');
-     for(let i=0;i<1700;i++){const x=left+12+random()*(aw-25),y=top+12+random()*(ah-24);r(x,y,1+random()*2,1,i%2?'#bd9f69':'#e0c998');}
+     r(left-5,top-5,aw+10,ah+10,'#526e4d');r(left,top,aw,ah,'#a48b5c');r(left+8,top+8,aw-16,ah-16,'#dbc89a');r(left+11,top+10,aw-22,ah-20,'#e5d2a7');
+     for(let i=0;i<1700;i++){const x=left+12+random()*(aw-25),y=top+12+random()*(ah-24);r(x,y,1+random()*2,1,i%2?'#d3bd91':'#eddbb1');}
      for(let x=left;x<left+aw;x+=10){for(const y of [top,top+ah-8]){r(x,y,9,8,'#88836a');r(x,y,9,2,'#c5bb9a');}}
      for(let y=top;y<top+ah;y+=10){r(left,y,8,9,'#83765e');r(left+aw-8,y,8,9,'#83765e');}
      for(const x of [left+5,left+aw-21]){r(x,top-35,3,42,'#634e35');r(x-1,top-36,5,3,'#e9c97d');r(x+3,top-33,18,23,'#9b5745');r(x+5,top-31,14,3,'#c6815e');r(x+10,top-25,5,9,'#e5c580');}
@@ -41,8 +41,8 @@ function makeScene(width,height,kind){
    }else{
      // The estate's lawn, orchard, paths and flower borders.
      const l=W*.15,t=H*.31,w=W*.70,h=H*.58;
-     r(l-12,t-11,w+24,h+22,'#728d54');r(l,t,w,h,'#aec17a');r(l+5,t+4,w-10,h-8,'#b9c989');
-     r(W*.49,t,Math.max(12,W*.035),h,'#dac28b');r(l,H*.76,w,9,'#dac28b');
+     r(l-12,t-11,w+24,h+22,'#728d54');r(l,t,w,h,'#c1d193');r(l+5,t+4,w-10,h-8,'#cbdba3');
+     r(W*.49,t,Math.max(12,W*.035),h,'#e5d2a3');r(l,H*.76,w,9,'#e5d2a3');
      for(let x=l;x<l+w;x+=10){r(x,t,2,8,'#b69a66');r(x,t+h-7,2,8,'#b69a66');}r(l,t+4,w,2,'#d7be86');r(l,t+h-3,w,2,'#d7be86');
      for(let y=t;y<t+h;y+=10){r(l,y,3,7,'#bd9f6c');r(l+w,y,3,7,'#bd9f6c');}r(l+1,t,2,h,'#d7be86');r(l+w+1,t,2,h,'#d7be86');
      for(let i=0;i<240;i++){const x=random()*W,y=H*.33+random()*H*.66;if(x<l+20||x>l+w-20||y>H*.83)flower(x,y);else if(i%8===0)flower(x,y);}

@@ -1,6 +1,4 @@
-@font-face{font-family:Lora;src:url('fonts/lora-regular.ttf') format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:Lora;src:url('fonts/lora-bold.ttf') format('truetype');font-weight:700;font-display:swap}
-.kf-home{--kf-heading:Lora,Georgia,"Times New Roman",serif;--kf-body:system-ui,-apple-system,"Segoe UI",sans-serif;background:#789760;margin:0;overflow:hidden;color:#f8f0d6}
+.kf-home{--kf-heading:var(--kf-type);--kf-body:var(--kf-type);background:#789760;margin:0;overflow:hidden;color:#f8f0d6}
 .forest-game{position:relative;isolation:isolate;width:100%;height:100vh;height:100dvh;overflow:hidden;touch-action:none;background:#819866}
 #forest-map{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
 .game-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#152d25aa 0%,#152d2520 32%,transparent 52%,transparent 80%,#152d25a6 100%)}
@@ -9,7 +7,7 @@
 .game-opening p{font-size:clamp(.86rem,1.7vw,1.13rem);margin:0 0 25px;color:#fff7e1;letter-spacing:.035em}
 .game-opening button,.arrival a{border:2px solid #e1cf91;background:#284c35;color:#fff6d9;box-shadow:0 4px 0 #142c22;padding:12px 23px;font-size:.98rem;font-weight:650;text-decoration:none;cursor:pointer;display:inline-flex;gap:20px;align-items:center;border-radius:3px}
 .game-opening button:hover,.arrival a:hover{background:#3d6544}
-.game-brand{position:absolute;top:max(18px,env(safe-area-inset-top));left:24px;text-decoration:none;font:700 1.05rem Lora,Georgia,serif;color:#fff5d8;text-shadow:0 2px 4px #18382b}
+.game-brand{position:absolute;top:max(18px,env(safe-area-inset-top));left:24px;text-decoration:none;font:700 1.05rem var(--kf-type);color:#fff5d8;text-shadow:0 2px 4px #18382b}
 .arrival{position:absolute;top:10%;left:50%;transform:translateX(-50%);width:min(90%,550px);text-align:center;text-shadow:0 2px 3px #172e24}
 .kf-home .arrival h2{font-size:clamp(2.5rem,6vw,4.1rem);line-height:1.08;margin:0 0 7px;font-weight:700;letter-spacing:-.045em;color:#fff5d8}
 .arrival p{margin:0 0 16px;color:#fff6db;font-size:.9rem}

@@ -18,7 +18,7 @@ body {
     );
 
     color: white;
-    font-family: "Courier New", monospace;
+    font-family: var(--kf-type);
 
     display: flex;
     justify-content: center;

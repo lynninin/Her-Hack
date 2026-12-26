@@ -1,28 +1,26 @@
-@font-face{font-family:Lora;src:url('fonts/lora-regular.ttf') format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:Lora;src:url('fonts/lora-bold.ttf') format('truetype');font-weight:700;font-display:swap}
-.kf-page:is(.kf-battle,.kf-animations,.kf-forest){--kf-heading:Lora,Georgia,serif;position:relative;isolation:isolate}
+.kf-page:is(.kf-battle,.kf-animations,.kf-forest){--kf-heading:var(--kf-type);position:relative;isolation:isolate}
 .location-backdrop{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;pointer-events:none;z-index:-2}
 .kf-page:is(.kf-battle,.kf-animations,.kf-forest)::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(180deg,#19382f91 0%,#20362916 39%,#253b2f26 75%,#1d352998 100%)}
 .kf-page:is(.kf-battle,.kf-animations,.kf-forest) .kf-header{background:#233c30f2;border-bottom:1px solid #c3b68b;box-shadow:0 4px 0 #19312850}
 .kf-page:is(.kf-battle,.kf-animations,.kf-forest) .kf-header a{color:#f6eed9}
-.kf-page:is(.kf-battle,.kf-animations,.kf-forest) .kf-header .kf-brand{font-family:Lora,Georgia,serif;font-weight:700;letter-spacing:-.025em}
+.kf-page:is(.kf-battle,.kf-animations,.kf-forest) .kf-header .kf-brand{font-family:var(--kf-type);font-weight:700;letter-spacing:-.025em}
 .kf-page:is(.kf-battle,.kf-animations,.kf-forest) .kf-header nav a:hover{background:#49634b}
 .kf-page:is(.kf-battle,.kf-animations,.kf-forest) .kf-header nav a[aria-current=page]{background:#e6d5a4;color:#2b4331}
-.kf-page:is(.kf-battle,.kf-animations,.kf-forest) :is(.game-header,.journey-heading,.page-header) h1{font-family:Lora,Georgia,serif;font-size:clamp(2rem,4vw,3rem);font-weight:700;color:#fff4d7;text-shadow:0 2px 3px #1a3026;letter-spacing:-.045em}
+.kf-page:is(.kf-battle,.kf-animations,.kf-forest) :is(.game-header,.journey-heading,.page-header) h1{font-family:var(--kf-type);font-size:clamp(2rem,4vw,3rem);font-weight:700;color:#fff4d7;text-shadow:0 2px 3px #1a3026;letter-spacing:-.045em}
 .location-header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .location-header-actions .kf-secondary-link{color:#fff4d7;background:#233e30e8;border:1px solid #b9b48a;padding:8px 12px;border-radius:5px;text-shadow:none;text-decoration:none}
 .location-header-actions .kf-secondary-link:hover{background:#456149;text-decoration:none}
 .kf-battle .game-container,.kf-animations .journey,.kf-forest .forest-shell{position:relative;max-width:1250px}
-.kf-battle .battle-stage-panel{background:#293f30e8;border:2px solid #b6aa78;border-radius:8px;padding:16px;box-shadow:0 4px 0 #1a3028,0 8px 24px #14251b44}
-.kf-battle .battle-stage-panel .health-heading h3,.kf-battle .battle-stage-panel .health-heading span,.kf-battle .battle-stage-panel .game-message,.kf-battle .battle-stage-panel #progress{color:#fff0d0;text-shadow:none}
-.kf-battle .battle-stage-panel .health-track{background:#142a24}
+.kf-battle .battle-stage-panel{background:#f7efdaf7;border:2px solid #c8b487;border-radius:8px;padding:16px;box-shadow:0 4px 0 #63754e,0 8px 24px #14251b30}
+.kf-battle .battle-stage-panel .health-heading h3,.kf-battle .battle-stage-panel .health-heading span,.kf-battle .battle-stage-panel .game-message,.kf-battle .battle-stage-panel #progress{color:#2b4937;text-shadow:none}
+.kf-battle .battle-stage-panel .health-track{background:#dce3cf}
 .kf-battle .game-arena{border:4px solid #c4aa75;border-radius:4px;box-shadow:0 0 0 2px #493e2c;background:#bda471}
-.kf-battle .battle-study-panel{border:2px solid #bca77b;background:#faf3e3f7;border-radius:8px;box-shadow:0 4px 0 #604c34,0 8px 24px #14251b33}
+.kf-battle .battle-study-panel{border:2px solid #bca77b;background:#fff9ed;border-radius:8px;box-shadow:0 4px 0 #604c34,0 8px 24px #14251b33}
 .kf-animations{--scene-fade:#392c24}
 .kf-animations::before{background:linear-gradient(#241c17a0,#241c1725 70%,#241c1780)!important}
 .kf-animations .kf-header{background:#382d26f5!important}
 .kf-animations .quest-panel{background:#3d3028ed;border:2px solid #a9895e;border-radius:8px;box-shadow:0 5px 0 #2b241d,0 12px 30px #1c171550}
-.kf-animations .lesson-heading h2{font-family:Lora,Georgia,serif;font-weight:700;color:#fff0d1;letter-spacing:-.02em}
+.kf-animations .lesson-heading h2{font-family:var(--kf-type);font-weight:700;color:#fff0d1;letter-spacing:-.02em}
 .kf-animations .lesson-heading p,.kf-animations .progress-row,.kf-animations .speed{color:#e8d9bc}
 .kf-animations .stage{border:7px solid #231f1b;border-radius:4px;box-shadow:0 0 0 2px #c39f6d,0 6px 14px #1a1614;background:#fffef8}
 .kf-animations .progress-row{margin-top:14px}
@@ -33,20 +31,22 @@
 .kf-animations .controls .play:hover{background:#62885a}
 .kf-animations .animation-load-status{background:#e9d8b5;color:#483727;padding:10px}
 .kf-forest .statistics{gap:10px}
-.kf-forest .stat-card{background:#fcf6e6ed;border:1px solid #d0be88;border-radius:7px;box-shadow:0 3px 0 #60754e}
-.kf-forest .section-heading h2{color:#fff5de;text-shadow:0 2px 3px #19362a;font-family:Lora,Georgia,serif;font-weight:700;font-size:1.24rem}
+.kf-forest .stat-card{background:#fff9ed;border:1px solid #d0be88;border-radius:7px;box-shadow:0 3px 0 #60754e}
+.kf-forest .section-heading h2{color:#fff5de;text-shadow:0 2px 3px #19362a;font-family:var(--kf-type);font-weight:700;font-size:1.24rem}
 .kf-forest .section-heading>.kf-secondary-link{color:#fff7e0;background:#31523bdc;border:1px solid #b8c095;border-radius:4px;padding:6px 10px}
-.kf-forest #world-page{position:relative;isolation:isolate;min-height:340px;border:2px solid #c6b380;border-radius:8px;box-shadow:0 4px 0 #536c46;background:#a3ba72}
+.kf-forest #world-page{position:relative;isolation:isolate;min-height:340px;border:2px solid #c6b380;border-radius:8px;box-shadow:0 4px 0 #536c46;background:#cad79c}
 .estate-garden{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;pointer-events:none;z-index:-1}
 .kf-forest #island-container{position:relative;min-height:340px;align-items:center;padding:24px}
 .kf-forest .island-label{background:#fff9e6f5;border:1px solid #c8b783;border-radius:5px;box-shadow:0 3px 0 #687a4d;text-align:center}
 .kf-forest .island:hover{filter:brightness(1.08)}
-.kf-forest .growth-legend{background:#274b35de;padding:9px 12px;border-radius:7px;gap:8px 18px}
-.kf-forest .growth-legend span{color:#fcf4da}
-.kf-forest .review-card,.kf-forest .history-panel,.kf-forest #subject-page{background:#fff8e8f5;border:1px solid #c5b481;border-radius:8px;box-shadow:0 3px 0 #657b50}
+.kf-forest .growth-legend{background:#f7efdaf5;border:1px solid #c8b487;padding:9px 12px;border-radius:7px;gap:8px 18px}
+.kf-forest .growth-legend span{color:#2c4b36}
+.kf-forest .review-card,.kf-forest .history-panel,.kf-forest #subject-page{background:#fff9ed;border:1px solid #c5b481;border-radius:8px;box-shadow:0 3px 0 #657b50}
 .kf-forest .history-panel .section-heading h2{color:#2f5138;text-shadow:none}
-.kf-forest .kf-empty-forest{background:#fff8dddc;border-radius:8px;border:1px solid #c8b783}
+.kf-forest .kf-empty-forest{background:#fff9edee;border-radius:8px;border:1px solid #c8b783}
 @media(max-width:700px){.kf-page:is(.kf-battle,.kf-animations,.kf-forest) .kf-header nav a{font-size:.79rem}.kf-battle .battle-stage-panel,.kf-battle .battle-study-panel,.kf-animations .quest-panel{padding:12px}.kf-forest #island-container{padding:12px}.kf-forest .stat-card{padding:12px}.kf-animations .stage{border-width:4px}}
 
 /* The forest layout constrains content, not the full-viewport backdrop. */
 .kf-forest > .location-backdrop{width:100%;max-width:none;margin:0}
+
+.kf-page:is(.kf-battle,.kf-forest)::before{background:linear-gradient(180deg,#19382f91 0%,#f8edc726 35%,#f8edc723 75%,#1d352998 100%)}

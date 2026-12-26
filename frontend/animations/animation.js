@@ -209,7 +209,7 @@ export async function loadAnimation(visualSpec, review = undefined) {
   showLoadState('loading', 'Preparing your animation…')
 
   try {
-    const [rawSpec, schema] = await Promise.all([visualSpec, loadVisualSchema()])
+    const [rawSpec, schema] = await Promise.all([visualSpec, loadVisualSchema(), document.fonts?.load('400 22px Lora').catch(() => {})])
     const spec = structuredClone(rawSpec)
     if (revision !== loadRevision) return false
     const errors = validatePlaygroundJson(spec, schema)

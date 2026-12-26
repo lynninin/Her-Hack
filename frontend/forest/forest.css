@@ -23,7 +23,7 @@ body {
     background-color: var(--sky);
     color: var(--text);
 
-    font-family: Arial, sans-serif;
+    font-family: var(--kf-type);
 }
 
 button {
