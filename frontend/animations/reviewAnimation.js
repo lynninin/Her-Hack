@@ -12,6 +12,11 @@ const TTL_MS = 14 * 24 * 60 * 60 * 1000
 const pending = new Map()
 
 export function reviewPayload(concept) {
+  if(concept.questionReview){
+    const q=concept.questionReview;
+    return {conceptId:String(concept.id),question:'Explain '+concept.title+' in a short visual lesson for this exact quiz question.',
+      context:[concept.summary,'Question: '+q.prompt,'I answered: '+q.selected,'Correct: '+q.expected,q.explanation?'Explanation: '+q.explanation:'',q.misconception?'Misconception: '+q.misconception:''].filter(Boolean).join('\n')};
+  }
   return {
     conceptId: String(concept.id),
     question: 'Explain ' + concept.title + (concept.mistakes.length ? ' in a short visual lesson addressing my mistakes.' : ' in a short visual lesson.'),

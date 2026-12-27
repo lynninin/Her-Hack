@@ -1,3 +1,4 @@
+import {questionsForConcept,descriptorForQuestion,questionReviewed,saveQuestionReview} from './questionReview.js'
 import { renderTemplateFrame } from './templateRenderer.js'
 import { validateTemplateLesson, hasMeaningfulDiagram, diagramKinds } from './templateContract.js'
 import { createVisualRenderer, validateVisual } from './visualRenderer.js'
@@ -160,7 +161,8 @@ function sampleReview(spec) {
 function updateReviewStatus(message = '') {
   const status = get('review-status')
   const reviewed = activeReview && isAnimationReviewed(activeReview.subject, activeReview.conceptId, activeReview.descriptor)
-  status.textContent = message || (reviewed ? 'Reviewed ✓ — saved to My Forest.' : '')
+  const reviewedQuestion=activeReview?.questionId!==undefined&&questionReviewed(activeReview.attemptId,activeReview.questionId)
+  status.textContent = message || (reviewed ? 'Reviewed ✓ — saved to My Forest.' : reviewedQuestion?'Question reviewed ✓':'')
   status.hidden = !status.textContent
   const practice = get('study-quest-practice')
   const selected = getHistoricalBattle(new URLSearchParams(location.search).get('attempt')) || getLatestBattle()
@@ -419,6 +421,7 @@ function renderBattleResults(autoSelect = false) {
       const url = new URL(location.href)
       url.searchParams.set('attempt',attempt.value)
       url.searchParams.delete('concept')
+      url.searchParams.delete('question')
       historyReplace(url)
       renderBattleResults()
     })
@@ -456,6 +459,23 @@ function renderBattleResults(autoSelect = false) {
   group('Other concepts',other)
   const chosen = result.concepts.find(c=>c.id===params.get('concept'))
   if (chosen) select.value=chosen.id
+  const questionSelect=document.createElement('select')
+  questionSelect.setAttribute('aria-label','Quiz question')
+  function populateQuestions(preferred=''){
+    questionSelect.replaceChildren(new Option('All questions in this concept',''))
+    const selectedQuestions=questionsForConcept(battle,select.value)
+    for(const q of selectedQuestions){
+      const number=battle.quiz.questions.indexOf(q)+1
+      const answered=Object.hasOwn(battle.answers,q.id),correct=answered&&battle.answers[q.id]===q.correctIndex
+      const status=questionReviewed(battle.attemptId,q.id)?' · Reviewed ✓':answered?(correct?' · Correct':' · To review'):''
+      const prompt=formatAcademicText(q.prompt||q.question||'',battle.quiz.subject)
+      questionSelect.add(new Option('Q'+number+' · '+prompt+status,String(q.id)))
+    }
+    questionSelect.disabled=!selectedQuestions.length
+    if(selectedQuestions.some(q=>String(q.id)===preferred))questionSelect.value=preferred
+  }
+  populateQuestions(params.get('question')||'')
+  field('Question',questionSelect)
   const retry = document.createElement('button')
   retry.type='button';retry.textContent='Generate visual lesson';retry.className='cinema-retry';retry.hidden=true
   container.append(retry)
@@ -464,17 +484,22 @@ function renderBattleResults(autoSelect = false) {
     retry.hidden=true
     const concept=result.concepts.find(c=>c.id===select.value)
     const url=new URL(location.href)
-    if(!concept){url.searchParams.delete('concept');historyReplace(url);return}
+    if(!concept){url.searchParams.delete('concept');url.searchParams.delete('question');historyReplace(url);return}
     url.searchParams.set('concept', concept.id)
+    const questions=questionsForConcept(battle,concept.id)
+    const question=questions.find(q=>String(q.id)===questionSelect.value)
+    if(question)url.searchParams.set('question',String(question.id));else url.searchParams.delete('question')
     historyReplace(url)
     const revision=reviewRevision
     try {
-      const response=requestReviewAnimation({...concept, sourceQuestions: battle.quiz.questions.filter(q=>String(q.conceptId)===String(concept.id)).map(q=>q.prompt||q.question).filter(Boolean)},{force:force===true})
-      const review={subject:battle.quiz.subject,conceptId:concept.id,descriptor:concept}
+      const descriptor=descriptorForQuestion(concept,battle,question)
+      const response=requestReviewAnimation(descriptor,{force:force===true})
+      const review={subject:battle.quiz.subject,conceptId:concept.id,descriptor,attemptId:battle.attemptId,questionId:question?.id,questionIds:questions.map(q=>q.id)}
       if(revision===reviewRevision){await loadAnimation(response,review);if(revision===reviewRevision&&lesson?.fallback&&get('source-review').hidden)retry.hidden=false}
     } catch {if(revision===reviewRevision)retry.hidden=false}
   }
-  select.addEventListener('change',loadConcept)
+  select.addEventListener('change',()=>{populateQuestions();void loadConcept()})
+  questionSelect.addEventListener('change',()=>void loadConcept())
   retry.addEventListener('click',()=>loadConcept(true))
   if(autoSelect&&chosen)void loadConcept()
 }
@@ -483,6 +508,12 @@ if (renderer) {
   connectControls()
   get('lesson-svg').addEventListener(ANIMATION_COMPLETE_EVENT, ({detail}) => {
     if (!activeReview || detail.conceptId !== activeReview.conceptId || detail.title !== activeReview.title) return
+    if(activeReview.questionId!==undefined){
+      if(!saveQuestionReview(activeReview.attemptId,activeReview.questionId)){updateReviewStatus('Could not save review. Check your browser storage.');return}
+      if(!activeReview.questionIds.every(id=>questionReviewed(activeReview.attemptId,id))){
+        updateReviewStatus('Question reviewed ✓');renderBattleResults();return;
+      }
+    }
     if (markAnimationReviewed(activeReview.subject, activeReview.conceptId, activeReview.descriptor)) {
       updateReviewStatus()
       renderBattleResults()
