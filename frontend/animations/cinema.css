@@ -62,10 +62,10 @@
 .force-arrow{height:clamp(9px,1.6cqw,17px);background:#3c7750;clip-path:polygon(0 26%,78% 26%,78% 0,100% 50%,78% 100%,78% 74%,0 74%);transition:width .5s}
 .force-left .force-arrow{transform:scaleX(-1)}
 /* Scientific views use a responsive, fixed coordinate system inside the screen. */
-.template-screen:is([data-kind="plot"],[data-kind="vector"],[data-kind="motion"],[data-kind="rolling"],[data-kind="projectile"],[data-kind="pendulum"],[data-kind="wave"],[data-kind="flow"],[data-kind="bars"]){padding:clamp(6px,2cqw,22px)}
-.template-screen:is([data-kind="plot"],[data-kind="vector"],[data-kind="motion"],[data-kind="rolling"],[data-kind="projectile"],[data-kind="pendulum"],[data-kind="wave"],[data-kind="flow"],[data-kind="bars"]) .template-heading{margin:0 0 6px;font-size:clamp(16px,2.8cqw,30px)}
+.template-screen:is([data-kind="plot"],[data-kind="vector"],[data-kind="motion"],[data-kind="rolling"],[data-kind="projectile"],[data-kind="pendulum"],[data-kind="wave"],[data-kind="spring"],[data-kind="collision"],[data-kind="energy"],[data-kind="flow"],[data-kind="bars"]){padding:clamp(6px,2cqw,22px)}
+.template-screen:is([data-kind="plot"],[data-kind="vector"],[data-kind="motion"],[data-kind="rolling"],[data-kind="projectile"],[data-kind="pendulum"],[data-kind="wave"],[data-kind="spring"],[data-kind="collision"],[data-kind="energy"],[data-kind="flow"],[data-kind="bars"]) .template-heading{margin:0 0 6px;font-size:clamp(16px,2.8cqw,30px)}
 .scientific-diagram{display:block;width:100%;max-height:43cqw;min-height:180px;overflow:visible;margin:0 auto;font-family:var(--kf-type)}
-@media(max-width:600px){.scientific-diagram{max-height:none;min-height:200px}.template-screen:is([data-kind="plot"],[data-kind="vector"],[data-kind="motion"],[data-kind="rolling"],[data-kind="projectile"],[data-kind="pendulum"],[data-kind="wave"],[data-kind="flow"],[data-kind="bars"]) .template-heading{margin-bottom:12px}}
+@media(max-width:600px){.scientific-diagram{max-height:none;min-height:200px}.template-screen:is([data-kind="plot"],[data-kind="vector"],[data-kind="motion"],[data-kind="rolling"],[data-kind="projectile"],[data-kind="pendulum"],[data-kind="wave"],[data-kind="spring"],[data-kind="collision"],[data-kind="energy"],[data-kind="flow"],[data-kind="bars"]) .template-heading{margin-bottom:12px}}
 /* Notes are deliberately outside the cinema and never present playback controls. */
 .kf-animations .stage[hidden],.kf-animations .source-review[hidden],.kf-animations #lesson-content[hidden]{display:none!important}
 .source-review{background:#f5ecd7;color:#263d2d;border:1px solid #b7a47a;border-radius:9px;padding:clamp(18px,4vw,38px);font:400 1rem/1.65 var(--kf-type);max-width:850px;margin:auto}
@@ -78,3 +78,5 @@
 .source-wrong{color:#8a543f}.source-correct{color:#315f42;font-weight:600}
 .source-formula{font-size:1.1rem;color:#315f42}
 .source-retry{background:#345b43;color:#fff5df;border:0;border-radius:6px;padding:10px 16px;font:600 .95rem var(--kf-type);cursor:pointer}
+
+.kf-animations .kf-results .cinema-retry:not([hidden]){opacity:1;background:#e2cea0;color:#342b24;cursor:pointer;font-weight:700}

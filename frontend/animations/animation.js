@@ -1,3 +1,4 @@
+import {conciseCaption} from './conciseCaption.js';
 import {questionsForConcept,descriptorForQuestion,questionReviewed,saveQuestionReview} from './questionReview.js'
 import { renderTemplateFrame } from './templateRenderer.js'
 import { validateTemplateLesson, hasMeaningfulDiagram, diagramKinds } from './templateContract.js'
@@ -31,8 +32,9 @@ const renderer = elements.svg && createVisualRenderer(elements.svg, {onOverflow(
   const key=JSON.stringify(texts)
   if(key===lastNotes)return
   lastNotes=key
-  notes.replaceChildren(...texts.map(text=>{const item=document.createElement('li');item.textContent=text;return item}))
-  notes.hidden=!texts.length
+  const short=texts.filter(t=>t.length<=45).slice(0,3)
+  notes.replaceChildren(...short.map(text=>{const item=document.createElement('li');item.textContent=text;return item}))
+  notes.hidden=!short.length
 }})
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 let lesson
@@ -80,7 +82,7 @@ function updateControls() {
 
 function announceStep() {
   const { description, formula } = lesson.steps[stepIndex]
-  elements.step.textContent = formatAcademicText(description, activeReview?.subject)
+  elements.step.textContent = conciseCaption(formatAcademicText(description, activeReview?.subject))
   const eq=get('step-formula')
   eq.textContent=formula?formatAcademicText(formula,activeReview?.subject):''
   eq.hidden=!formula
@@ -187,40 +189,12 @@ function showReviewNotes(spec, review) {
   get('lesson-panel').hidden=false;
   get('lesson-content').hidden=true;
   get('template-screen').hidden=true;
-  elements.svg.closest('.stage').hidden=true;
-  const root=get('source-review'); root.hidden=false; root.replaceChildren();
-  const append=(tag,text,parent=root,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=formatAcademicText(text,review?.subject);parent.append(e);return e};
-  append('p','Review notes',root,'source-review-kicker');
-  append('h2',spec.title);
-  const actual=review?.descriptor?.mistakes||[];
-  if(spec.fallback){
-    append('p','A visual explanation could not be verified yet. Review the saved reasoning while you try again.',root,'source-review-subtitle');
-    if(actual.length){
-      for(const m of actual){
-        const article=document.createElement('article');root.append(article);
-        append('h3',m.prompt,article);
-        append('p','Your answer: '+(m.selected||'No answer'),article,'source-wrong');
-        append('p','Quiz answer key: '+(m.expected||'Not provided'),article,'source-correct');
-        if(m.explanation)append('p',m.explanation,article);
-        if(m.misconception)append('p','Misconception: '+m.misconception,article);
-      }
-    }else{
-      for(const step of spec.steps)append('p',step.description);
-    }
-  }else{
-    append('p','Worked explanation',root,'source-review-subtitle');
-    for(const step of spec.steps){
-      const article=document.createElement('article');root.append(article);
-      append('h3',step.panel?.heading||'Explanation',article);
-      append('p',step.description,article);
-      if(step.formula)append('p',step.formula,article,'source-formula');
-    }
-  }
-  if(review?.descriptor){
-    const retry=document.createElement('button');retry.type='button';retry.className='source-retry';retry.textContent='Generate visual lesson';
-    retry.addEventListener('click',()=>{const button=document.querySelector('.cinema-retry');if(button)button.click();});
-    root.append(retry);
-  }
+  elements.svg.closest('.stage').hidden=false;
+  elements.svg.closest('.stage').classList.remove('template-stage');
+  get('source-review').hidden=true;
+  const retry=document.querySelector('.cinema-retry');
+  if(retry)retry.hidden=false;
+  showLoadState('error','Visual unavailable. Try again.');
 }
 function chooseLesson(spec, review = sampleReview(spec)) {
   if(spec.presentation==='template'&&!hasMeaningfulDiagram(spec)){showReviewNotes(spec,review);return}
@@ -243,7 +217,7 @@ function chooseLesson(spec, review = sampleReview(spec)) {
   elements.speed.value = String(rate)
   stepIndex = 0
   elements.title.textContent = formatAcademicText(spec.title, activeReview?.subject)
-  elements.description.textContent = formatAcademicText(spec.description, activeReview?.subject)
+  elements.description.textContent = conciseCaption(formatAcademicText(spec.description, activeReview?.subject))
   elements.svgTitle.textContent = elements.title.textContent
   enterStep(0, false)
 }
@@ -297,12 +271,12 @@ export async function loadAnimation(visualSpec, review = undefined) {
     if (errors.length) throw new Error(errors[0])
 
     chooseLesson(spec, review ? { ...review, title: spec.title } : sampleReview(spec))
-    showLoadState('')
+    if(!spec.fallback && (spec.presentation!=='template'||hasMeaningfulDiagram(spec)))showLoadState('')
     return true
   } catch (error) {
     if (revision !== loadRevision) return false
     const failure = error instanceof Error ? error : new Error(String(error))
-    showLoadState('error', 'Could not load animation. ' + failure.message)
+    showLoadState('error', 'Visual unavailable. Try again.')
     throw failure
   }
 }
@@ -462,7 +436,7 @@ function renderBattleResults(autoSelect = false) {
   const questionSelect=document.createElement('select')
   questionSelect.setAttribute('aria-label','Quiz question')
   function populateQuestions(preferred=''){
-    questionSelect.replaceChildren(new Option('All questions in this concept',''))
+    questionSelect.replaceChildren()
     const selectedQuestions=questionsForConcept(battle,select.value)
     for(const q of selectedQuestions){
       const number=battle.quiz.questions.indexOf(q)+1
@@ -472,12 +446,14 @@ function renderBattleResults(autoSelect = false) {
       questionSelect.add(new Option('Q'+number+' · '+prompt+status,String(q.id)))
     }
     questionSelect.disabled=!selectedQuestions.length
-    if(selectedQuestions.some(q=>String(q.id)===preferred))questionSelect.value=preferred
+    if(!selectedQuestions.length)questionSelect.add(new Option('Concept overview',''))
+    const initial=selectedQuestions.find(q=>String(q.id)===preferred)||selectedQuestions.find(q=>battle.answers[q.id]!==q.correctIndex&&!questionReviewed(battle.attemptId,q.id))||selectedQuestions[0];
+    if(initial)questionSelect.value=String(initial.id)
   }
   populateQuestions(params.get('question')||'')
   field('Question',questionSelect)
   const retry = document.createElement('button')
-  retry.type='button';retry.textContent='Generate visual lesson';retry.className='cinema-retry';retry.hidden=true
+  retry.type='button';retry.textContent='Try again';retry.className='cinema-retry';retry.hidden=true
   container.append(retry)
   async function loadConcept(force=false) {
     resetLesson()
