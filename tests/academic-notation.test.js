@@ -34,3 +34,7 @@ test('parenthesized exponents and typed infinity use academic glyphs',()=>{
   assert.equal(f('e^(-2x)','Math'),'e⁻²ˣ')
   assert.equal(f('x -> oo','Computer Science'),'x -> oo')
 })
+test('LaTeX function names from generated derivations become standard notation',()=>{
+ assert.equal(f('\\ln(x) = \\ln(b/a)','Calculus'),'ln(x) = ln(b/a)')
+ assert.equal(f('\\sin(x) + \\cos(x)','Math'),'sin(x) + cos(x)')
+})

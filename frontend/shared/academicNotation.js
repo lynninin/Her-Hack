@@ -12,7 +12,7 @@ const isChemFormula = token => {
 const codeSubject = subject => /computer science|programming|software|coding|c\+\+|\b(?:ece\s*150|javascript|python)\b/i.test(subject)
 const scienceSubject = subject => /mathematics|math|calculus|algebra|statistics|physics|mechanics|chemistry|biology|engineering|\bece\s*105\b/i.test(subject)
 const chemistrySubject = subject => /chemistry|biolog|biochem/i.test(subject)
-const unmistakableMath = /\\(?:int|frac|sqrt|sum|lim|pi|theta|cdot|times|leq|geq)(?=\b|_)|(?:\b(?:integral|int|sqrt|sum|lim)\s*(?:_\s*|\())|[∫π√∑]|[a-z0-9)]\s*\^\s*(?:\{[^{}]+\}|[-+]?\d+)|\b(?:pi|theta|omega|lambda)\s*[*\/]|[*\/]\s*(?:pi|theta|omega|lambda)\b|\bf\s*['′″]*\(x\)\s*=/i
+const unmistakableMath = /\\(?:int|frac|sqrt|sum|lim|ln|log|sin|cos|tan|exp|pi|theta|cdot|times|leq|geq)(?=\b|_)|(?:\b(?:integral|int|sqrt|sum|lim)\s*(?:_\s*|\())|[∫π√∑]|[a-z0-9)]\s*\^\s*(?:\{[^{}]+\}|[-+]?\d+)|\b(?:pi|theta|omega|lambda)\s*[*\/]|[*\/]\s*(?:pi|theta|omega|lambda)\b|\bf\s*['′″]*\(x\)\s*=/i
 const obviousCode = /\b(?:std::|nullptr|malloc\(|printf\(|cout\s*<<|#include|public:|return\s+|int\s+[a-zA-Z_]\w*\s*=)|\w+\s*->\s*\w+\s*\(|\w+\.(?:next|push|pop)\b|\+\+|--|===|!==|&&|\|\|/
 const bound = '(?:\\{([^{}]+)\\}|([+-]?\\d+|[a-zA-Z]))'
 const integralBounds = new RegExp('\\b(?:int|integral)\\s*_\\s*'+bound+'\\s*\\^\\s*'+bound,'gi')
@@ -36,6 +36,7 @@ function scientificSpan(text, subject) {
     return fraction ? (vulgar[fraction[1]+'/'+fraction[2]] || fraction[1]+' / '+fraction[2]) : text
   }
   text = text.replace(/\\(?:left|right)\b/g,'')
+    .replace(/\\(ln|log|sin|cos|tan|exp|arcsin|arccos|arctan)\b/g,'$1')
     .replace(/\\int(?=\s|$)/g,'∫').replace(/\\(?:int|sqrt|sum|lim)(?=\b|_)/g, m=>m.slice(1))
     .replace(/\\(?:cdot|times|div|leq?|geq?|neq|approx|infty|pm|mp|to|rightarrow|in)\b/g,m=>({cdot:'·',times:'×',div:'÷',le:'≤',leq:'≤',ge:'≥',geq:'≥',neq:'≠',approx:'≈',infty:'∞',pm:'±',mp:'∓',to:'→',rightarrow:'→',in:'∈'})[m.slice(1)])
     .replace(integralBounds,(_m,a1,a2,b1,b2)=>{
