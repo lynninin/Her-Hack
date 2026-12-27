@@ -3,10 +3,14 @@
 const short=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
 export function checkVisualIntent(raw){
  const p=raw?.teachingPlan;
+ // Some Gemini responses omit optional planning metadata even when the
+ // diagram is complete. Do not reject usable geometry before the independent
+ // expert sees it; the expert must solve the question in either case.
  if(!p||!short(p.answer,320)||!short(p.method,100)||!short(p.change,240)||
-    !Array.isArray(p.checks)||p.checks.length<1||p.checks.length>4||!p.checks.every(c=>short(c,200)))throw Error('Return teachingPlan with the solved answer, visual method, observable change, and concrete accuracy checks');
+    !Array.isArray(p.checks)||p.checks.length<1||p.checks.length>4||!p.checks.every(c=>short(c,200)))return null;
  return p;
 }
+export const auditSchema={type:'object',properties:{approved:{type:'boolean'},issues:{type:'array',maxItems:5,items:{type:'string'}}},required:['approved','issues']};
 const visualSummary=o=>({id:o.id,type:o.type,position:o.position,dimensions:o.type==='polyline'?{...o.dimensions,points:o.dimensions.points.filter((_,i,a)=>i===0||i===a.length-1||i%Math.max(1,Math.floor(a.length/8))===0)}:o.dimensions,label:o.label,rotation:o.rotation});
 export function auditPrompt(input,raw,compiled){
  const steps=compiled.steps.map(s=>({
@@ -18,7 +22,7 @@ export function auditPrompt(input,raw,compiled){
 Reject if a diagram contradicts the question, invented givens are presented as facts, labels/values/units/geometry conflict, a required visual mechanism is missing, a calculated state is wrong, or the scene only repeats the prompt/answer or uses irrelevant shapes. Check whether a student can SEE why the correct answer follows; animation should demonstrate the process, not merely add arbitrary motion. Check for large opaque boxes over unrelated content and excessive text. Do not reject intentional connections, diagram intersections or a clearly marked illustrative example with correct relationships. For nonvisual or abstract topics, accept a meaningful visual sequence, actual examples, equations or state transformations where appropriate. Be concise; return ONLY {"approved":true,"issues":[]} or {"approved":false,"issues":["specific stage and concrete change needed"]}. Issues must point to actual errors, not general stylistic suggestions.
 Question: ${input.question}
 Original quiz context: ${input.context||''}
-Teaching plan: ${JSON.stringify(raw.teachingPlan)}
+Teaching plan: ${JSON.stringify(checkVisualIntent(raw))||"Not supplied; derive a plan independently."}
 Actual generated animation: ${JSON.stringify(steps)}`;
 }
 export function checkAudit(result){

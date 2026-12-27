@@ -81,3 +81,12 @@ test('an opaque body cannot cover a smaller object drawn earlier',()=>{
  }
  assert.throws(()=>compileHybridPlan(scene,q),/complete diagram|explanatory content|foreground/);
 });
+test('an otherwise usable scene missing planning metadata is independently reviewed instead of rejected',async t=>{
+ const q=input('Photosynthesis','Question: How does photosynthesis use light and carbon dioxide?');
+ let reviewed=0;
+ provider(t,prompt=>{
+  if(prompt.startsWith('You are an independent')){reviewed++;assert.match(prompt,/Teaching plan: null/);return {approved:true,issues:[]}}
+  const scene=raw('Photosynthesis',['Light arrives.','Carbon dioxide enters.','Sugar forms.']);delete scene.teachingPlan;return scene;
+ });
+ const result=await generateAnimationLesson(q);assert.equal(reviewed,1);assert.equal(result.presentation,'generated');
+});

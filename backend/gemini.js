@@ -1,4 +1,4 @@
-import {auditPrompt,checkAudit,checkVisualIntent} from './animationAudit.js';
+import {auditPrompt,checkAudit,auditSchema} from './animationAudit.js';
 import {mechanicsPlan} from '../frontend/animations/mechanics.js';
 import {plannerPrompt,compileHybridPlan,availableReference} from "./hybridAnimation.js";
 import {normalizeDirectLesson} from "./directAnimation.js";
@@ -680,26 +680,30 @@ async function generateHybridAnimation(input){
  };
  const prompt=plannerPrompt(input,required);
  const signal=AbortSignal.timeout(48000);
- let model=getGeminiModel(),reason="";
+ let model=getGeminiModel(),reason="",phase="generation";
  if(apiKey)for(let i=0;i<(exactMechanics?1:3)&&!signal.aborted;i++){
   try{
+   phase="generation";
    const raw=await requestAnimationOutput([textPart(prompt+(i?"\nRepair instructions from validation: "+reason+". Return a new complete plan and scene that resolves these specific issues.":""))],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(exactMechanics?6500:12000)])});
    if(exactMechanics)return validateAnimationLesson(reference);
    // Exact analytic laws are calculated locally and cannot be overridden.
    if(computed&&matchesTopic(input,raw))return computedResult();
-   checkVisualIntent(raw);
+   phase="scene_validation";
    const candidate=validateAnimationLesson(compileHybridPlan(raw,input,{reference}));
    // Use a fresh request: it solves the quiz independently, reviews the
    // actual generated geometry and supplies precise feedback on failure.
-   const verdict=await requestAnimationOutput([textPart(auditPrompt(input,raw,candidate))],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(9000)])});
+   phase="independent_review";
+   const verdict=await requestAnimationOutput([textPart(auditPrompt(input,raw,candidate))],{model,apiKey,responseJsonSchema:auditSchema,signal:AbortSignal.any([signal,AbortSignal.timeout(11000)])});
    checkAudit(verdict);
    return candidate;
   }catch(error){
    reason=error?.diagnostic?.stage||String(error?.message||"Invalid visual plan").slice(0,1500);
    const status=error?.diagnostic?.upstreamStatus;
-   console.warn("[animation-hybrid]",JSON.stringify({attempt:i+1,stage:error?.diagnostic?.stage||"validation",status}));
+   console.warn("[animation-hybrid]",JSON.stringify({attempt:i+1,phase,stage:error?.diagnostic?.stage||"validation",status,code:reason.startsWith("Independent review:")?"rejected_content":reason.startsWith("Independent visual review")?"invalid_verdict":reason.startsWith("Expected")?"invalid_format":reason.startsWith("Every stage")?"invalid_scene":reason.startsWith("Non-finite")?"invalid_math":reason.startsWith("Plan does not match")?"topic_mismatch":"other"}));
    if(status===401||status===403)break;
-   if([404,429,503].includes(status))model=model===REPLACEMENT_ANIMATION_MODEL?LEGACY_ANIMATION_MODEL:REPLACEMENT_ANIMATION_MODEL;
+   // Never switch a current model to a retired endpoint on rate limits.
+   if(status===404&&model!==REPLACEMENT_ANIMATION_MODEL)model=REPLACEMENT_ANIMATION_MODEL;
+   if(status===429&&!signal.aborted&&i<2&&!exactMechanics)await new Promise(resolve=>setTimeout(resolve,3500*(i+1)));
   }
  }
  if(computed)return computedResult();
