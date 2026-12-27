@@ -1,3 +1,4 @@
+import {energyState} from './energyModel.js';
 import {projectileState,pendulumState,waveState} from './kinematics.js';
 import {renderFlow,renderBars} from './semanticDiagram.js';
 // Program-owned SVG diagrams. Inputs are equations, matrices and physical
@@ -133,8 +134,31 @@ function wave(content,p){
  const readout=text(320,292,'',ink,13);svg.append(readout);
  return f=>{const pts=Array.from({length:151},(_,i)=>{const z=2*d.wavelength*i/150;return x(z)+','+y(waveState(d,z,f).y)});curve.setAttribute('points',pts.join(' '));const q=waveState(d,fixed,f);dot.setAttribute('cx',x(fixed));dot.setAttribute('cy',y(q.y));readout.textContent='t = '+fmt(q.t)+' s   ·   Wave speed = '+fmt(q.speed)+' m/s'};
 }
+// Physical motion and energy bars are driven by the same computed state.
+function energy(content,p){
+ const d=p.data,svg=canvas(content,'Gravitational energy conversion: moving block and conserved energy');
+ const {total}=energyState(d,0),left=56,right=d.angle===90?56:302,top=44,bottom=223;
+ svg.append(line(26,bottom,330,bottom,muted,2),line(left,top,right,bottom,ink,3));
+ const hguide=line(24,top,24,bottom,muted,1.5);hguide.setAttribute('stroke-dasharray','4 4');svg.append(hguide);
+ const body=el('circle',{r:13,fill:'#497957',stroke:ink,'stroke-width':2});svg.append(body);
+ const h=text(178,253,'',ink,13),v=text(178,276,'',ink,13);svg.append(h,v);
+ svg.append(text(476,19,'Mechanical energy',ink,15));
+ const columns=[{x:401,color:'#78917a',label:'Potential'},{x:503,color:'#345f43',label:'Kinetic'}];
+ const bars=columns.map(c=>{
+  const bar=el('rect',{x:c.x,y:202,width:68,height:0,rx:3,fill:c.color});
+  svg.append(el('rect',{x:c.x,y:40,width:68,height:162,rx:3,fill:'#e3e9d5',stroke:'#9eab86'}),bar,text(c.x+34,220,c.label,ink,12));
+  const value=text(c.x+34,238,'',ink,12);svg.append(value);return {bar,value};
+ });
+ const totalLabel=text(486,267,'Total = '+fmt(total)+' J',ink,14);svg.append(totalLabel);
+ return f=>{
+  const q=energyState(d,f),x=left+(right-left)*q.position,y=top+(bottom-top)*q.position;
+  body.setAttribute('cx',x);body.setAttribute('cy',y-14);
+  h.textContent='h = '+fmt(q.h)+' m';v.textContent='v = '+fmt(q.v)+' m/s';
+  [q.potential,q.kinetic].forEach((value,i)=>{const height=162*clamp(value/total,0,1);bars[i].bar.setAttribute('height',height);bars[i].bar.setAttribute('y',202-height);bars[i].value.textContent=fmt(value)+' J'});
+ };
+}
 function greenColor(){return '#497957'}
 export function renderScientificDiagram(content,panel){
- const render={plot,vectors,motion,rolling,projectile,pendulum,wave,flow:renderFlow,bars:renderBars}[panel.kind==='vector'?'vectors':panel.kind];
+ const render={plot,vectors,motion,rolling,projectile,pendulum,wave,energy,flow:renderFlow,bars:renderBars}[panel.kind==='vector'?'vectors':panel.kind];
  return render?.(content,panel)||null;
 }

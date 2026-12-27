@@ -1,8 +1,9 @@
+import {validEnergyData} from './energyModel.js';
 import {sampleFunction,vectorResult} from './diagramMath.js';
 // V3's deliberately small semantic contract. No coordinates, markup, CSS,
 // arbitrary geometry, script, or model-selected animation timings.
-export const templateKinds = ['state','sequence','comparison','timeline','equation','reaction','guided','force','plot','vector','motion','rolling','projectile','pendulum','wave','flow','bars'];
-export const diagramKinds=['plot','vector','motion','rolling','projectile','pendulum','wave','flow','bars'];
+export const templateKinds = ['state','sequence','comparison','timeline','equation','reaction','guided','force','plot','vector','motion','rolling','projectile','pendulum','wave','energy','flow','bars'];
+export const diagramKinds=['plot','vector','motion','rolling','projectile','pendulum','wave','energy','flow','bars'];
 const validText=(v,n)=>typeof v==='string'&&v.trim().length>0&&[...v].length<=n;
 const only=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>keys.includes(k));
 const num=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
@@ -17,6 +18,7 @@ export function hasMeaningfulDiagram(lesson){
 }
 export function validDiagramData(p){
   const d=p?.data;
+  if(p.kind==='energy')return validEnergyData(d);
   if(p.kind==='plot')return only(d,['expression','xMin','xMax'])&&!!sampleFunction(d.expression,d.xMin,d.xMax);
   if(p.kind==='vector')return only(d,['matrix','vector'])&&!!vectorResult(d.matrix,d.vector);
   if(p.kind==='motion')return only(d,['left','right','mass','velocity','duration'])&&num(d.left,0,100)&&num(d.right,0,100)&&num(d.mass,.2,100)&&num(d.velocity,-10,10)&&num(d.duration,.25,4);
