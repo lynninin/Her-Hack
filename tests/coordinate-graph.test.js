@@ -69,3 +69,15 @@ test('generated coordinate-looking shapes cannot bypass the computed graph contr
  const valid=compileHybridPlan({...raw,steps:[{description:'Example a=1 and b=4.',graph:{expression:'ln(x)',xMin:1,xMax:4,yMin:0,yMax:1.5,overlays:[{kind:'secant',a:1,b:4},{kind:'tangent',at:[1,4]}]}},{description:'Apply the theorem.',equations:['1/b < (ln(b)-ln(a))/(b-a) < 1/a']}]},input);
  assert.ok(valid.steps[0].computedFrames);
 });
+test('graph-based questions receive a focused graph contract instead of competing drawing formats',async()=>{
+ const {plannerPrompt}=await import('../backend/hybridAnimation.js');
+ const prompt=plannerPrompt({question:'Explain Mean Value Theorem in a short visual lesson.',context:'Question: Compare the slopes for ln(x).'});
+ assert.match(prompt,/Use both a secant and at least one tangent/);
+ assert.match(prompt,/Compare the slopes for ln\(x\)/);
+ assert.doesNotMatch(prompt,/FORM A|FORM B/);
+});
+test('symbolic questions receive a concise equation contract',async()=>{
+ const {plannerPrompt}=await import('../backend/hybridAnimation.js');
+ const prompt=plannerPrompt({question:'Explain Integration by Parts in a short visual lesson.',context:'Question: Integrate x e^(2x).'});
+ assert.match(prompt,/worked equation sequence/);assert.match(prompt,/verify by differentiating/);assert.doesNotMatch(prompt,/FORM A|FORM B/);
+});
