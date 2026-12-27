@@ -30,9 +30,21 @@ Return 2–4 stages; each stage 1–3 actual mathematical expressions, each unde
 Question: ${input.question}
 Original quiz context: ${input.context||''}`;
 }
+export function needsConnectedMechanism(input){
+ const source=input.question+' '+(String(input.context||'').split('\n').find(l=>/^Question:/i.test(l))||'');
+ return /\b(?:pivot(?:ed|ing|s)?|hinge(?:d|s)?|fulcrum|fixed axle|fixed axis|pinned)\b/i.test(source)&&/\b(?:rod|beam|bar|lever|pendulum|link|arm|rigid body|door)\b/i.test(source);
+}
+export function mechanismPlannerPrompt(input){
+ return `You are a visual tutor. Solve the exact problem and show the physical mechanism. Return JSON only. A fixed hinge must never move or detach. Use the computed rig contract, not SVG objects. The following is only a format example:
+{"presentation":"storyboard","title":"Concept","description":"Short overview","teachingPlan":{"answer":"actual solution","method":"connected links","change":"physical change","checks":["physical invariant"]},"steps":[{"description":"One short explanation","formula":"optional equation","rig":{"origin":[400,100],"links":[{"id":"rod","parent":"root","length":210,"angle":[0,40],"label":"M, L"}],"bodies":[{"id":"mass","mode":"attached","link":"rod","fraction":1,"radius":12,"label":"m"}]}},{"description":"Conclude from the relevant law","equations":["L = Iω"]}]}.
+The engine calculates all joints and link endpoints for every frame. Angles in degrees from downward vertical, positive toward the right; number, [start,end] or safe arithmetic expression in t (0..1). Keep origin, link IDs, parents and lengths identical across stages. To create multiple links, parent is the previous link ID. A body may use mode "attached" (moves with the selected link, fraction 0..1), "approach" (from:[x,y], ends at link contact), "depart" (to:[x,y], begins at contact), or "free" (from and to). For contact with the surface, optional offset:[x,y] is in the rotating link-local coordinates; use a point-mass representation on the attachment if appropriate. Only show sticking if the problem actually states it. Optional vectors: {"id":"velocity","anchor":"mass","dx":60,"dy":0,"label":"vₓ"} attaches arrow to a body or link joint. Use short labels and scientifically correct notation. Return 2–4 stages; diagrams must use rig, equations-only stages may use equations array. The physical quantities and direction of motion must follow the actual question, not the example. Do not imply constant angular velocity over time if law does not justify it; illustrative movement must be labelled as such. Show the reasoning behind the selected answer, not just the answer.
+Question: ${input.question}
+Original quiz context: ${input.context||''}`;
+}
 export function plannerPrompt(input,required=[]){
  const need=graphRequirements(input.question,input.context);
  if(need)return graphPlannerPrompt(input,need);
+ if(needsConnectedMechanism(input))return mechanismPlannerPrompt(input);
  if(needsSymbolicDerivation(input))return symbolicPlannerPrompt(input);
  return `You are a visual tutor for ANY subject. First understand the exact quiz question, correct answer, and the student's misconception. Decide what the learner actually needs to see change and why. Do not simply show the question and answer. Work out the answer from the question, identify what changes, and use the correct quantity, relation or mechanism to drive every frame. Choose one form and return JSON only. Before the steps, include a "teachingPlan":{"answer":"your independently solved answer (not a copy of the option)","method":"specific visual representation","change":"what the learner observes changing and why","checks":["one to four concrete facts/equations the visualization must satisfy"]}. This is internal planning data, never displayed to the learner. The scene must implement this plan: do not choose a method just because an existing model is available if it cannot express this question. Each heading: at most 6 words; each description: one short sentence, at most 16 words. On-screen text: only quantities, symbols, arrows or labels of 1–4 words. Never repeat the question or answer options, never draw explanatory paragraphs, and never use generic concept boxes. Every frame must have a real diagram or motion, not just an isolated label. Use actual science notation (θ₁, m₂, vₓ, ∫, π, Δ).
 FORM A: a computed simulation when an available model captures the concept: {"teachingPlan":{"answer":"solved answer","method":"computed model","change":"observable relationship","checks":["actual invariant"]},"presentation":"simulation","description":"short overview","steps":[{"description":"question-specific reasoning","formula":"optional","panel":{"kind":"MODEL","heading":"short step title","items":[{"label":"concrete quantity","value":"value or relationship"}],"data":{}}}]}
@@ -74,6 +86,7 @@ function checkEnergySequence(steps){
 export function compileHybridPlan(raw,input,{required=[],reference}={}){
  if(!raw||!matchesTopic(input,raw))throw Error('Plan does not match the quiz question');
  if(raw.presentation==='simulation'||raw.steps?.some(s=>s.panel)){
+  if(needsConnectedMechanism(input)&&!raw.steps?.every(s=>s.panel?.kind==='pendulum') )throw Error('Use a computed connected mechanism rig');
   if(graphRequirements(input.question,input.context))throw Error('Use a coordinate graph storyboard with the actual mathematical relationships; a single plot does not demonstrate the required slopes or areas');
   const normalized=normalizeTeachingPlan(raw);
   if(!normalized)throw Error('Provide three different complete teaching stages');
@@ -95,6 +108,13 @@ export function compileHybridPlan(raw,input,{required=[],reference}={}){
   return compileTemplate(input,checked,{includeQuiz:false});
  }
  if(required.length)throw Error('Use the computed simulation rather than guessing coordinates');
+ const rigNeed=needsConnectedMechanism(input);
+ if(rigNeed){
+  const rigs=(raw.steps||[]).filter(s=>s.rig).map(s=>s.rig);
+  if(!rigs.length||raw.steps.some(s=>!s.rig&&s.objects?.some(o=>o.type!=='text')))throw Error('Use a connected mechanism rig for all physical stages; do not position rods independently of the pivot');
+  const signature=r=>JSON.stringify([r.origin,r.links.map(l=>[l.id,l.parent||'root',l.length])]);
+  if(rigs.some(r=>signature(r)!==signature(rigs[0])))throw Error('Keep the same pivot and fixed link lengths through all stages');
+ }
  const graphNeed=graphRequirements(input.question,input.context);
  if(graphNeed){
   const graphs=(raw.steps||[]).filter(s=>s.graph).map(s=>s.graph);

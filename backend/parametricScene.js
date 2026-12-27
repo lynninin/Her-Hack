@@ -2,6 +2,7 @@
 // the app samples bounded numerical expressions, never executes generated JS.
 import {parse,val} from '../frontend/shared/mathExpression.js';
 import {coordinateGraphFrames} from './coordinateGraph.js';
+import {mechanismFrames} from './rigidMechanism.js';
 const count=17, points=65;
 const finite=(n,limit=1600)=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=limit;
 function value(expr,x,t){
@@ -38,6 +39,10 @@ function frameObject(o,t){
  return base;
 }
 export function expandParametricStep(step){
+ if(step.rig){
+  if(step.graph||step.equations||step.objects?.length)throw Error('Choose a computed mechanism or another visual stage, not both');
+  const frames=mechanismFrames(step.rig);return {...step,objects:frames[0],computedFrames:frames};
+ }
  if(step.equations){
   if(!Array.isArray(step.equations)||step.equations.length<1||step.equations.length>3||step.equations.some(v=>typeof v!=='string'||v.length>100||!/[=∫∑√→≤≥<>±−+^]/.test(v)))throw Error('An equation stage needs one to three concise mathematical expressions');
   if(step.graph||step.objects?.length)throw Error('Choose an equation-only stage or a graph, not both');

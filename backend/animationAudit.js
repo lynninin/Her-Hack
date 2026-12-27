@@ -16,6 +16,7 @@ export function auditPrompt(input,raw,compiled){
  const steps=compiled.steps.map((s,i)=>({
   caption:s.description,formula:s.formula,
   ...(raw?.steps?.[i]?.graph?{graphDefinition:raw.steps[i].graph}:{}),
+  ...(raw?.steps?.[i]?.rig?{mechanismDefinition:raw.steps[i].rig}:{}),
   ...(s.panel?{panel:s.panel}:{objects:s.objects.map(visualSummary)}),
   ...(s.computedFrames?{middle:s.computedFrames[8].map(visualSummary),end:s.computedFrames.at(-1).map(visualSummary)}:{})
  }));
