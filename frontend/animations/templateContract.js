@@ -2,8 +2,8 @@ import {validEnergyData} from './energyModel.js';
 import {sampleFunction,vectorResult} from './diagramMath.js';
 // V3's deliberately small semantic contract. No coordinates, markup, CSS,
 // arbitrary geometry, script, or model-selected animation timings.
-export const templateKinds = ['state','sequence','comparison','timeline','equation','reaction','guided','force','plot','vector','motion','rolling','projectile','pendulum','wave','energy','spring','collision','flow','bars'];
-export const diagramKinds=['plot','vector','motion','rolling','projectile','pendulum','wave','energy','spring','collision','flow','bars'];
+export const templateKinds = ['state','sequence','comparison','timeline','equation','reaction','guided','force','plot','vector','motion','rolling','projectile','pendulum','wave','energy','spring','collision','scatter','flow','bars'];
+export const diagramKinds=['plot','vector','motion','rolling','projectile','pendulum','wave','energy','spring','collision','scatter','flow','bars'];
 const validText=(v,n)=>typeof v==='string'&&v.trim().length>0&&[...v].length<=n;
 const only=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>keys.includes(k));
 const num=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
@@ -18,6 +18,7 @@ export function hasMeaningfulDiagram(lesson){
 }
 export function validDiagramData(p){
   const d=p?.data;
+  if(p.kind==='scatter')return only(d,['phase'])&&['before','after','angle'].includes(d.phase);
   if(p.kind==='spring')return only(d,['phase'])&&['compare','motion','energy'].includes(d.phase);
   if(p.kind==='collision')return only(d,['phase','ramp'])&&['approach','impact','depart'].includes(d.phase)&&typeof d.ramp==='boolean';
   if(p.kind==='energy')return validEnergyData(d);

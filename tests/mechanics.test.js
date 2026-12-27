@@ -32,3 +32,7 @@ test('provider failure never replaces these exact questions with text',async t=>
  for(const c of cases){const result=await generateAnimationLesson(payload(c));assert.equal(result.fallback,false);assert.ok(result.steps.every(s=>s.panel.kind===c[2]));}
  assert.equal(calls,3);
 });
+test('two-dimensional elastic collision uses perpendicular vectors, not a head-on model',()=>{
+ const result=curatedTemplate({question:'Explain Momentum in a short visual lesson.',context:'Question: A moving ball collides elastically with a stationary ball of equal mass. What is the angle between their nonzero outgoing velocities?'});
+ assert.ok(result.steps.every(s=>s.panel.kind==='scatter'));
+});

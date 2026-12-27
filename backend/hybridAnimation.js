@@ -5,7 +5,7 @@ import {matchesTopic,normalizeTeachingPlan,checkDiagramGrounding,compileTemplate
 import {normalizeDirectLesson} from './directAnimation.js';
 import {lessonQualityIssue} from '../frontend/animations/lessonQuality.js';
 import {applyForestPalette,forestPalette} from '../frontend/animations/forestPalette.js';
-const numerical=new Set(['energy','motion','rolling','projectile','pendulum','wave','spring','collision','plot','vector']);
+const numerical=new Set(['energy','motion','rolling','projectile','pendulum','wave','spring','collision','scatter','plot','vector']);
 export function numericalKinds(lesson){
  return [...new Set(lesson?.steps?.map(s=>s.panel?.kind).filter(k=>numerical.has(k))||[])];
 }
@@ -16,6 +16,7 @@ Available models and data:
 energy {mass,height,speed,angle,phase} (non-rotating ideal slide/drop, phase start/descend/finish; same parameters across phases; program computes U, K, speed);
 motion {left,right,mass,velocity,duration} (horizontal frictionless block, SI);
 rolling {first,second,angle,length,radius,phase} (disk/hoop/sphere; phase start/race/finish);
+scatter {phase} (equal mass glancing elastic collision with stationary target and nonzero outgoing speeds; phases before/after/angle);
 collision {phase,ramp} (equal masses, head-on elastic collision with stationary target; phases approach/impact/depart);
 spring {phase} (compare A versus 2A, fixed spring and mass; phases compare/motion/energy);
 projectile {speed,angle,height,phase,symbolic} (ideal projectile);

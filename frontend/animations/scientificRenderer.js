@@ -164,6 +164,29 @@ function collision(content,p){
  labels[0].textContent='v₁ = '+(q.first?'v':'0');labels[1].textContent='v₂ = '+(q.second?'v':'0');
  };
 }
+function scatter(content,p){
+ const svg=canvas(content,'Elastic glancing collision; perpendicular momentum vectors'),cx=315,cy=148;
+ const a=Math.PI/6,scale=205,A=[scale*Math.cos(a)**2,-scale*Math.cos(a)*Math.sin(a)],B=[scale*Math.sin(a)**2,scale*Math.sin(a)*Math.cos(a)];
+ const before=p.data.phase==='before';
+ svg.append(line(75,cy,565,cy,muted,1));
+ if(before){
+  const m1=el('circle',{r:17,fill:'#497957',stroke:ink,'stroke-width':2}),m2=el('circle',{cx,cy,r:17,fill:'#4c4235',stroke:ink,'stroke-width':2});svg.append(m1,m2,text(cx,cy-38,'m₂ at rest',ink,15));
+  const arrow=vectorArrow(svg,80,cy-28,150,cy-28,ink);
+  return f=>{const x=85+190*f;m1.setAttribute('cx',x);m1.setAttribute('cy',cy);arrow(x,cy-28,x+70,cy-28)};
+ }
+ const arrowA=vectorArrow(svg,cx,cy,cx+A[0],cy+A[1],ink,3),arrowB=vectorArrow(svg,cx,cy,cx+B[0],cy+B[1],accent,3);
+ const result=vectorArrow(svg,cx,cy,cx+scale,cy,'#627d47',2);
+ svg.append(text(cx+A[0]+24,cy+A[1]-13,'p₁',ink,16),text(cx+B[0]+15,cy+B[1]+18,'p₂',accent,16),text(cx+scale+17,cy-13,'p',ink,16));
+ if(p.data.phase==='angle'){
+  const h=24,u=[Math.cos(a),-Math.sin(a)],v=[Math.sin(a),Math.cos(a)];
+  svg.append(el('polyline',{points:[[cx+h*u[0],cy+h*u[1]],[cx+h*(u[0]+v[0]),cy+h*(u[1]+v[1])],[cx+h*v[0],cy+h*v[1]]].map(z=>z.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':2}),text(cx+57,cy+22,'90°',ink,14));
+ }else{
+  const aGuide=line(cx+A[0],cy+A[1],cx+scale,cy,muted,2),bGuide=line(cx+B[0],cy+B[1],cx+scale,cy,muted,2);
+  aGuide.setAttribute('stroke-dasharray','4 4');bGuide.setAttribute('stroke-dasharray','4 4');svg.append(aGuide,bGuide);
+ }
+ svg.append(el('circle',{cx,cy,r:5,fill:ink}),text(320,280,'Illustrative scattering angle; the two momenta are perpendicular.',ink,14));
+ return ()=>{};
+}
 function pendulum(content,p){
  const d=p.data,svg=canvas(content,'Small angle pendulum oscillation'),px=320,py=32,L=205;
  const equilibrium=line(px,py,px,py+L,muted,1);equilibrium.setAttribute('stroke-dasharray','5 4');svg.append(equilibrium,line(260,py,380,py,ink,4));
@@ -202,6 +225,6 @@ function energy(content,p){
 }
 function greenColor(){return '#497957'}
 export function renderScientificDiagram(content,panel){
- const render={plot,vectors,motion,rolling,projectile,pendulum,wave,energy,spring,collision,flow:renderFlow,bars:renderBars}[panel.kind==='vector'?'vectors':panel.kind];
+ const render={plot,vectors,motion,rolling,projectile,pendulum,wave,energy,spring,collision,scatter,flow:renderFlow,bars:renderBars}[panel.kind==='vector'?'vectors':panel.kind];
  return render?.(content,panel)||null;
 }

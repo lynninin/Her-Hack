@@ -22,6 +22,15 @@ export function mechanicsPlan(input){
    step('spring','energy','Four times the energy','Energy scales with amplitude squared.','E = ½kA²','E → 4E')
   ]};
  }
+ // A glancing collision of equal masses with one initially stationary:
+ // conservation implies perpendicular nonzero outgoing velocity vectors.
+ if(/\bcollid|collision/i.test(q)&&/\belastic(?:ally)?\b/i.test(q)&&/equal mass|same mass|identical (?:blocks|balls|objects)/i.test(q)&&/stationary|at rest/i.test(q)&&/angle between|perpendicular|right angle/i.test(q)&&!/inelastic|stick|\d+\s*(?:°|degrees?)/i.test(q)){
+  return {description:'Illustrative glancing collision of equal masses.',steps:[
+   step('scatter','before','Before collision','Only the incoming mass has momentum.','p = mv','Initial momentum'),
+   step('scatter','after','After collision','The outgoing momentum vectors add to the original.','p⃗ = p⃗₁ + p⃗₂','Vector addition'),
+   step('scatter','angle','Why 90°?','Kinetic energy conservation makes the dot product zero.','p⃗₁ · p⃗₂ = 0','Perpendicular velocities')
+  ]};
+ }
  // Equal mass, stationary target, head-on elastic impact, not oblique impacts.
  if(/\bcollid|collision/i.test(q)&&/\belastic(?:ally)?\b/i.test(q)&&/equal mass|same mass|identical (?:blocks|balls|objects)/i.test(q)&&/stationary|at rest/i.test(q)&&!/angle|oblique|two.dimension|inelastic|stick|perpendicular|scatter/i.test(q)){
   const ramp=/incline|ramp|slope/i.test(q);

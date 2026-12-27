@@ -31,7 +31,7 @@ export function normalizeTeachingPlan(raw){
   const steps=[];
   const allowed={
     plot:['expression','xMin','xMax'],vector:['matrix','vector'],motion:['left','right','mass','velocity','duration'],
-    rolling:['first','second','angle','length','radius','phase'],projectile:['speed','angle','height','phase','symbolic'],spring:['phase'],collision:['phase','ramp'],
+    rolling:['first','second','angle','length','radius','phase'],projectile:['speed','angle','height','phase','symbolic'],spring:['phase'],scatter:['phase'],collision:['phase','ramp'],
     pendulum:['length','amplitude'],wave:['amplitude','wavelength','frequency'],energy:['mass','height','speed','angle','phase'],
     flow:['nodes','links','focus'],bars:['values','unit']
   };
