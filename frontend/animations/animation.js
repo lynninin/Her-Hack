@@ -68,6 +68,12 @@ function currentObjects() {
   return lesson.steps[stepIndex].objects
 }
 
+function drawComputed(step,fraction){
+  const frames=step.computedFrames;
+  if(!frames)return;
+  const t=Math.max(0,Math.min(1,fraction))*(frames.length-1),i=Math.floor(t);
+  renderer.draw(frames[i],frames[Math.min(i+1,frames.length-1)],t-i,activeReview?.subject,true);
+}
 function updateControls() {
   elements.play.textContent = playing ? 'Ⅱ Pause' : finished ? '▶ Play again' : '▶ Play'
   elements.play.disabled = false
@@ -114,6 +120,14 @@ function enterStep(index, animated) {
   }
   panelAnimator=undefined
   panelPreview=undefined
+  if(lesson.steps[index].computedFrames){
+    transition=undefined;
+    panelAnimator=f=>drawComputed(lesson.steps[index],f);
+    panelAnimator(reducedMotion.matches?1:0);
+    if(animated&&!playing&&!reducedMotion.matches)panelPreview={elapsed:0,duration:2000};
+    announceStep();
+    return;
+  }
   const duration = animated && !reducedMotion.matches ? Math.min(620, lesson.steps[index].duration * 0.4) : 0
   transition = duration ? { from, to, duration, elapsed: 0 } : undefined
   renderer.draw(duration ? from : to, to, duration ? 0 : 1, activeReview?.subject)

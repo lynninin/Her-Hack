@@ -1,3 +1,5 @@
+import {validateVisual} from '../frontend/animations/visualRenderer.js';
+import {expandParametricStep} from './parametricScene.js';
 // Gemini chooses the teaching representation for every subject. The engine
 // owns colours, layout and calculation; no generated code is executed.
 import {diagramKinds} from '../frontend/animations/templateContract.js';
@@ -27,6 +29,7 @@ vector {matrix:[a,b,c,d],vector:[x,y]} (2D transformation).
 Use 3–5 stages, units SI. Use source values when explicitly available. If using illustrative assumptions, label them as examples, not question facts. For waves show oscillation/propagation or interference, not a text summary; for projectile motion draw the path and velocity/gravity; for collisions show before/after objects and velocity vectors; for energy show transfer with a physical system and consistent energy bars. A chart cannot replace physical motion. The engine calculates all geometry from input; never supply screen positions for these models.
 FORM B: a custom visual storyboard for all other topics, including biology, chemistry, computer science, engineering, history, geography, language and abstract maths: {"presentation":"storyboard","title":"topic","description":"short overview","steps":[{"description":"specific reasoning","formula":"optional","duration":4000,"objects":[{"id":"stable_id","type":"circle","position":{"x":180,"y":190},"dimensions":{"radius":18},"color":"#497957","label":"short optional symbol"}]}]}.
 Draw the actual content: e.g. molecular structures or particle movement, code memory and links, historical routes or timelines, biological mechanisms, circuit connections, number lines or concrete mathematical transformations. Choose the representation only after understanding the question. Use moving elements, transformations, highlighting or revealing causal relationships; do not return unrelated axes, generic workflow cards, quiz answer diagrams, or bar charts unless comparing quantities is the actual learning objective.
+For actual continuous motion or a curve, an object may also have a declarative motion map: {"x":"100+400*t","y":"260-200*t*(1-t)","rotation":"360*t"} (absolute screen position, t is 0..1 for the whole stage; ONLY set fields that change). Can also animate dx,dy,radius,width,height where applicable. For a polyline use curve: {"from":0,"to":6.283185,"x":"70*x","y":"-45*sin(x-6.283185*t)"} (coordinates relative to object position, x is curve parameter, t is stage time). Allowed arithmetic: + - * / ^, sin cos tan sqrt exp ln, pi, e. The program calculates 17 frames and 65 curve samples. Prefer these exact functions for dynamics: wave interference, orbit, moving vectors, calculus graphs, changing lengths; no generated code. Use ordinary shapes for structure, moving arrows and paths for mechanisms. Use the correct shape, labels and quantities for the exact question. 
 Storyboard allowed SVG object types/dimensions: circle {radius}, rectangle {width,height}, line/arrow {dx,dy,strokeWidth}, polyline {points:[{x,y}],strokeWidth,optional fillOpacity}, text {fontSize} with label. Positions are centers for circles/rectangles/text; relative points for lines/arrows/polylines. Stable IDs across frames. Canvas 800x450; reserve the outside margins and keep labels separate from lines and each other; use stable label anchors, no large background rectangles, no duplicate labels; put explanation below the diagram. Use 3–5 distinct frames, up to 25 objects each. Only forest palette ${forestPalette.join(', ')}. Never execute HTML, JS or code. For code education display actual code as labels/explanations, not executable markup.
 ${required.length?'A numerical model is available for this question: use '+required.join(' or ')+' for the physical/mathematical behavior; display it in at least two stages.':''}
 Question: ${input.question}
@@ -64,10 +67,24 @@ export function compileHybridPlan(raw,input,{required=[],reference}={}){
  }
  if(required.length)throw Error('Use the computed simulation rather than guessing coordinates');
  if(genericLabels(raw))throw Error('Show the actual concept, not quiz-navigation labels');
- const normalized=normalizeDirectLesson(raw,input);
+ const expanded=raw.steps.map(expandParametricStep);
+ const normalized=normalizeDirectLesson({...raw,steps:expanded},input);
+ if(normalized.steps.length!==expanded.length)throw Error('Every stage needs a complete diagram');
+ for(let i=0;i<expanded.length;i++){
+  const step=expanded[i];
+  if(!step.computedFrames)continue;
+  // Sanitize and validate every generated frame, not only the first one.
+  const sampled=step.computedFrames.map(objects=>{
+   const frame=normalizeDirectLesson({...raw,steps:[{...step,objects}]},input).steps[0];
+   if(!frame||frame.objects.length!==objects.length)throw Error('Computed scene contains an invalid object or empty diagram');
+   return frame.objects;
+  });
+  normalized.steps[i].computedFrames=sampled;
+ }
  if(normalized.steps.length<2)throw Error('Need at least two usable visual states');
  const issue=lessonQualityIssue(normalized,input.question,input.context);
  if(issue)throw Error(issue);
+ validateVisual(normalized);
  return {...applyForestPalette(normalized),engine:'direct',presentation:'generated',fallback:false};
 }
 export function availableReference(input){

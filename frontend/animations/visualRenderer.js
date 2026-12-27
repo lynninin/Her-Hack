@@ -28,6 +28,13 @@ export function validateVisual(spec) {
       throw new Error('Invalid step ' + (index + 1) + '.')
     }
 
+    if(step.computedFrames!==undefined){
+      if(!Array.isArray(step.computedFrames)||step.computedFrames.length!==17)throw new Error('Invalid computed frames');
+      for(const objects of step.computedFrames){
+        if(!Array.isArray(objects)||objects.length!==step.objects.length||objects.some((o,i)=>o.id!==step.objects[i].id||o.type!==step.objects[i].type))throw new Error('Inconsistent computed object IDs');
+        validateVisual({...spec,steps:[{description:step.description,duration:step.duration,objects}]});
+      }
+    }
     const ids = new Set()
     for (const object of step.objects) {
       if (!object || typeof object.id !== 'string' || !/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(object.id) ||
@@ -236,8 +243,8 @@ export function createVisualRenderer(svg, { onOverflow = () => {} } = {}) {
 
   return {
     reset() { layer.replaceChildren(); leaderLayer.replaceChildren(); labelLayer.replaceChildren(); drawables.clear(); onOverflow([]) },
-    draw(previous, next, fraction = 1, subject = '') {
-      const blend = fraction * fraction * (3 - 2 * fraction)
+    draw(previous, next, fraction = 1, subject = '', linear = false) {
+      const blend = linear ? fraction : fraction * fraction * (3 - 2 * fraction)
       const labels=[],obstacles=[]
       const before = new Map(previous.map((object) => [object.id, object]))
       const after = new Map(next.map((object) => [object.id, object]))
