@@ -72,7 +72,7 @@ test('generated coordinate-looking shapes cannot bypass the computed graph contr
 test('graph-based questions receive a focused graph contract instead of competing drawing formats',async()=>{
  const {plannerPrompt}=await import('../backend/hybridAnimation.js');
  const prompt=plannerPrompt({question:'Explain Mean Value Theorem in a short visual lesson.',context:'Question: Compare the slopes for ln(x).'});
- assert.match(prompt,/Use both a secant and at least one tangent/);
+ assert.match(prompt,/Use both a secant and a matching tangent/);
  assert.match(prompt,/Compare the slopes for ln\(x\)/);
  assert.doesNotMatch(prompt,/FORM A|FORM B/);
 });
@@ -80,4 +80,15 @@ test('symbolic questions receive a concise equation contract',async()=>{
  const {plannerPrompt}=await import('../backend/hybridAnimation.js');
  const prompt=plannerPrompt({question:'Explain Integration by Parts in a short visual lesson.',context:'Question: Integrate x e^(2x).'});
  assert.match(prompt,/worked equation sequence/);assert.match(prompt,/verify by differentiating/);assert.doesNotMatch(prompt,/FORM A|FORM B/);
+});
+test('mean value theorem matching point is solved, not guessed',()=>{
+ const f=coordinateGraphFrames({expression:'ln(x)',xMin:1,xMax:3,yMin:0,yMax:1.5,overlays:[{kind:'secant',a:1,b:3},{kind:'tangent',matchSecant:true,a:1,b:3}]})[0];
+ assert.equal(object(f,'graph_overlay_secant_0').label,object(f,'graph_overlay_tangent_1').label);
+ const c=object(f,'graph_overlay_tangent_1_point').position.x;
+ const x=1+(c-122)*2/552;
+ assert.ok(Math.abs(x-2/Math.log(3))<1e-8);
+});
+test('an integral may animate from a zero-width area',()=>{
+ const f=coordinateGraphFrames({...graph,overlays:[{kind:'area',a:1,b:[1,4]}]});
+ assert.equal(f.length,17);
 });

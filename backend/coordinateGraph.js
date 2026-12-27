@@ -48,9 +48,23 @@ export function coordinateGraphFrames(graph){
  if(other)names.push(label('graph_reference_label',{x:400,y:76},'y = '+graph.referenceExpression));
  const overlayObjects=(o,i,t)=>{
   const id='graph_overlay_'+o.kind+'_'+i;
-  const a=timeValue(o.a,t),b=timeValue(o.b,t),at=timeValue(o.at,t);
+  const a=timeValue(o.a,t),b=timeValue(o.b,t);
+  let at=timeValue(o.at,t);
+  if(o.kind==='tangent'&&o.matchSecant===true){
+   if(!inX(a)||!inX(b)||a>=b)throw Error('Matching tangent requires the actual secant interval');
+   const slope=(evaluate(b)-evaluate(a))/(b-a),d=derivative(ast),residual=x=>val(d,x)-slope;
+   let left=a,right=b,lo=residual(left),hi=residual(right);
+   if(!Number.isFinite(lo)||!Number.isFinite(hi)||lo*hi>0){
+    const points=sample(a,b,129,x=>x);let found=false;
+    for(let j=1;j<points.length;j++){const u=residual(points[j-1]),v=residual(points[j]);if(Number.isFinite(u)&&Number.isFinite(v)&&u*v<=0){left=points[j-1];right=points[j];lo=u;found=true;break;}}
+    if(!found)throw Error('No matching tangent found on this interval');
+   }
+   for(let i=0;i<60;i++){const mid=(left+right)/2,r=residual(mid);if(!Number.isFinite(r))throw Error('Derivative must be continuous near the matching tangent');if(Math.abs(r)<1e-10){left=right=mid;break}if(lo*r<=0)right=mid;else{left=mid;lo=r}}
+   at=(left+right)/2;
+   if(!(at>a&&at<b)||Math.abs(residual(at))>1e-6*Math.max(1,Math.abs(slope)))throw Error('Could not verify a matching interior slope');
+  }
   if(o.kind==='area'||o.kind==='rectangle'){
-   if(!inX(a)||!inX(b)||a>=b||(!other&&!inY(0)))throw Error('Graph areas need ordered bounds and visible y=0 baseline');
+   if(!inX(a)||!inX(b)||a>b||(!other&&!inY(0)))throw Error('Graph areas need ordered bounds and visible y=0 baseline');
    if(other&&o.kind==='rectangle')throw Error('Use area for two-function regions; rectangles require a horizontal baseline');
    const height=o.kind==='rectangle'?evaluate(o.endpoint==='right'?b:a):null;
    const samples=sample(a,b,65,x=>({x,y:height??evaluate(x)}));
