@@ -62,6 +62,33 @@ function coveredBody(objects){
  }
  return false;
 }
+// Determine graph requirements from the question, not from distractors or
+// the model's own captions. Abstract derivations need equations, not fake shapes.
+export function graphRequirements(question='',context=''){
+ const original=(String(context||'').split('\n').find(l=>/^Question:/i.test(l))||'');
+ const text=question+' '+original;
+ if(/\b(?:improper integrals?|area under (?:the |a )?(?:curve|graph)|area bounded by|area between (?:the |two )?(?:curves|graphs))\b/i.test(text))return 'area';
+ if(/\bmean value theorem\b/i.test(text))return 'slopes';
+ if(/\b(?:tangent (?:line|slope)|secant (?:line|slope)|slope of (?:the |a )?tangent)\b/i.test(text))return 'tangent';
+ return null;
+}
+function graphEvidence(objects){
+ const vectors=objects.filter(isVector);
+ const axes=vectors.some(a=>vectors.some(b=>a!==b&&crosses(a,b)));
+ const curve=objects.some(o=>o.type==='polyline'&&drawn(o)&&!(o.dimensions.fillOpacity>0));
+ const area=objects.some(o=>o.type==='polyline'&&o.dimensions.fillOpacity>0&&(o.dimensions.points||[]).length>=4&&Math.hypot(o.dimensions.points[0].x-o.dimensions.points.at(-1).x,o.dimensions.points[0].y-o.dimensions.points.at(-1).y)<.01);
+ const tangents=vectors.some(o=>/tangent|secant|slope/i.test(o.id)&&!axisLike(o));
+ return {axes,curve,area,tangents};
+}
+function graphIssue(steps,req){
+ if(!req)return null;
+ const evidence=steps.map(s=>graphEvidence(s.objects||[]));
+ if(!evidence.some(e=>e.axes&&e.curve))return 'Show the actual function on one shared, labeled coordinate system, not disconnected lines or floating curves';
+ if(req==='area'&&!evidence.some(e=>e.axes&&e.curve&&e.area))return 'Show the actual shaded integral region and its bounds on the same graph';
+ if(req==='tangent'&&!evidence.some(e=>e.axes&&e.curve&&e.tangents))return 'Show a tangent or secant attached to the curve on the same axes';
+ if(req==='slopes'&&!evidence.some(e=>e.axes&&e.curve&&(e.tangents||e.area)))return 'Show the compared slopes or bounding regions on one function graph';
+ return null;
+}
 export function lessonQualityIssue(lesson,question='',context=''){
   const steps=lesson?.steps||[];
   if(!steps.length)return 'No teaching steps';
@@ -83,6 +110,15 @@ export function lessonQualityIssue(lesson,question='',context=''){
     const text=objects.filter(o=>o.type==='text'&&o.label?.trim());
     const meaningfulFormula=/[=∫∑√→≤≥≠]/.test(formula)||text.some(o=>/[=∫∑√→≤≥≠]/.test(o.label));
     if(!content.length&&!meaningfulFormula&&text.length<2)return 'Frame has no explanatory content';
+  }
+  const requirement=graphRequirements(question,context);
+  const missing=graphIssue(steps,requirement);
+  if(missing)return missing;
+  // A mathematical expression inside a large solid rectangle is an
+  // answer card, not a diagram. Require a real derivation instead.
+  if(/\b(?:calculus|integrals?|derivatives?|algebra|equations?|theorems?|limits?|trigonometr\w*|mathematics|integration by parts|algebraic manipulation|solve (?:the |an )?equation)\b/i.test(question+' '+(context||'').split('\n').find(l=>/^Question:/i.test(l)))){
+    if(steps.some(s=>s.objects.some(o=>o.type==='rectangle'&&o.dimensions.width>=350&&/[=∫^]|\+ C\b/.test(o.label||''))))return 'Replace formula cards with concise worked equations; show how the answer follows';
+    if(steps.some(s=>s.objects.some(o=>['circle','rectangle'].includes(o.type)&&/^(?:minus|plus|multiply|divide|equals)$/i.test(o.label||''))))return 'Use mathematical operators in the actual equation, not disconnected operator bubbles';
   }
   const nonlinear=/\b(?:polar rose|rose curve|petal|inflection point)\b/i.test(question+' '+context);
   const graph= o=>actualCurve(o)||(o.type==='polyline'&&drawn(o))||(isVector(o)&&!axisLike(o)&&Math.abs(o.dimensions?.dx)>5&&Math.abs(o.dimensions?.dy)>5);

@@ -14,6 +14,8 @@ export function coordinateGraphFrames(graph){
  const {expression,xMin,xMax,yMin,yMax}=graph||{};
  if(typeof expression!=='string'||expression.length>100||![xMin,xMax,yMin,yMax].every(valid)||xMax<=xMin||yMax<=yMin||xMax-xMin<.001||yMax-yMin<.001)throw Error('Graph requires a valid function and numeric x/y domain');
  const ast=parse(expression,{simplify:false}),evaluate=x=>val(ast,x);
+ const other=typeof graph.referenceExpression==='string'&&graph.referenceExpression.length<=100?parse(graph.referenceExpression,{simplify:false}):null;
+ const baseline=x=>other?val(other,x):0;
  const overlays=graph.overlays||[];
  if(!Array.isArray(overlays)||overlays.length>4||overlays.some(o=>!['tangent','secant','area','rectangle'].includes(o?.kind)))throw Error('Use supported graph overlays: tangent, secant, area, rectangle');
  const X=x=>122+(x-xMin)*552/(xMax-xMin),Y=y=>350-(y-yMin)*260/(yMax-yMin);
@@ -37,15 +39,26 @@ export function coordinateGraphFrames(graph){
   axes.push(line('graph_ytick_'+i,{x:X(x0)-4,y:Y(y)},{x:X(x0)+4,y:Y(y)}),label('graph_yvalue_'+i,{x:X(x0)-39,y:Y(y)},fmt(y)));
  }
  const curves=segments.map((seg,i)=>path('graph_curve_'+i,seg.map(v=>p(v.x,v.y))));
+ const referencePoints=other?sample(xMin,xMax,97,x=>({x,y:baseline(x)})):[];
+ if(other){
+  if(referencePoints.some(v=>!inY(v.y))||referencePoints.some((v,i)=>i&&Math.abs(v.y-referencePoints[i-1].y)>.7*(yMax-yMin)))throw Error('Reference function must be continuous and visible across the plotted domain');
+  curves.push(path('graph_reference_curve',referencePoints.map(v=>p(v.x,v.y)),gold));
+ }
+ const names=[label('graph_function_label',{x:400,y:48},'y = '+expression)];
+ if(other)names.push(label('graph_reference_label',{x:400,y:76},'y = '+graph.referenceExpression));
  const overlayObjects=(o,i,t)=>{
   const id='graph_overlay_'+o.kind+'_'+i;
   const a=timeValue(o.a,t),b=timeValue(o.b,t),at=timeValue(o.at,t);
   if(o.kind==='area'||o.kind==='rectangle'){
-   if(!inX(a)||!inX(b)||a>=b||!inY(0))throw Error('Graph areas need ordered bounds and visible y=0 baseline');
+   if(!inX(a)||!inX(b)||a>=b||(!other&&!inY(0)))throw Error('Graph areas need ordered bounds and visible y=0 baseline');
+   if(other&&o.kind==='rectangle')throw Error('Use area for two-function regions; rectangles require a horizontal baseline');
    const height=o.kind==='rectangle'?evaluate(o.endpoint==='right'?b:a):null;
    const samples=sample(a,b,65,x=>({x,y:height??evaluate(x)}));
    if(samples.some(v=>!inY(v.y)))throw Error('Graph area exceeds its plotted y-domain');
-   const points=[p(a,0),...samples.map(v=>p(v.x,v.y)),p(b,0),p(a,0)];
+   const bottom=sample(a,b,48,x=>({x,y:baseline(x)}));
+   if(bottom.some(v=>!inY(v.y)))throw Error('Area baseline exceeds its plotted y-domain');
+   const start=p(a,baseline(a));
+   const points=[start,...samples.map(v=>p(v.x,v.y)),...bottom.reverse().map(v=>p(v.x,v.y)),start];
    return [path(id,points,o.kind==='area'?sage:gold,.23)];
   }
   if(o.kind==='secant'){
@@ -64,7 +77,7 @@ export function coordinateGraphFrames(graph){
  const frames=Array.from({length:17},(_,i)=>{
   const marks=overlays.flatMap((o,j)=>overlayObjects(o,j,i/16));
   // Area fills must remain behind axes and curves, never obscure the data.
-  return [...marks.filter(o=>o.type==='polyline'),...axes,...curves,...marks.filter(o=>o.type!=='polyline')];
+  return [...marks.filter(o=>o.type==='polyline'),...axes,...curves,...names,...marks.filter(o=>o.type!=='polyline')];
  });
  return frames;
 }

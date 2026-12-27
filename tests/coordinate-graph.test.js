@@ -13,7 +13,7 @@ test('computed integral area has a real baseline, curve, axes and increasing bou
  assert.equal(end.dimensions.fillOpacity,.23);
  const pts=end.dimensions.points;assert.deepEqual(pts[0],pts.at(-1));
  assert.equal(pts[0].y,350);assert.equal(pts.at(-2).y,350);
- assert.ok(pts.at(-2).x>start.dimensions.points.at(-2).x);
+ assert.ok(Math.max(...pts.map(p=>p.x))>Math.max(...start.dimensions.points.map(p=>p.x)));
 });
 test('secant ends and rectangle heights derive from the same function',()=>{
  const f=coordinateGraphFrames({...graph,overlays:[{kind:'rectangle',a:1,b:4,endpoint:'left'},{kind:'rectangle',a:1,b:4,endpoint:'right'},{kind:'secant',a:1,b:4}]})[0];
@@ -37,4 +37,27 @@ test('unbounded areas, false tangent locations and invalid domains are rejected'
 test('graph-only stages compile into a valid generated storyboard',()=>{
  const spec=compileHybridPlan({presentation:'storyboard',title:'Integral area',description:'Area under the curve',steps:[1.2,2,4].map(b=>({description:'Area up to '+b,graph:{...graph,overlays:[{kind:'area',a:1,b}]}}))},{question:'Explain Integral area in a short visual lesson.',conceptId:'area',context:'Question: Show area under 1/x.'});
  assert.equal(spec.steps.length,3);validateVisual(spec);assert.equal(spec.steps[2].computedFrames.length,17);
+});
+test('a floating curve or disconnected slope cannot pass a graph explanation',async()=>{
+ const {lessonQualityIssue}=await import('../frontend/animations/lessonQuality.js');
+ const curve={id:'curve',type:'polyline',position:{x:100,y:150},dimensions:{points:[{x:0,y:0},{x:20,y:40},{x:80,y:70},{x:160,y:80},{x:260,y:85}],strokeWidth:3},color:'#284b36'};
+ const spec={title:'Improper Integral',steps:[{objects:[curve],formula:'Total Area = 1'}]};
+ assert.match(lessonQualityIssue(spec,'Explain Improper Integral in a short visual lesson.'),/coordinate system/);
+ const slope={id:'slope',type:'line',position:{x:300,y:150},dimensions:{dx:70,dy:50,strokeWidth:2},color:'#284b36'};
+ assert.match(lessonQualityIssue({title:'Mean Value Theorem',steps:[{objects:[slope]},{objects:[{...slope,position:{x:500,y:200}}]}]},'Explain Mean Value Theorem in a short visual lesson.'),/coordinate system/);
+});
+test('symbolic derivations compile without decorative answer cards',async()=>{
+ const q={conceptId:'ibp',question:'Explain Integration by Parts in a short visual lesson.',context:'Question: Integrate x e^(2x) using integration by parts.'};
+ const spec=compileHybridPlan({presentation:'storyboard',title:'Integration by Parts',description:'Apply the product rule in reverse',steps:[{description:'Choose u and dv.',equations:['u = x','dv = e^(2x) dx']},{description:'Integrate dv.',equations:['v = ½e^(2x)','du = dx']},{description:'Substitute and integrate.',equations:['∫ x e^(2x) dx = ½x e^(2x) − ¼e^(2x) + C']}]},q);
+ assert.ok(spec.steps.every(s=>s.objects.every(o=>o.type==='text')));
+ const {lessonQualityIssue}=await import('../frontend/animations/lessonQuality.js');
+ const card={id:'answer',type:'rectangle',position:{x:400,y:250},dimensions:{width:600,height:70},color:'#284b36',label:'½x e^(2x) − ¼e^(2x) + C'};
+ assert.match(lessonQualityIssue({title:'Integration by Parts',steps:[{objects:[card]}]},q.question,q.context),/formula cards/);
+});
+test('area between two functions shares the same coordinate transformation',()=>{
+ const frames=coordinateGraphFrames({expression:'x',referenceExpression:'x^2',xMin:0,xMax:1,yMin:0,yMax:1.2,overlays:[{kind:'area',a:0,b:1}]});
+ const f=frames[0],region=object(f,'graph_overlay_area_0'),baseline=object(f,'graph_reference_curve');
+ assert.ok(baseline);assert.ok(region.dimensions.points.length<=128);
+ const pts=region.dimensions.points;assert.deepEqual(pts[0],pts.at(-1));
+ assert.ok(pts.slice(66,-1).some(p=>p.y<350));
 });

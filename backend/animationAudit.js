@@ -13,12 +13,13 @@ export function checkVisualIntent(raw){
 export const auditSchema={type:'object',properties:{approved:{type:'boolean'},issues:{type:'array',maxItems:5,items:{type:'string'}}},required:['approved','issues']};
 const visualSummary=o=>({id:o.id,type:o.type,position:o.position,dimensions:o.type==='polyline'?{...o.dimensions,points:o.dimensions.points.filter((_,i,a)=>i===0||i===a.length-1||i%Math.max(1,Math.floor(a.length/8))===0)}:o.dimensions,label:o.label,rotation:o.rotation});
 export function auditPrompt(input,raw,compiled){
- const steps=compiled.steps.map(s=>({
+ const steps=compiled.steps.map((s,i)=>({
   caption:s.description,formula:s.formula,
+  ...(raw?.steps?.[i]?.graph?{graphDefinition:raw.steps[i].graph}:{}),
   ...(s.panel?{panel:s.panel}:{objects:s.objects.map(visualSummary)}),
   ...(s.computedFrames?{middle:s.computedFrames[8].map(visualSummary),end:s.computedFrames.at(-1).map(visualSummary)}:{})
  }));
- return `You are an independent skeptical subject expert reviewing an educational animation for ANY discipline. Solve the exact question yourself. Compare the original question, learner mistake, answer key, actual generated objects, motion and formulas. The plan is not proof of correctness. Inspect visible content and sampled motion.
+ return `You are an independent skeptical subject expert reviewing an educational animation for ANY discipline. Solve the exact question yourself. Compare the original question, learner mistake, answer key, actual generated objects, motion and formulas. The plan is not proof of correctness. Inspect visible content and sampled motion. Evaluate the visual without relying on the caption: a mathematical curve needs labeled axes, domain and coordinate scale; a tangent or secant must intersect its function at the named point(s); an area claim needs a visible bounded shaded region, not a floating curve or an answer label. For algebraic derivations check the successive actual expressions and operations, not circles labeled minus or decorative formula cards. For every discipline, reject visual elements that have no meaningful relationship to the mechanism being explained.
 Reject if a diagram contradicts the question, invented givens are presented as facts, labels/values/units/geometry conflict, a required visual mechanism is missing, a calculated state is wrong, or the scene only repeats the prompt/answer or uses irrelevant shapes. Check whether a student can SEE why the correct answer follows; animation should demonstrate the process, not merely add arbitrary motion. Check for large opaque boxes over unrelated content and excessive text. Do not reject intentional connections, diagram intersections or a clearly marked illustrative example with correct relationships. For nonvisual or abstract topics, accept a meaningful visual sequence, actual examples, equations or state transformations where appropriate. Be concise; return ONLY {"approved":true,"issues":[]} or {"approved":false,"issues":["specific stage and concrete change needed"]}. Issues must point to actual errors, not general stylistic suggestions.
 Question: ${input.question}
 Original quiz context: ${input.context||''}

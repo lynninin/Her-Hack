@@ -38,6 +38,11 @@ function frameObject(o,t){
  return base;
 }
 export function expandParametricStep(step){
+ if(step.equations){
+  if(!Array.isArray(step.equations)||step.equations.length<1||step.equations.length>3||step.equations.some(v=>typeof v!=='string'||v.length>100||!/[=∫∑√→≤≥<>±−+^]/.test(v)))throw Error('An equation stage needs one to three concise mathematical expressions');
+  if(step.graph||step.objects?.length)throw Error('Choose an equation-only stage or a graph, not both');
+  return {...step,objects:step.equations.map((label,i)=>({id:'equation_row_'+i,type:'text',position:{x:400,y:225+(i-(step.equations.length-1)/2)*72},dimensions:{fontSize:22},color:'#284b36',label}))};
+ }
  if(step.graph){
   const frames=coordinateGraphFrames(step.graph);
   return {...step,objects:frames[0],computedFrames:frames};
