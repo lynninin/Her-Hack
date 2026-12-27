@@ -1,0 +1,7 @@
+:root{--scene-fade:#172d25}
+.kf-page::after{content:"";position:fixed;inset:0;z-index:9999;pointer-events:none;background:var(--scene-fade);opacity:0}
+.kf-page.scene-arriving::after{animation:scene-reveal .48s ease-out both}
+.kf-page.scene-departing::after{animation:scene-close .34s ease-in both;pointer-events:auto}
+@keyframes scene-reveal{from{opacity:1}to{opacity:0}}
+@keyframes scene-close{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.kf-page.scene-arriving::after,.kf-page.scene-departing::after{animation:none}.scene-departing .forest-game #forest-map{transform:none}}

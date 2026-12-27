@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Her-Hack Battle Game</title>
+
+    <link rel="stylesheet" href="games/game.css">
+    <link rel="stylesheet" href="./shared/theme.css">
+    <link rel="stylesheet" href="./shared/v21.css"><script type="module" src="./shared/navigation.js"></script>
+    <link rel="icon" href="./animations/assets/forest-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="shared/location-scenes.css">
+  <link rel="stylesheet" href="shared/scene-transitions.css">
+  <script type="module" src="shared/location-scenes.js"></script>
+  <script type="module" src="shared/scene-transitions.js"></script>
+</head>
+
+<body class="kf-page kf-battle">
+    <canvas class="location-backdrop" data-location-scene="battle" aria-hidden="true"></canvas>
+<header data-kf-navigation></header>
+
+<div class="game-container">
+
+    <header class="game-header">
+        
+        <h1>Battle</h1>
+
+        <div class="location-header-actions"><a class="kf-secondary-link" href="index.html">← Go back</a><a class="kf-secondary-link" href="forest/forest.html#history">Quiz history ↗</a></div>
+
+    </header>
+
+    <div class="battle-layout">
+      <div class="battle-stage-panel">
+    <section class="health-container">
+
+        <div class="health-box">
+            <div class="health-heading">
+                <h3>Your HP</h3>
+                <span id="player-hp">100</span>
+            </div>
+
+            <div class="health-track">
+                <div
+                    class="health-fill player-fill"
+                    id="player-health-fill">
+                </div>
+            </div>
+        </div>
+
+        <div class="health-box">
+            <div class="health-heading">
+                <h3>Enemy HP</h3>
+                <span id="enemy-hp">100</span>
+            </div>
+
+            <div class="health-track">
+                <div
+                    class="health-fill enemy-fill"
+                    id="enemy-health-fill">
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <section class="game-arena">
+        <img
+            id="arena-image"
+            src="games/assets/standing.png"
+            alt="Battle scene"
+        >
+    </section>
+
+    <section class="battle-message">
+        <h2 id="game-message" class="game-message">
+            Ready
+        </h2>
+
+        <p id="progress">0 answered</p>
+    </section>
+
+      </div>
+      <div class="battle-study-panel">
+    <section class="upload-section" id="upload">
+        <h2>Study material</h2>
+
+        
+
+        <input
+            type="file"
+            id="pdf-input"
+            accept=".pdf,application/pdf"
+        >
+
+        <button class="upload-btn" id="upload-btn">
+            Generate quiz
+        </button>
+        <button class="upload-btn" id="sample-btn" type="button">Try sample</button>
+        <label class="subject-field">Subject <input id="subject-input" placeholder="Auto-detect" maxlength="80"></label>
+        <p id="upload-message" role="status"></p>
+    </section>
+
+    <section class="quiz-container">
+
+        <div class="quiz-heading">
+            <span>Question</span>
+            <span id="question-number">0</span>
+        </div>
+        <progress id="quiz-progress" value="0" max="1" aria-label="Quiz progress"></progress>
+
+        <h2 id="question">
+            Choose a quiz
+        </h2>
+
+        <div
+            id="options-container"
+            class="options-container">
+        </div>
+
+    </section>
+
+    <section class="score-section">
+        <h3>Score</h3>
+        <p id="score">0 correct answers</p>
+    </section>
+
+    <section class="game-controls">
+
+        <button id="start-btn" class="start-btn" disabled>
+            Start quiz
+        </button>
+
+        <button
+            id="restart-btn"
+            class="restart-btn"
+            hidden>
+            Retry quiz
+        </button>
+
+    </section>
+
+    <section
+        class="analysis-section"
+        id="analysis-section"
+        hidden>
+
+        <h3>Results</h3>
+
+        <div id="analysis-content"></div>
+        <div class="result-actions"><a class="kf-action" href="animations/animation.html?from=battle">Review concepts →</a><button id="new-quiz-btn" class="kf-outline" hidden>Start a new quiz</button><a class="kf-outline" href="forest/forest.html#history">Quiz history</a></div>
+
+    </section>
+      </div>
+    </div>
+</div>
+
+<script type="module" src="games/main.js"></script>
+
+</body>
+</html>
