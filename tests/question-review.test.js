@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {questionsForConcept,descriptorForQuestion,questionReviewed,saveQuestionReview} from '../frontend/animations/questionReview.js';
+import {questionsForConcept,descriptorForQuestion,questionReviewed,saveQuestionReview,selectQuestionForReview} from '../frontend/animations/questionReview.js';
 import {reviewPayload} from '../frontend/animations/reviewAnimation.js';
 const concept={id:'a',title:'Energy',summary:'Mechanical energy',mistakes:[{prompt:'Other question',selected:'bad',expected:'good'}]};
 const battle={attemptId:'attempt',answers:{q1:0,q2:1},quiz:{questions:[
@@ -26,4 +26,13 @@ test('question completion remains isolated by question and attempt',t=>{
  assert.equal(questionReviewed('attempt','q1'),true);
  assert.equal(questionReviewed('attempt','q2'),false);
  assert.equal(questionReviewed('another','q1'),false);
+});
+
+test('prefetch and default cinema selection request exactly the same question',()=>{
+ const selected=selectQuestionForReview(battle,'a');
+ assert.equal(selected.id,'q1');
+ assert.equal(selectQuestionForReview(battle,'a','q2').id,'q2');
+ const first=reviewPayload(descriptorForQuestion(concept,battle,selected));
+ assert.match(first.context,/Question: First question/);
+ assert.doesNotMatch(first.context,/Second question/);
 });

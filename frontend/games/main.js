@@ -1,3 +1,4 @@
+import {descriptorForQuestion,selectQuestionForReview} from '../animations/questionReview.js';
 
 import {
     extractPdfInfo,
@@ -317,8 +318,13 @@ async function showAnalysis(includeAI = true) {
         root.append(link, document.createTextNode(" "));
     }
     if (quizId === "local-sample" || !includeAI) return;
-    // Prepare just the first missed concept while the results are visible.
-    if (result.weak[0]) void requestReviewAnimation(result.weak[0], { prefetch: true }).catch(() => {});
+    // Prepare the exact first missed question that the cinema will open.
+    // One request only; do not spend API quota generating the whole quiz.
+    const first=result.weak[0],savedBattle=getBattle();
+    if(first&&savedBattle){
+        const question=selectQuestionForReview(savedBattle,first.id);
+        void requestReviewAnimation(descriptorForQuestion(first,savedBattle,question), { prefetch: true }).catch(() => {});
+    }
     try {
         const analysis = await analyzeQuizResult(quiz.quizId, quiz.concepts, quiz.questions, answers);
         if (currentAttempt !== attempt || quiz.questions !== quizQuestions) return;

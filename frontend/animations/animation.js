@@ -1,5 +1,5 @@
 import {conciseCaption} from './conciseCaption.js';
-import {questionsForConcept,descriptorForQuestion,questionReviewed,saveQuestionReview} from './questionReview.js'
+import {questionsForConcept,descriptorForQuestion,questionReviewed,saveQuestionReview,selectQuestionForReview} from './questionReview.js'
 import { renderTemplateFrame } from './templateRenderer.js'
 import { validateTemplateLesson, hasMeaningfulDiagram, diagramKinds } from './templateContract.js'
 import { createVisualRenderer, validateVisual } from './visualRenderer.js'
@@ -461,7 +461,7 @@ function renderBattleResults(autoSelect = false) {
     }
     questionSelect.disabled=!selectedQuestions.length
     if(!selectedQuestions.length)questionSelect.add(new Option('Concept overview',''))
-    const initial=selectedQuestions.find(q=>String(q.id)===preferred)||selectedQuestions.find(q=>battle.answers[q.id]!==q.correctIndex&&!questionReviewed(battle.attemptId,q.id))||selectedQuestions[0];
+    const initial=selectQuestionForReview(battle,select.value,preferred);
     if(initial)questionSelect.value=String(initial.id)
   }
   populateQuestions(params.get('question')||'')

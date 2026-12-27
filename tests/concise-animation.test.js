@@ -15,5 +15,5 @@ test('failed generation keeps the cinema and never dumps the quiz into a long ar
  assert.doesNotMatch(fallback,/m\.prompt|m\.explanation|append\('p'/);
  assert.match(fallback,/Visual unavailable\. Try again/);
  assert.doesNotMatch(script,/All questions in this concept/);
- assert.match(script,/selectedQuestions\.find\(q=>battle.answers/);
+ assert.match(script,/selectQuestionForReview\(battle,select.value,preferred\)/);
 });

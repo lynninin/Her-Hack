@@ -15,3 +15,11 @@ export function questionReviewed(attemptId,qid){return !!read()[key(attemptId,qi
 export function saveQuestionReview(attemptId,qid){
  try{const data=read();data[key(attemptId,qid)]=true;localStorage.setItem(KEY,JSON.stringify(data));return true}catch{return false}
 }
+
+// Both Battle prefetch and the cinema must use identical evidence and
+// question identity, otherwise the expensive prepared lesson is discarded.
+export function selectQuestionForReview(battle,conceptId,preferred=''){
+ const questions=questionsForConcept(battle,conceptId);
+ return questions.find(q=>String(q.id)===String(preferred))||
+  questions.find(q=>battle.answers?.[q.id]!==q.correctIndex&&!questionReviewed(battle.attemptId,q.id))||questions[0];
+}
