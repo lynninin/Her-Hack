@@ -27,3 +27,10 @@ test('computer science and inline code keep operators and identifiers',()=>{
   assert.equal(f('Use `x^2` in code but x^2 in the equation.','Math'),'Use `x^2` in code but x² in the equation.')
   assert.equal(f('In 2026, year 1/2 of the programme.','Humanities'),'In 2026, year 1/2 of the programme.')
 })
+test('parenthesized exponents and typed infinity use academic glyphs',()=>{
+  assert.equal(f('(1/2)x · e^(2x) − (1/4)e^(2x) + C','Calculus'),'½x · e²ˣ − ¼e²ˣ + C')
+  assert.equal(f('x → oo','Calculus'),'x → ∞')
+  assert.equal(f('x -> -inf','Mathematics'),'x → −∞')
+  assert.equal(f('e^(-2x)','Math'),'e⁻²ˣ')
+  assert.equal(f('x -> oo','Computer Science'),'x -> oo')
+})

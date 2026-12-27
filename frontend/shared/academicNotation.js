@@ -22,7 +22,7 @@ function scientificSpan(text, subject) {
   if (codeSubject(subject) || obviousCode.test(text)) return text
   const science = scienceSubject(subject)
   const chem = chemistrySubject(subject)
-  const strong = unmistakableMath.test(text)
+  const strong = unmistakableMath.test(text) || /(?:→|->)\s*[+-]?(?:oo|inf(?:inity)?)(?![A-Za-z])/i.test(text)
   // Recognize familiar chemical tokens even if the uploaded subject is broad.
   if (chem || /\b(?:H2O|CO2|O2|N2|H2|CH4|H2SO4|Na2CO3|C6H12O6)\b/.test(text)) {
     if (chem) text = text.replace(/(?<![A-Za-z0-9])([A-Z][a-z]?)([2-9])([+-])(?=\s|$|[,;])/g,(m,atom,n,sign)=>chemElements.has(atom)?atom+mapped(n+sign,SUPER):m)
@@ -50,9 +50,12 @@ function scientificSpan(text, subject) {
     .replace(/\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g,(_m,a,b)=>vulgar[a+'/'+b]||'('+a+') ÷ ('+b+')')
     .replace(new RegExp('(?:\\\\)?\\b('+greekWords+')\\b','g'),(_m,name)=>GREEK[name])
     .replace(/\b(?:infinity|infty)\b/gi,'∞')
+    .replace(/(→|->)\s*([+-]?)\s*(?:oo|inf)\b/gi,(_m,arrow,sign)=>'→ '+(sign==='-'?'−':sign)+'∞')
+    .replace(/([A-Za-z0-9)\]])\^\(([^()]*)\)/g,(m,base,exp)=>{const sup=mapped(exp.replace(/\s/g,''),SUPER);return sup===null?m:base+sup})
     .replace(/([A-Za-z0-9)\]])\^\{([^{}]+)\}|([A-Za-z0-9)\]])\^([-+]?\d+|[a-zA-Z])/g,(m,a,b,c,d)=>{const sup=mapped(b??d,SUPER);return sup===null?m:(a??c)+sup})
     .replace(/\b([A-Za-zα-ωΑ-Ω])_(?:\{([^{}]+)\}|([a-zA-Z0-9]+)\b)/g,(m,a,b,c)=>{const sub=mapped(b??c,SUB);return sub===null?m:a+sub})
     .replace(/\b([a-zA-Z])('+)(?=\()/g,(_m,a,p)=>a+p.replace(/'/g,'′'))
+    .replace(/\((\d+)\s*\/\s*(\d+)\)/g,(m,a,b)=>vulgar[a+'/'+b]||m)
     .replace(/<=/g,'≤').replace(/>=/g,'≥').replace(/!=/g,'≠').replace(/\+\/-/g,'±').replace(/->/g,'→')
     .replace(/(?<=[\p{L}\p{N})\]²³])\s*\*\s*(?=[\p{L}\p{N}(√∫]|$)/gu,' · ')
     .replace(/\s+-\s+/g,' − ').replace(/\b([a-zA-Z]|\d+)-(?=[a-zA-Z](?:\b|[⁰¹²³⁴⁵⁶⁷⁸⁹])|\d)/g,'$1 − ')
