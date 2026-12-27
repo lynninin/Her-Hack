@@ -1,6 +1,7 @@
 // A media-independent visual grammar. Gemini selects the entities and laws;
 // the app samples bounded numerical expressions, never executes generated JS.
 import {parse,val} from '../frontend/shared/mathExpression.js';
+import {coordinateGraphFrames} from './coordinateGraph.js';
 const count=17, points=65;
 const finite=(n,limit=1600)=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=limit;
 function value(expr,x,t){
@@ -37,6 +38,10 @@ function frameObject(o,t){
  return base;
 }
 export function expandParametricStep(step){
+ if(step.graph){
+  const frames=coordinateGraphFrames(step.graph);
+  return {...step,objects:frames[0],computedFrames:frames};
+ }
  if(!Array.isArray(step.objects)||step.objects.length>25)throw Error('Use at most 25 visual objects per scene');
  if(!step.objects.some(o=>o.motion||o.curve))return {...step,objects:step.objects};
  const dynamic=step.objects.filter(o=>o.motion||o.curve);
