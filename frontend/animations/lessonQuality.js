@@ -108,7 +108,7 @@ export function lessonQualityIssue(lesson,question='',context=''){
     if(axes.size>=2&&!content.some(o=>o.type!=='circle'||o.dimensions.radius>=12))return 'Empty coordinate system';
     const formula=String(s.formula||'').trim();
     const text=objects.filter(o=>o.type==='text'&&o.label?.trim());
-    const meaningfulFormula=/[=∫∑√→≤≥≠]/.test(formula)||text.some(o=>/[=∫∑√→≤≥≠]/.test(o.label));
+    const meaningfulFormula=/[=∫∑√→≤≥≠<>]/.test(formula)||text.some(o=>/[=∫∑√→≤≥≠<>]/.test(o.label));
     if(!content.length&&!meaningfulFormula&&text.length<2)return 'Frame has no explanatory content';
   }
   const requirement=graphRequirements(question,context);

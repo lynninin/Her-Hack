@@ -59,12 +59,12 @@ export function coordinateGraphFrames(graph){
    if(bottom.some(v=>!inY(v.y)))throw Error('Area baseline exceeds its plotted y-domain');
    const start=p(a,baseline(a));
    const points=[start,...samples.map(v=>p(v.x,v.y)),...bottom.reverse().map(v=>p(v.x,v.y)),start];
-   return [path(id,points,o.kind==='area'?sage:gold,.23)];
+   return [path(id,points,o.kind==='area'?sage:gold,.23),label(id+'_bound',{x:X(b),y:Math.min(407,Y(0)+45)},o.bLabel||'b = '+fmt(b))];
   }
   if(o.kind==='secant'){
    if(!inX(a)||!inX(b)||a===b||!inY(evaluate(a))||!inY(evaluate(b)))throw Error('Secant endpoints must lie on the displayed curve');
    const start=p(a,evaluate(a)),end=p(b,evaluate(b));
-   return [line(id,start,end,gold,4),dot(id+'_a',start,gold),dot(id+'_b',end,gold)];
+   return [{...line(id,start,end,gold,4),label:'m = '+fmt((evaluate(b)-evaluate(a))/(b-a))},{...dot(id+'_a',start,gold),label:o.aLabel||'x = '+fmt(a)},{...dot(id+'_b',end,gold),label:o.bLabel||'x = '+fmt(b)}];
   }
   if(!inX(at)||!inY(evaluate(at)))throw Error('Tangent point must lie on the displayed curve');
   const y=evaluate(at),m=val(derivative(ast),at);
@@ -72,7 +72,7 @@ export function coordinateGraphFrames(graph){
   let left=Math.max(xMin,at-(xMax-xMin)*.18),right=Math.min(xMax,at+(xMax-xMin)*.18);
   if(m!==0){const q=[at+(yMin-y)/m,at+(yMax-y)/m].sort((a,b)=>a-b);left=Math.max(left,q[0]);right=Math.min(right,q[1]);}
   if(right-left<1e-8)throw Error('Tangent is outside the graph');
-  return [line(id,p(left,y+m*(left-at)),p(right,y+m*(right-at)),gold,4),dot(id+'_point',p(at,y),gold)];
+  return [{...line(id,p(left,y+m*(left-at)),p(right,y+m*(right-at)),gold,4),label:'m = '+fmt(m)},{...dot(id+'_point',p(at,y),gold),label:o.atLabel||'x = '+fmt(at)}];
  };
  const frames=Array.from({length:17},(_,i)=>{
   const marks=overlays.flatMap((o,j)=>overlayObjects(o,j,i/16));

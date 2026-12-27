@@ -61,3 +61,11 @@ test('area between two functions shares the same coordinate transformation',()=>
  const pts=region.dimensions.points;assert.deepEqual(pts[0],pts.at(-1));
  assert.ok(pts.slice(66,-1).some(p=>p.y<350));
 });
+test('generated coordinate-looking shapes cannot bypass the computed graph contract',()=>{
+ const input={question:'Explain Mean Value Theorem in a short visual lesson.',context:'Question: Compare secant and tangent slopes',conceptId:'mvt'};
+ const r={type:'line',id:'secant',position:{x:0,y:0},dimensions:{dx:200,dy:50,strokeWidth:2},color:'#284b36'};
+ const raw={presentation:'storyboard',title:'Mean Value Theorem',description:'Slopes',steps:[{description:'Show secant',objects:[r]},{description:'Show tangent',objects:[{...r,id:'tangent'}]}]};
+ assert.throws(()=>compileHybridPlan(raw,input),/step-level graph/);
+ const valid=compileHybridPlan({...raw,steps:[{description:'Example a=1 and b=4.',graph:{expression:'ln(x)',xMin:1,xMax:4,yMin:0,yMax:1.5,overlays:[{kind:'secant',a:1,b:4},{kind:'tangent',at:[1,4]}]}},{description:'Apply the theorem.',equations:['1/b < (ln(b)-ln(a))/(b-a) < 1/a']}]},input);
+ assert.ok(valid.steps[0].computedFrames);
+});
