@@ -43,6 +43,25 @@ function drawn(o){
 const words=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/['’]/g,'').match(/[a-z]{3,}/g)||[];
 const ignored=new Set(['the','and','for','with','how','find','finding','understanding','introduction','concept','correctly','lesson','using','rule','learn','explore','visual','basic','about','from']);
 function topicWords(s){return words(s).filter(w=>!ignored.has(w)).map(w=>w.replace(/(?:ing|s)$/,''))}
+// Rendering order matters: a filled body created later completely covers
+// a smaller body underneath it. Intentional nesting remains valid when the
+// container is drawn first. Lines/curves can intersect to teach a mechanism.
+function coveredBody(objects){
+ const bodies=objects.filter(o=>['circle','rectangle'].includes(o.type));
+ const radius=o=>o.type==='circle'?o.dimensions.radius:Math.hypot(o.dimensions.width,o.dimensions.height)/2;
+ for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){
+  const a=bodies[i],b=bodies[j];
+  if(b.type==='rectangle'&&b.dimensions.width*b.dimensions.height>45000&&!b.label)continue;
+  // Ignore rotated rectangular containers: bounding-box containment is not exact.
+  if(b.type==='rectangle'&&b.rotation)continue;
+  const dx=Math.abs(a.position.x-b.position.x),dy=Math.abs(a.position.y-b.position.y);
+  const r=radius(a);
+  const hidden=b.type==='circle'?Math.hypot(dx,dy)+r<b.dimensions.radius-2:
+    dx+r<b.dimensions.width/2-2&&dy+r<b.dimensions.height/2-2;
+  if(hidden)return true;
+ }
+ return false;
+}
 export function lessonQualityIssue(lesson,question='',context=''){
   const steps=lesson?.steps||[];
   if(!steps.length)return 'No teaching steps';
@@ -55,6 +74,7 @@ export function lessonQualityIssue(lesson,question='',context=''){
     const objects=s.objects||[],vectors=objects.filter(isVector);
     const axes=new Set(vectors.filter(axisLike));
     for(const a of vectors)for(const b of vectors)if(a!==b&&crosses(a,b)){axes.add(a);axes.add(b)}
+    if(coveredBody(objects))return 'A foreground filled shape hides a different body; draw enclosing shapes before their contents';
     if(objects.some(o=>o.type==='rectangle'&&o.dimensions?.width>=650&&o.dimensions?.height>=300))return 'Oversized rectangle obscures the lesson';
     const content=objects.filter(o=>drawn(o)&&!axes.has(o));
     // A point marker alone doesn't explain an empty graph.

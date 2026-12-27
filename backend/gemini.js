@@ -1,3 +1,4 @@
+import {auditPrompt,checkAudit,checkVisualIntent} from './animationAudit.js';
 import {mechanicsPlan} from '../frontend/animations/mechanics.js';
 import {plannerPrompt,compileHybridPlan,availableReference} from "./hybridAnimation.js";
 import {normalizeDirectLesson} from "./directAnimation.js";
@@ -678,18 +679,23 @@ async function generateHybridAnimation(input){
   return {...applyForestPalette(validateAnimationLesson(computed)),engine:"direct",presentation:"generated",fallback:false};
  };
  const prompt=plannerPrompt(input,required);
- const signal=AbortSignal.timeout(42000);
+ const signal=AbortSignal.timeout(48000);
  let model=getGeminiModel(),reason="";
  if(apiKey)for(let i=0;i<(exactMechanics?1:3)&&!signal.aborted;i++){
   try{
-   const raw=await requestAnimationOutput([textPart(prompt+(i?"\nRepair the previous result: "+reason+". Produce a complete different response.":""))],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(exactMechanics?6500:12000)])});
+   const raw=await requestAnimationOutput([textPart(prompt+(i?"\nRepair instructions from validation: "+reason+". Return a new complete plan and scene that resolves these specific issues.":""))],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(exactMechanics?6500:12000)])});
    if(exactMechanics)return validateAnimationLesson(reference);
-   // Exact analytic curves are program-owned. Gemini still reads the full
-   // question first, but cannot override the known mathematical solution.
+   // Exact analytic laws are calculated locally and cannot be overridden.
    if(computed&&matchesTopic(input,raw))return computedResult();
-   return validateAnimationLesson(compileHybridPlan(raw,input,{required,reference}));
+   checkVisualIntent(raw);
+   const candidate=validateAnimationLesson(compileHybridPlan(raw,input,{reference}));
+   // Use a fresh request: it solves the quiz independently, reviews the
+   // actual generated geometry and supplies precise feedback on failure.
+   const verdict=await requestAnimationOutput([textPart(auditPrompt(input,raw,candidate))],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(9000)])});
+   checkAudit(verdict);
+   return candidate;
   }catch(error){
-   reason=error?.diagnostic?.stage||String(error?.message||"Invalid visual plan").slice(0,200);
+   reason=error?.diagnostic?.stage||String(error?.message||"Invalid visual plan").slice(0,1500);
    const status=error?.diagnostic?.upstreamStatus;
    console.warn("[animation-hybrid]",JSON.stringify({attempt:i+1,stage:error?.diagnostic?.stage||"validation",status}));
    if(status===401||status===403)break;
@@ -698,7 +704,7 @@ async function generateHybridAnimation(input){
  }
  if(computed)return computedResult();
  if(reference&&hasMeaningfulDiagram(reference))return validateAnimationLesson(reference);
- // Preserve honest review notes when no trustworthy visual was available.
+ // Do not display an unverified AI diagram or mark it reviewed.
  return validateAnimationLesson(fallbackLesson(input));
 }
 
