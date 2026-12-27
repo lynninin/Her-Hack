@@ -1,3 +1,4 @@
+import {springState,collisionState} from './mechanics.js';
 import {energyState} from './energyModel.js';
 import {projectileState,pendulumState,waveState} from './kinematics.js';
 import {renderFlow,renderBars} from './semanticDiagram.js';
@@ -113,13 +114,55 @@ function rolling(content,p){
  };
 }
 function projectile(content,p){
- const d=p.data,s=projectileState(d,1),svg=canvas(content,'Calculated projectile trajectory');
- const {x,y}=grid(svg,0,s.range*1.12,0,Math.max(.1,s.peak)*1.25);
+ const d=p.data,s=projectileState(d,1),svg=canvas(content,'Calculated projectile trajectory with velocity and gravity');
+ const L=52,R=403,B=244,T=50,x=v=>L+v/s.range*(R-L),y=v=>B-v/Math.max(.1,s.peak)*(B-T-30);
+ svg.append(line(L,B,R+10,B,ink,2),line(L,B,L,T,ink,2),text(R+9,B+15,'x',ink,13),text(L-12,T,'y',ink,13));
  const points=Array.from({length:101},(_,i)=>projectileState(d,i/100));
- svg.append(el('polyline',{points:points.map(q=>x(q.x)+','+y(q.y)).join(' '),fill:'none',stroke:muted,'stroke-width':2,'stroke-dasharray':'5 4'}));
+ svg.append(el('polyline',{points:points.map(q=>x(q.x)+','+y(q.y)).join(' '),fill:'none',stroke:'#497957','stroke-width':3,'stroke-dasharray':'5 4'}));
+ const apexF=clamp(d.speed*Math.sin(d.angle*Math.PI/180)/(9.81*s.end),0,1),ap=projectileState(d,apexF);
+ svg.append(line(x(ap.x),y(ap.y),x(ap.x),B,'#78917a',1),text(x(ap.x),y(ap.y)-22,'Apex',ink,14));
+ const vx=vectorArrow(svg,0,0,0,0,ink),vy=vectorArrow(svg,0,0,0,0,'#627d47'),g=vectorArrow(svg,0,0,0,0,accent);
  const dot=el('circle',{r:6,fill:accent,stroke:'#fff8e3','stroke-width':2});svg.append(dot);
- const readout=text(320,292,'',ink,13);svg.append(readout);
- return f=>{const q=projectileState(d,f);dot.setAttribute('cx',x(q.x));dot.setAttribute('cy',y(q.y));readout.textContent='t = '+fmt(q.t)+' s   ·   vₓ = '+fmt(q.vx)+' m/s   ·   vᵧ = '+fmt(q.vy)+' m/s'};
+ svg.append(line(435,36,435,263,'#aab78c',1),text(533,49,'Velocity',ink,16),text(533,94,'vₓ: constant',ink,15));
+ const vlabel=text(533,125,'',ink,15),glabel=text(533,191,'aᵧ = −g ↓',accent,16);svg.append(vlabel,text(533,160,'Acceleration',accent,16),glabel,text(533,221,'aₓ = 0',accent,14));
+ return f=>{const q=projectileState(d,d.phase==='apex'?apexF:d.phase==='landing'?apexF+(1-apexF)*f:f),px=x(q.x),py=y(q.y);
+ dot.setAttribute('cx',px);dot.setAttribute('cy',py);
+ vx(px,py,px+37,py);vy(px,py,px,py-35*q.vy/d.speed);g(px-13,py,px-13,py+48);
+ vlabel.textContent=Math.abs(q.vy)<1e-7?'vᵧ = 0':q.vy>0?'vᵧ > 0 ↑':'vᵧ < 0 ↓';
+ };
+}
+function spring(content,p){
+ const svg=canvas(content,'Two spring oscillators with identical spring constant and mass; energy ratio four to one');
+ const updates=[1,2].map((a,i)=>{
+  const yy=74+i*125,center=218;
+  svg.append(text(100,yy-43,i?'2A':'A',ink,17),line(42,yy,42,yy+32,ink,3),line(center,yy-25,center,yy+25,muted,1));
+  const coil=el('polyline',{fill:'none',stroke:ink,'stroke-width':2.8,'stroke-linejoin':'round'}),block=el('rect',{width:32,height:31,y:yy-15,rx:4,fill:i?'#627d47':'#497957',stroke:ink,'stroke-width':2});
+  svg.append(coil,block,line(center-48*a,yy+33,center+48*a,yy+33,muted,1),text(center,yy+47,i?'Amplitude 2A':'Amplitude A',ink,12));
+  const barX=411,barY=yy-15,full=168;
+  svg.append(el('rect',{x:barX,y:barY,width:full,height:30,rx:4,fill:'#e3e9d5',stroke:'#879672'}));
+  const pe=el('rect',{x:barX,y:barY,height:30,fill:'#78917a'}),ke=el('rect',{y:barY,height:30,fill:'#345f43'});svg.append(pe,ke,text(495,yy+32,i?'4E':'E',ink,16));
+  return f=>{const q=springState(f,a),bx=center+q.x*48;block.setAttribute('x',bx-16);
+   const end=bx-16,points=[[42,yy],...Array.from({length:19},(_,n)=>[52+(end-62)*n/18,yy+(n%2?9:-9)]),[end,yy]];coil.setAttribute('points',points.map(pt=>pt.join(',')).join(' '));
+   const u=full*q.potential/4,k=full*q.kinetic/4;pe.setAttribute('width',u);ke.setAttribute('x',barX+u);ke.setAttribute('width',k);
+  };
+ });
+ svg.append(text(495,19,'Total energy',ink,15),text(495,273,'Sage: U    Green: K',ink,13));
+ return f=>updates.forEach(update=>update(p.data.phase==='compare'?0:f));
+}
+function collision(content,p){
+ const d=p.data,svg=canvas(content,'Equal mass elastic collision: first stops, second moves');
+ const B=166,impact=326;
+ const ramp=d.ramp?[[48,63],[204,B],[594,B]]:[[48,B],[594,B]];
+ svg.append(el('polyline',{points:ramp.map(v=>v.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':3,'stroke-linejoin':'round'}));
+ const body=(name,color)=>{const g=el('g');g.append(el('rect',{x:-22,y:-33,width:44,height:32,rx:3,fill:color,stroke:ink,'stroke-width':2}),text(0,-17,name,'#fff9e8',14));svg.append(g);return g};
+ const first=body('m₁','#497957'),second=body('m₂','#4c4235');
+ const a1=vectorArrow(svg,0,0,0,0,ink),a2=vectorArrow(svg,0,0,0,0,accent);
+ const labels=[text(205,232,'',ink,15),text(441,232,'',ink,15)];svg.append(...labels,text(320,271,'Momentum and kinetic energy unchanged at impact',ink,13));
+ return f=>{const q=collisionState(f,d.phase),z=d.phase==='approach'?f*f:1,x1=58+(impact-58)*z,y1=d.ramp&&x1<204?63+(B-63)*(x1-48)/156:B,x2=impact+44+(d.phase==='depart'?180*f:0);
+ first.setAttribute('transform','translate('+x1+' '+y1+')');second.setAttribute('transform','translate('+x2+' '+B+')');
+ a1(x1,y1-52,x1+45*q.first*(d.phase==='approach'?f:1),y1-52);a2(x2,B-52,x2+45*q.second,B-52);
+ labels[0].textContent='v₁ = '+(q.first?'v':'0');labels[1].textContent='v₂ = '+(q.second?'v':'0');
+ };
 }
 function pendulum(content,p){
  const d=p.data,svg=canvas(content,'Small angle pendulum oscillation'),px=320,py=32,L=205;
@@ -159,6 +202,6 @@ function energy(content,p){
 }
 function greenColor(){return '#497957'}
 export function renderScientificDiagram(content,panel){
- const render={plot,vectors,motion,rolling,projectile,pendulum,wave,energy,flow:renderFlow,bars:renderBars}[panel.kind==='vector'?'vectors':panel.kind];
+ const render={plot,vectors,motion,rolling,projectile,pendulum,wave,energy,spring,collision,flow:renderFlow,bars:renderBars}[panel.kind==='vector'?'vectors':panel.kind];
  return render?.(content,panel)||null;
 }

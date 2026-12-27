@@ -1,3 +1,4 @@
+import {mechanicsPlan} from '../frontend/animations/mechanics.js';
 import {plannerPrompt,compileHybridPlan,availableReference} from "./hybridAnimation.js";
 import {normalizeDirectLesson} from "./directAnimation.js";
 import {hasMeaningfulDiagram} from "../frontend/animations/templateContract.js";
@@ -669,6 +670,7 @@ ${JSON.stringify(EXAMPLE_ANIMATION_LESSON)}
 async function generateHybridAnimation(input){
  const apiKey=getEnv("GEMINI_API_KEY")?.trim();
  const {reference,required}=availableReference(input);
+ const exactMechanics=mechanicsPlan(input);
  const computed=finiteLimitLesson(input)||polarRoseAreaLesson(input)||cubicInflectionLesson(input);
  const computedResult=()=> {
   const title=input.question.match(/^Explain (.+?) in a short visual lesson/i)?.[1];
@@ -678,9 +680,10 @@ async function generateHybridAnimation(input){
  const prompt=plannerPrompt(input,required);
  const signal=AbortSignal.timeout(42000);
  let model=getGeminiModel(),reason="";
- if(apiKey)for(let i=0;i<3&&!signal.aborted;i++){
+ if(apiKey)for(let i=0;i<(exactMechanics?1:3)&&!signal.aborted;i++){
   try{
-   const raw=await requestAnimationOutput([textPart(prompt+(i?"\nRepair the previous result: "+reason+". Produce a complete different response.":""))],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])});
+   const raw=await requestAnimationOutput([textPart(prompt+(i?"\nRepair the previous result: "+reason+". Produce a complete different response.":""))],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(exactMechanics?6500:12000)])});
+   if(exactMechanics)return validateAnimationLesson(reference);
    // Exact analytic curves are program-owned. Gemini still reads the full
    // question first, but cannot override the known mathematical solution.
    if(computed&&matchesTopic(input,raw))return computedResult();
@@ -739,7 +742,8 @@ Quiz context: ${input.context}`;
     }
   }
   // A verified mathematical simulation is preferable to an error page during an outage.
-  const computed=finiteLimitLesson(input)||polarRoseAreaLesson(input)||cubicInflectionLesson(input);
+  const exactMechanics=mechanicsPlan(input);
+ const computed=finiteLimitLesson(input)||polarRoseAreaLesson(input)||cubicInflectionLesson(input);
   if(computed){
     const title=input.question.match(/^Explain (.+?) in a short visual lesson/i)?.[1];
     if(title)computed.title=title.slice(0,100);

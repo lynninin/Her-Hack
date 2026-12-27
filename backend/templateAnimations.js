@@ -1,3 +1,4 @@
+import {mechanicsPlan} from '../frontend/animations/mechanics.js';
 import {energyPlan} from '../frontend/animations/energyModel.js';
 import {evidencePlan} from '../frontend/animations/offlineReview.js';
 import {kinematicsPlan} from '../frontend/animations/kinematics.js';
@@ -30,7 +31,7 @@ export function normalizeTeachingPlan(raw){
   const steps=[];
   const allowed={
     plot:['expression','xMin','xMax'],vector:['matrix','vector'],motion:['left','right','mass','velocity','duration'],
-    rolling:['first','second','angle','length','radius','phase'],projectile:['speed','angle','height'],
+    rolling:['first','second','angle','length','radius','phase'],projectile:['speed','angle','height','phase','symbolic'],spring:['phase'],collision:['phase','ramp'],
     pendulum:['length','amplitude'],wave:['amplitude','wavelength','frequency'],energy:['mass','height','speed','angle','phase'],
     flow:['nodes','links','focus'],bars:['values','unit']
   };
@@ -91,7 +92,7 @@ export function fallbackLesson(input){
 // teaching simulations, explicitly distinguished from an unseen quiz snippet.
 export function curatedTemplate(input){
   const topic=titleFor(input.question);
-  let plan=rollingPlan(input)||kinematicsPlan(input)||energyPlan(input);
+  let plan=mechanicsPlan(input)||rollingPlan(input)||kinematicsPlan(input)||energyPlan(input);
   if(plan)return compileTemplate(input,plan);
   if(/constructors?\b/i.test(topic)&&/destructors?\b/i.test(topic)){
     plan={description:'C++ example: a Buffer owns a dynamically allocated array. Follow the object and its resource through their lifetimes.',steps:[
