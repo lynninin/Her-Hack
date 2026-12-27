@@ -30,7 +30,7 @@ function scientificSpan(text, subject) {
     text = text.replace(/([A-Z][a-z]?|[₀-₉])\^\{?(\d*[+-])\}?/g,(_m,a,b)=>a+mapped(b,SUPER))
     if (chem) text = text.replace(/<=>|<->/g,'⇌').replace(/->|=>/g,'→')
   }
-  const math = strong || (science && /[=<>±]|\b(?:pi|theta|omega|lambda)\b|\^|\b(?:[A-Za-z]_\w+)\b|\d\s*[*×]\s*\w/.test(text))
+  const math = strong || (science && /[A-Za-zα-ωΑ-Ω]_+(?:\{[A-Za-z0-9]+\}|[₀-₉ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ])/u.test(text)) || (science && /[=<>±]|\b(?:pi|theta|omega|lambda)\b|\^|\b(?:[A-Za-z]_\w+)\b|\d\s*[*×]\s*\w/.test(text))
   if (!math) {
     const fraction = science && text.trim().match(/^([+-]?\d+)\s*\/\s*(\d+)$/)
     return fraction ? (vulgar[fraction[1]+'/'+fraction[2]] || fraction[1]+' / '+fraction[2]) : text
@@ -54,7 +54,8 @@ function scientificSpan(text, subject) {
     .replace(/(→|->)\s*([+-]?)\s*(?:oo|inf)\b/gi,(_m,arrow,sign)=>'→ '+(sign==='-'?'−':sign)+'∞')
     .replace(/([A-Za-z0-9)\]])\^\(([^()]*)\)/g,(m,base,exp)=>{const sup=mapped(exp.replace(/\s/g,''),SUPER);return sup===null?m:base+sup})
     .replace(/([A-Za-z0-9)\]])\^\{([^{}]+)\}|([A-Za-z0-9)\]])\^([-+]?\d+|[a-zA-Z])/g,(m,a,b,c,d)=>{const sup=mapped(b??d,SUPER);return sup===null?m:(a??c)+sup})
-    .replace(/\b([A-Za-zα-ωΑ-Ω])_(?:\{([^{}]+)\}|([a-zA-Z0-9]+)\b)/g,(m,a,b,c)=>{const sub=mapped(b??c,SUB);return sub===null?m:a+sub})
+    .replace(/([A-Za-zα-ωΑ-Ω])_+(?=[₀-₉ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ])/gu,'$1')
+    .replace(/\b([A-Za-zα-ωΑ-Ω])_+(?:\{([^{}]+)\}|([a-zA-Z0-9]+)\b)/g,(m,a,b,c)=>{const sub=mapped(b??c,SUB);return sub===null?m:a+sub})
     .replace(/\b([a-zA-Z])('+)(?=\()/g,(_m,a,p)=>a+p.replace(/'/g,'′'))
     .replace(/\((\d+)\s*\/\s*(\d+)\)/g,(m,a,b)=>vulgar[a+'/'+b]||m)
     .replace(/<=/g,'≤').replace(/>=/g,'≥').replace(/!=/g,'≠').replace(/\+\/-/g,'±').replace(/->/g,'→')

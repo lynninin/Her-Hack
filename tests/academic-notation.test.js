@@ -38,3 +38,9 @@ test('LaTeX function names from generated derivations become standard notation',
  assert.equal(f('\\ln(x) = \\ln(b/a)','Calculus'),'ln(x) = ln(b/a)')
  assert.equal(f('\\sin(x) + \\cos(x)','Math'),'sin(x) + cos(x)')
 })
+test('duplicate underscores and partially formatted subscripts do not remain in scientific labels',()=>{
+ assert.equal(f('m, v__x','Physics'),'m, vₓ');
+ assert.equal(f('v_ₓ','Physics'),'vₓ');
+ assert.equal(f('v_{x}','Physics'),'vₓ');
+ assert.equal(f('v__x','Computer Science'),'v__x');
+});
