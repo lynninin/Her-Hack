@@ -1,3 +1,4 @@
+import {plannerPrompt,compileHybridPlan,availableReference} from "./hybridAnimation.js";
 import {normalizeDirectLesson} from "./directAnimation.js";
 import {hasMeaningfulDiagram} from "../frontend/animations/templateContract.js";
 import {forestPalette,applyForestPalette} from '../frontend/animations/forestPalette.js';
@@ -567,6 +568,7 @@ export async function generateAnimationLesson({ question, conceptId = "", contex
   if (typeof context !== "string") {
     throw new AnimationGenerationError(400, "context must be a string when supplied.");
   }
+  if(engine==="hybrid")return generateHybridAnimation({question,conceptId,context});
   if(engine==="direct")return generateDirectAnimation({question,conceptId,context});
   const computed = finiteLimitLesson({ question, conceptId, context }) || polarRoseAreaLesson({ question, conceptId, context }) || cubicInflectionLesson({ question, conceptId, context });
   if (computed) {
@@ -662,6 +664,41 @@ ${JSON.stringify(EXAMPLE_ANIMATION_LESSON)}
   }
   return validated;
 }
+// One universal planning request chooses a typed simulation or a custom
+// storyboard. If Gemini is unavailable, verified models still work.
+async function generateHybridAnimation(input){
+ const apiKey=getEnv("GEMINI_API_KEY")?.trim();
+ const {reference,required}=availableReference(input);
+ const computed=finiteLimitLesson(input)||polarRoseAreaLesson(input)||cubicInflectionLesson(input);
+ const computedResult=()=> {
+  const title=input.question.match(/^Explain (.+?) in a short visual lesson/i)?.[1];
+  if(title)computed.title=title.slice(0,100);
+  return {...applyForestPalette(validateAnimationLesson(computed)),engine:"direct",presentation:"generated",fallback:false};
+ };
+ const prompt=plannerPrompt(input,required);
+ const signal=AbortSignal.timeout(42000);
+ let model=getGeminiModel(),reason="";
+ if(apiKey)for(let i=0;i<3&&!signal.aborted;i++){
+  try{
+   const raw=await requestAnimationOutput([textPart(prompt+(i?"\nRepair the previous result: "+reason+". Produce a complete different response.":""))],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])});
+   // Exact analytic curves are program-owned. Gemini still reads the full
+   // question first, but cannot override the known mathematical solution.
+   if(computed&&matchesTopic(input,raw))return computedResult();
+   return validateAnimationLesson(compileHybridPlan(raw,input,{required,reference}));
+  }catch(error){
+   reason=error?.diagnostic?.stage||String(error?.message||"Invalid visual plan").slice(0,200);
+   const status=error?.diagnostic?.upstreamStatus;
+   console.warn("[animation-hybrid]",JSON.stringify({attempt:i+1,stage:error?.diagnostic?.stage||"validation",status}));
+   if(status===401||status===403)break;
+   if([404,429,503].includes(status))model=model===REPLACEMENT_ANIMATION_MODEL?LEGACY_ANIMATION_MODEL:REPLACEMENT_ANIMATION_MODEL;
+  }
+ }
+ if(computed)return computedResult();
+ if(reference&&hasMeaningfulDiagram(reference))return validateAnimationLesson(reference);
+ // Preserve honest review notes when no trustworthy visual was available.
+ return validateAnimationLesson(fallbackLesson(input));
+}
+
 // Direct Gemini storyboard: arbitrary safe SVG primitives, not fixed templates.
 async function generateDirectAnimation(input){
   const apiKey=getEnv("GEMINI_API_KEY")?.trim();

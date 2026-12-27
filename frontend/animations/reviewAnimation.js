@@ -32,7 +32,7 @@ function sessionId() {
 
 async function cacheId(payload) {
   try {
-    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['gemini-direct-v7',payload])))
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['gemini-hybrid-v1',payload])))
     return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
   } catch { return null }
 }
@@ -69,7 +69,7 @@ export async function requestReviewAnimation(concept, { prefetch = false, force 
   }
   const inflightKey = key || JSON.stringify(payload)
   if (pending.has(inflightKey)) return pending.get(inflightKey)
-  const promise = requestAnimation(payload, { sessionId: force ? undefined : sessionId(), keepalive: prefetch, engine:'direct' })
+  const promise = requestAnimation(payload, { sessionId: force ? undefined : sessionId(), keepalive: prefetch, engine:'hybrid' })
     .then(spec => checked(spec, payload))
     .catch(() => localRecap(concept,payload))
     .then(spec => { if(!spec.fallback&&(spec.presentation!=='template'||hasMeaningfulDiagram(spec)))remember(key, spec); return spec })

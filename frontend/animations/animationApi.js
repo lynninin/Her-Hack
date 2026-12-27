@@ -17,7 +17,7 @@ function animationUrl(baseUrl) {
   return url.href
 }
 
-export async function requestAnimation({ question, conceptId, context }, { baseUrl = '', timeoutMs = 60_000, sessionId, keepalive = false, engine = 'direct' } = {}) {
+export async function requestAnimation({ question, conceptId, context }, { baseUrl = '', timeoutMs = 60_000, sessionId, keepalive = false, engine = 'hybrid' } = {}) {
   if (typeof question !== 'string' || !question.trim()) {
     throw new Error('Enter a question to generate an animation.')
   }

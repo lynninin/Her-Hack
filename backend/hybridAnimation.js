@@ -1,0 +1,73 @@
+// Gemini chooses the teaching representation for every subject. The engine
+// owns colours, layout and calculation; no generated code is executed.
+import {diagramKinds} from '../frontend/animations/templateContract.js';
+import {matchesTopic,normalizeTeachingPlan,checkDiagramGrounding,compileTemplate,curatedTemplate} from './templateAnimations.js';
+import {normalizeDirectLesson} from './directAnimation.js';
+import {lessonQualityIssue} from '../frontend/animations/lessonQuality.js';
+import {applyForestPalette,forestPalette} from '../frontend/animations/forestPalette.js';
+const numerical=new Set(['energy','motion','rolling','projectile','pendulum','wave','plot','vector']);
+export function numericalKinds(lesson){
+ return [...new Set(lesson?.steps?.map(s=>s.panel?.kind).filter(k=>numerical.has(k))||[])];
+}
+export function plannerPrompt(input,required=[]){
+ return `You are a visual tutor for ANY subject. First understand the exact quiz question, correct answer, and the student's misconception. Decide what the learner actually needs to see change and why. Do not simply show the question and answer. Choose one form and return JSON only.
+FORM A: a computed simulation when an available model captures the concept: {"presentation":"simulation","description":"short overview","steps":[{"description":"question-specific reasoning","formula":"optional","panel":{"kind":"MODEL","heading":"short step title","items":[{"label":"concrete quantity","value":"value or relationship"}],"data":{}}}]}
+Available models and data:
+energy {mass,height,speed,angle,phase} (non-rotating ideal slide/drop, phase start/descend/finish; same parameters across phases; program computes U, K, speed);
+motion {left,right,mass,velocity,duration} (horizontal frictionless block, SI);
+rolling {first,second,angle,length,radius,phase} (disk/hoop/sphere; phase start/race/finish);
+projectile {speed,angle,height} (ideal projectile);
+pendulum {length,amplitude} (small-angle, 1–15 degrees);
+wave {amplitude,wavelength,frequency} (traveling sinusoid);
+plot {expression,xMin,xMax} (actual Cartesian function, syntax +,-,*,/,^,sin/cos/tan/ln/exp/sqrt);
+vector {matrix:[a,b,c,d],vector:[x,y]} (2D transformation).
+Use 3–5 stages, units SI. Use source values when explicitly available. If using illustrative assumptions, label them as examples, not question facts. A chart cannot replace physical motion. The engine calculates all geometry from input; never supply screen positions for these models.
+FORM B: a custom visual storyboard for all other topics, including biology, chemistry, computer science, engineering, history, geography, language and abstract maths: {"presentation":"storyboard","title":"topic","description":"short overview","steps":[{"description":"specific reasoning","formula":"optional","duration":4000,"objects":[{"id":"stable_id","type":"circle","position":{"x":180,"y":190},"dimensions":{"radius":18},"color":"#497957","label":"short optional symbol"}]}]}.
+Draw the actual content: e.g. molecular structures or particle movement, code memory and links, historical routes or timelines, biological mechanisms, circuit connections, number lines or concrete mathematical transformations. Choose the representation only after understanding the question. Use moving elements, transformations, highlighting or revealing causal relationships; do not return unrelated axes, generic workflow cards, quiz answer diagrams, or bar charts unless comparing quantities is the actual learning objective.
+Storyboard allowed SVG object types/dimensions: circle {radius}, rectangle {width,height}, line/arrow {dx,dy,strokeWidth}, polyline {points:[{x,y}],strokeWidth,optional fillOpacity}, text {fontSize} with label. Positions are centers for circles/rectangles/text; relative points for lines/arrows/polylines. Stable IDs across frames. Canvas 800x450; leave whitespace, text labels short, put explanation below the diagram. Use 3–5 distinct frames, up to 25 objects each. Only forest palette ${forestPalette.join(', ')}. Never execute HTML, JS or code. For code education display actual code as labels/explanations, not executable markup.
+${required.length?'A numerical model is available for this question: use '+required.join(' or ')+' for the physical/mathematical behavior; display it in at least two stages.':''}
+Question: ${input.question}
+Original quiz context: ${input.context}`;
+}
+function genericLabels(raw){
+ const labels=raw?.steps?.flatMap(s=>(s.objects||[]).map(o=>o.label||''))||[];
+ return labels.some(v=>/^(?:question|your answer|your choice|correct answer|answer key|check answer|identify the question)$/i.test(v.trim()));
+}
+function checkEnergySequence(steps){
+ const energy=steps.filter(s=>s.panel.kind==='energy').map(s=>s.panel.data);
+ if(!energy.length)return;
+ const fixed=d=>JSON.stringify([d.mass,d.height,d.speed,d.angle]);
+ if(energy.some(d=>fixed(d)!==fixed(energy[0]))||!energy.some(d=>d.phase==='descend'))throw Error('Energy simulation must keep the same parameters and show a descent');
+}
+export function compileHybridPlan(raw,input,{required=[],reference}={}){
+ if(!raw||!matchesTopic(input,raw))throw Error('Plan does not match the quiz question');
+ if(raw.presentation==='simulation'||raw.steps?.some(s=>s.panel)){
+  const normalized=normalizeTeachingPlan(raw);
+  if(!normalized)throw Error('Provide three different complete teaching stages');
+  const checked=checkDiagramGrounding(input,normalized);
+  const valid=checked.steps.filter(s=>numerical.has(s.panel.kind));
+  if(valid.length<2)throw Error('Use at least two calculated visual stages, not charts or text cards');
+  if(required.length&&valid.filter(s=>required.includes(s.panel.kind)).length<2)throw Error('Choose the available scientific model for the selected concept');
+  checkEnergySequence(checked.steps);
+  // For a known exact model, reject inconsistent input values. Illustrative
+  // values remain clearly marked as examples by the grounding layer.
+  for(const s of valid){
+   const known=reference?.steps?.find(r=>r.panel?.kind===s.panel.kind&&r.panel.data.phase===s.panel.data.phase);
+   if(known&&s.panel.kind==='energy'&&/Using the stated/.test(reference.description)){
+    for(const k of ['mass','height','speed'])if(s.panel.data[k]!==known.panel.data[k])throw Error('Use the exact known question parameters');
+   }
+  }
+  return compileTemplate(input,checked,{includeQuiz:false});
+ }
+ if(required.length)throw Error('Use the computed simulation rather than guessing coordinates');
+ if(genericLabels(raw))throw Error('Show the actual concept, not quiz-navigation labels');
+ const normalized=normalizeDirectLesson(raw,input);
+ if(normalized.steps.length<2)throw Error('Need at least two usable visual states');
+ const issue=lessonQualityIssue(normalized,input.question,input.context);
+ if(issue)throw Error(issue);
+ return {...applyForestPalette(normalized),engine:'direct',presentation:'generated',fallback:false};
+}
+export function availableReference(input){
+ const reference=curatedTemplate(input);
+ return {reference,required:numericalKinds(reference)};
+}

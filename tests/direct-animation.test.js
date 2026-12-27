@@ -14,9 +14,9 @@ test('direct mode calls Gemini for a previously curated topic, retains geometry 
  assert.deepEqual(result.steps.map(s=>s.objects[0].position.x),[170,250,350]);assert.ok(result.steps.every(s=>s.objects.every(o=>forestPalette.includes(o.color))));
  assert.equal(applyForestPalette(spec).steps[0].objects[1].color,'#78917a');
 });
-test('actual quiz path sends direct mode even for a prewritten topic and preserves generated scene',async t=>{
+test('actual quiz path sends hybrid mode even for a prewritten topic and preserves generated scene',async t=>{
  const expected={...applyForestPalette(spec),engine:'direct',presentation:'generated',fallback:false,conceptId:'rolling'};
- t.mock.method(globalThis,'fetch',async(_,opts)=>{const req=JSON.parse(opts.body);assert.equal(req.engine,'direct');assert.match(req.context,/Disk rolls down/);return Response.json(expected)});
+ t.mock.method(globalThis,'fetch',async(_,opts)=>{const req=JSON.parse(opts.body);assert.equal(req.engine,'hybrid');assert.match(req.context,/Disk rolls down/);return Response.json(expected)});
  const actual=await requestReviewAnimation({id:'rolling',title:'Rolling motion',summary:'Disk rolls down a ramp.',mistakes:[]});
  assert.equal(actual.engine,'direct');assert.equal(actual.steps[1].objects[0].position.x,250);
 });

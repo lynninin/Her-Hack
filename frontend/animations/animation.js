@@ -358,7 +358,7 @@ function start() {
   drawGuide(get('guide-portrait'))
   // A read-only demonstration of the computed example; never changes quiz or review state.
   const example=new URLSearchParams(location.search).get('example')
-  const demoEngine=new URLSearchParams(location.search).get('mode')==='gemini'?'direct':'v3'
+  const demoEngine=new URLSearchParams(location.search).get('mode')==='gemini'?'hybrid':'v3'
   const demo={
     oop:{conceptId:'oop-example',question:'Explain Constructors and Destructors in a short visual lesson.'},
     projectile:{conceptId:'projectile-example',question:'Explain Projectile motion in a short visual lesson.'},

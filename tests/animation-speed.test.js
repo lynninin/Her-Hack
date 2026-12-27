@@ -43,7 +43,7 @@ test('review cache deduplicates requests, persists validated lessons and separat
   t.mock.method(globalThis,'fetch',async (_url, options) => {
     fetches++
     assert.equal(JSON.parse(options.body).question,reviewPayload(concept).question)
-    assert.equal(JSON.parse(options.body).engine,'direct')
+    assert.equal(JSON.parse(options.body).engine,'hybrid')
     assert.match(options.headers['X-Animation-Session'],/^[0-9a-f-]{36}$/)
     if(fetches===1) assert.equal(options.keepalive,true)
     return Response.json(expected)

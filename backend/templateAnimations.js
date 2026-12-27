@@ -192,7 +192,7 @@ export function checkDiagramGrounding(input,plan){
         s.panel={kind:'guided',heading:s.panel.heading,items:s.panel.items.slice(0,2)};
       }else if(!known)s.panel.heading=('Example: '+s.panel.heading).slice(0,70);
     }
-    if(['motion','vector','rolling','projectile','pendulum','wave','bars'].includes(s.panel?.kind))s.panel.heading=('Example: '+s.panel.heading).slice(0,70);
+    if(['motion','vector','rolling','projectile','pendulum','wave','energy','bars'].includes(s.panel?.kind))s.panel.heading=('Example: '+s.panel.heading).slice(0,70);
   }
   return plan;
 }
