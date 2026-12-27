@@ -105,17 +105,24 @@ function paintDrawable(drawable, from, to, progress, opacity, subject) {
   drawable.leader.setAttribute('visibility','hidden')
   group.classList.toggle('is-highlighted', Boolean(progress < 0.5 ? from.highlight : to.highlight))
 
+  drawable.obstacles=[]
+  const obstacle=(o)=>{if(opacity>.015)drawable.obstacles.push(o)}
+  const world=(px,py)=>worldAnchor(x,y,px,py,rotation)
   let labelX = 0
   let labelY = 0
   if (type === 'circle') {
     setAttributes(elements[0], { r: dim('radius'), fill: color, stroke: '#253b2b', 'stroke-width': 3 })
+    obstacle({kind:'circle',x,y,radius:dim('radius')+1.5})
   } else if (type === 'rectangle') {
     const width = dim('width')
     const height = dim('height')
+    const rad=rotation*Math.PI/180,c=Math.abs(Math.cos(rad)),n=Math.abs(Math.sin(rad))
+    obstacle({kind:'rect',x,y,width:width*c+height*n+3,height:width*n+height*c+3})
     setAttributes(elements[0], { x: -width / 2, y: -height / 2, width, height, fill: color, 'fill-opacity': width * height > 45000 && !to.label ? 0.18 : 1, stroke: '#253b2b', 'stroke-width': width * height > 45000 && !to.label ? 1 : 3 })
   } else if (type === 'polyline') {
     const fromPoints = from.dimensions.points, toPoints = to.dimensions.points
     const points = fromPoints.length === toPoints.length ? toPoints.map((p,i)=>[mix(fromPoints[i].x,p.x,progress),mix(fromPoints[i].y,p.y,progress)]) : (progress < .5 ? fromPoints : toPoints).map(p=>[p.x,p.y])
+    obstacle({kind:'segments',points:points.map(([px,py])=>world(px,py)),stroke:dim('strokeWidth')})
     const fillOpacity=mix(from.dimensions.fillOpacity??0,to.dimensions.fillOpacity??0,progress)
     const closed=points.length>2 && Math.hypot(points[0][0]-points.at(-1)[0],points[0][1]-points.at(-1)[1])<0.01
     setAttributes(elements[0], { points: points.map(p=>p.join(',')).join(' '), fill:closed&&fillOpacity>0?color:'none', 'fill-opacity':fillOpacity, stroke:color, 'stroke-width':dim('strokeWidth'), 'stroke-linecap':'round', 'stroke-linejoin':'round' })
@@ -129,10 +136,12 @@ function paintDrawable(drawable, from, to, progress, opacity, subject) {
     const uy = length === 0 ? 0 : dy / length
     const baseX = dx - head * ux
     const baseY = dy - head * uy
+    obstacle({kind:'segments',points:[world(0,0),world(baseX,baseY)],stroke:width})
     setAttributes(elements[0], { x2: baseX, y2: baseY, stroke: color, 'stroke-width': width })
     if (type === 'arrow') {
       const half = head * 0.48
       const points = [[dx, dy], [baseX - half * uy, baseY + half * ux], [baseX + half * uy, baseY - half * ux]]
+      obstacle({kind:'segments',points:[world(baseX,baseY),world(dx,dy)],stroke:head*.96})
       setAttributes(elements[1], { points: points.map((point) => point.join(',')).join(' '), fill: color })
     }
     labelX = dx / 2
@@ -156,12 +165,16 @@ function paintDrawable(drawable, from, to, progress, opacity, subject) {
   label.removeAttribute('textLength')
   label.textContent=text
   const natural=label.getComputedTextLength?.()||0
-  const fitsShape=enclosed && natural+2<=innerWidth && fontSize*1.35<=innerHeight
+  // Fit short symbol labels inside a body rather than putting an opaque
+  // card over it. Use a minimum readable size, then place outside if needed.
+  const shapeFit=enclosed?Math.min(1,innerWidth/(natural+2),innerHeight/(fontSize*1.35)):0
+  let fittedSize=enclosed&&fontSize*shapeFit>=14?fontSize*shapeFit:fontSize
+  const fitsShape=enclosed && fontSize*shapeFit>=14
   const maxWidth=fitsShape?Math.max(20,innerWidth):660
-  let fittedSize=fontSize
+  label.setAttribute('font-size',fittedSize)
   let lines=[text]
   // Wrap before shrinking: text remains at the same readable size if possible.
-  if(natural>maxWidth && text.includes(' ')) {
+  if(!fitsShape && natural>maxWidth && text.includes(' ')) {
     lines=[]
     let line=''
     for(const word of text.split(/\s+/)) {
@@ -188,9 +201,9 @@ function paintDrawable(drawable, from, to, progress, opacity, subject) {
   // adjacent background card from covering a glyph.
   let box
   try { box=label.getBBox() } catch { box=null }
-  const bw=box && box.width>0?2*Math.max(Math.abs(box.x),Math.abs(box.x+box.width)):measured*fittedSize/fontSize
+  const bw=box && box.width>0?2*Math.max(Math.abs(box.x),Math.abs(box.x+box.width)):measured
   const bh=box && box.height>0?2*Math.max(Math.abs(box.y),Math.abs(box.y+box.height)):fittedSize*(1.35+(lines.length-1)*1.22)
-  const plateWidth=bw+16,plateHeight=bh+12
+  const plateWidth=bw+(fitsShape?2:12),plateHeight=bh+(fitsShape?2:8)
   setAttributes(plate,{x:-plateWidth/2,y:-plateHeight/2,width:plateWidth,height:plateHeight,
     opacity:labelOpacity,visibility:fitsShape?'hidden':'visible'})
   plate.removeAttribute('transform')
@@ -225,7 +238,7 @@ export function createVisualRenderer(svg, { onOverflow = () => {} } = {}) {
     reset() { layer.replaceChildren(); leaderLayer.replaceChildren(); labelLayer.replaceChildren(); drawables.clear(); onOverflow([]) },
     draw(previous, next, fraction = 1, subject = '') {
       const blend = fraction * fraction * (3 - 2 * fraction)
-      const labels=[]
+      const labels=[],obstacles=[]
       const before = new Map(previous.map((object) => [object.id, object]))
       const after = new Map(next.map((object) => [object.id, object]))
       const visibleIds = new Set([...after.keys(), ...(fraction < 1 ? before.keys() : [])])
@@ -254,8 +267,9 @@ export function createVisualRenderer(svg, { onOverflow = () => {} } = {}) {
         const opacity = !from ? blend : !to ? 1 - blend : 1
         const info=paintDrawable(drawable, from ?? to, to ?? from, blend, opacity, subject)
         if(info)labels.push({...info,id})
+        obstacles.push(...drawable.obstacles.map(o=>({...o,id})))
       }
-      const result=layoutLabels(labels)
+      const result=layoutLabels(labels,{obstacles})
       for(const p of result.placed)applyPlacement(p)
       for(const p of result.overflow)p.drawable.labelGroup.setAttribute('display','none')
       onOverflow([...new Set(result.overflow.map(p=>p.text))])

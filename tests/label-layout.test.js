@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {isExplanationLabel,layoutLabels,labelsIntersect,worldAnchor} from '../frontend/animations/labelLayout.js';
+import {isExplanationLabel,layoutLabels,labelsIntersect,worldAnchor,geometryIntersects} from '../frontend/animations/labelLayout.js';
 
 function verify(placed) {
   for(const [i,p] of placed.entries()) {
@@ -56,4 +56,33 @@ test('whichever frame the animation is in, interpolated label collisions are res
     verify(r.placed);
     assert.equal(r.placed.length,2);
   }
+});
+
+test('reported two masses and angle: external labels never cover a body or angle stroke',()=>{
+ const obstacles=[
+  {id:'m1',kind:'circle',x:545,y:60,radius:27},
+  {id:'m2',kind:'circle',x:545,y:390,radius:27},
+  {id:'rod',kind:'segments',points:[{x:545,y:60},{x:460,y:225},{x:545,y:390}],stroke:4},
+  {id:'angle',kind:'segments',points:[{x:520,y:225},{x:520,y:187},{x:491,y:187}],stroke:3}
+ ];
+ const labels=[
+  {id:'m1',x:545,y:60,width:27,height:30,fitsShape:true,priority:3},
+  {id:'m2',x:545,y:390,width:64,height:52,priority:2},
+  {id:'angleText',x:505,y:192,width:60,height:48}
+ ];
+ const r=layoutLabels(labels,{obstacles});
+ assert.equal(r.placed.length,3);verify(r.placed);
+ for(const p of r.placed)for(const o of obstacles){
+   if(p.fitsShape&&p.id===o.id&&p.x===p.anchorX&&p.y===p.anchorY)continue;
+   assert.equal(geometryIntersects(p,o),false,p.id+' covers '+o.id);
+ }
+ assert.notEqual(r.placed.find(p=>p.id==='m2').y+','+r.placed.find(p=>p.id==='m2').x,'390,545');
+});
+test('avoid geometry while bodies move during every animation frame',()=>{
+ for(let i=0;i<=10;i++){
+  const x=200+i*40,obstacles=[{id:'body',kind:'circle',x,y:225,radius:40},{id:'curve',kind:'segments',points:[{x:100,y:100},{x:400,y:225},{x:700,y:100}],stroke:4}];
+  const r=layoutLabels([{id:'free',x,y:225,width:90,height:40}],{obstacles});
+  assert.equal(r.placed.length,1);
+  assert.ok(obstacles.every(o=>!geometryIntersects(r.placed[0],o)));
+ }
 });
