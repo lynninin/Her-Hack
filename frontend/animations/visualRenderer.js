@@ -1,6 +1,6 @@
 import {forestColor} from './forestPalette.js'
-import { formatVisualLabel, readableTextColor } from './labelTypography.js'
-import { isExplanationLabel, layoutLabels, worldAnchor } from './labelLayout.js'
+import { formatVisualLabel, readableTextColor, contrastRatio } from './labelTypography.js'
+import { isExplanationLabel, layoutLabels, worldAnchor, leaderSegment } from './labelLayout.js'
 const SVG = 'http://www.w3.org/2000/svg'
 const drawableTypes = new Set(['circle', 'rectangle', 'line', 'arrow', 'text', 'polyline'])
 const dimensionsByType = {
@@ -97,6 +97,7 @@ function paintDrawable(drawable, from, to, progress, opacity, subject) {
   const { type } = to
   const dim = (key) => mix(from.dimensions[key], to.dimensions[key], progress)
   const color = mixColor(forestColor(from.color), forestColor(to.color), progress)
+  const strokeColor=contrastRatio(color,'#eee7cd')>=3?color:'#497957'
   const rotation = mix(from.rotation ?? 0, to.rotation ?? 0, progress)
   const x = mix(from.position.x, to.position.x, progress)
   const y = mix(from.position.y, to.position.y, progress)
@@ -125,7 +126,7 @@ function paintDrawable(drawable, from, to, progress, opacity, subject) {
     obstacle({kind:'segments',points:points.map(([px,py])=>world(px,py)),stroke:dim('strokeWidth')})
     const fillOpacity=mix(from.dimensions.fillOpacity??0,to.dimensions.fillOpacity??0,progress)
     const closed=points.length>2 && Math.hypot(points[0][0]-points.at(-1)[0],points[0][1]-points.at(-1)[1])<0.01
-    setAttributes(elements[0], { points: points.map(p=>p.join(',')).join(' '), fill:closed&&fillOpacity>0?color:'none', 'fill-opacity':fillOpacity, stroke:color, 'stroke-width':dim('strokeWidth'), 'stroke-linecap':'round', 'stroke-linejoin':'round' })
+    setAttributes(elements[0], { points: points.map(p=>p.join(',')).join(' '), fill:closed&&fillOpacity>0?color:'none', 'fill-opacity':fillOpacity, stroke:strokeColor, 'stroke-width':dim('strokeWidth'), 'stroke-linecap':'round', 'stroke-linejoin':'round' })
   } else if (type === 'line' || type === 'arrow') {
     const dx = dim('dx')
     const dy = dim('dy')
@@ -137,12 +138,12 @@ function paintDrawable(drawable, from, to, progress, opacity, subject) {
     const baseX = dx - head * ux
     const baseY = dy - head * uy
     obstacle({kind:'segments',points:[world(0,0),world(baseX,baseY)],stroke:width})
-    setAttributes(elements[0], { x2: baseX, y2: baseY, stroke: color, 'stroke-width': width })
+    setAttributes(elements[0], { x2: baseX, y2: baseY, stroke: strokeColor, 'stroke-width': width })
     if (type === 'arrow') {
       const half = head * 0.48
       const points = [[dx, dy], [baseX - half * uy, baseY + half * ux], [baseX + half * uy, baseY - half * ux]]
       obstacle({kind:'segments',points:[world(baseX,baseY),world(dx,dy)],stroke:head*.96})
-      setAttributes(elements[1], { points: points.map((point) => point.join(',')).join(' '), fill: color })
+      setAttributes(elements[1], { points: points.map((point) => point.join(',')).join(' '), fill: strokeColor })
     }
     labelX = dx / 2
     labelY = dy / 2 - 18
@@ -212,17 +213,16 @@ function paintDrawable(drawable, from, to, progress, opacity, subject) {
     fitsShape,opacity:opacity*labelOpacity}
 }
 
-function applyPlacement(p) {
+function applyPlacement(p,obstacles,labels) {
   const {drawable,anchorX,anchorY,x,y,width,height}=p
   const moved=Math.hypot(x-anchorX,y-anchorY)>0.5
   setAttributes(drawable.labelGroup,{transform:'translate('+x+' '+y+')',display:'inline'})
   if(moved){
     drawable.plate.setAttribute('visibility','visible')
     drawable.label.setAttribute('fill','#20382b')
-    const endX=Math.max(x-width/2,Math.min(x+width/2,anchorX))
-    const endY=Math.max(y-height/2,Math.min(y+height/2,anchorY))
-    if(Math.hypot(endX-anchorX,endY-anchorY)>6) setAttributes(drawable.leader,{
-      x1:anchorX,y1:anchorY,x2:endX,y2:endY,opacity:p.opacity,visibility:'visible'
+    const route=leaderSegment(p,obstacles,labels);
+    if(route)setAttributes(drawable.leader,{
+      x1:route.start.x,y1:route.start.y,x2:route.end.x,y2:route.end.y,opacity:p.opacity,visibility:'visible'
     })
   }
 }
@@ -270,7 +270,7 @@ export function createVisualRenderer(svg, { onOverflow = () => {} } = {}) {
         obstacles.push(...drawable.obstacles.map(o=>({...o,id})))
       }
       const result=layoutLabels(labels,{obstacles})
-      for(const p of result.placed)applyPlacement(p)
+      for(const p of result.placed)applyPlacement(p,obstacles,result.placed)
       for(const p of result.overflow)p.drawable.labelGroup.setAttribute('display','none')
       onOverflow([...new Set(result.overflow.map(p=>p.text))])
     },

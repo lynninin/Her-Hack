@@ -29,3 +29,9 @@ test('animation uses a single family and weight for all labels, including formul
   assert.doesNotMatch(renderer,/data-formula/);
   assert.match(renderer,/const fontSize = 22/);
 });
+test('physics labels use actual Greek and indexed symbols without touching code',async()=>{
+ const {formatVisualLabel}=await import('../frontend/animations/labelTypography.js');
+ assert.equal(formatVisualLabel('theta1','Physics').text,'θ₁');
+ assert.equal(formatVisualLabel('m2','Physics').text,'m₂');
+ assert.equal(formatVisualLabel('m2','Computer Science').text,'m2');
+});

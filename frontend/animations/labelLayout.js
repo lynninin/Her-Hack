@@ -92,3 +92,27 @@ export function layoutLabels(labels,{width=800,height=450,padding=10,gap=labelGa
   }
   return {placed,overflow};
 }
+
+// A leader is only useful when its route is unobstructed. Start at the
+// edge of its own shape, never through the centre of a mass or node.
+export function leaderSegment(p,obstacles=[],labels=[]){
+ const {anchorX,anchorY,x,y,width,height}=p;
+ const end={x:clamp(anchorX,x-width/2,x+width/2),y:clamp(anchorY,y-height/2,y+height/2)};
+ let start={x:anchorX,y:anchorY};
+ const dx=end.x-start.x,dy=end.y-start.y,len=Math.hypot(dx,dy);
+ if(len<7)return null;
+ const owner=obstacles.find(o=>o.id===p.id&&(o.kind==='circle'||o.kind==='rect'));
+ if(owner){
+  const edge=owner.kind==='circle'?owner.radius:Math.min(Math.abs(dx)>1e-8?owner.width/2*len/Math.abs(dx):Infinity,Math.abs(dy)>1e-8?owner.height/2*len/Math.abs(dy):Infinity);
+  if(edge+7>=len)return null;
+  start={x:start.x+dx/len*(edge+2),y:start.y+dy/len*(edge+2)};
+ }
+ // At 2 px intervals test the actual stroked geometry and other labels.
+ const distance=Math.hypot(end.x-start.x,end.y-start.y);
+ for(let i=0;i<=Math.ceil(distance/2);i++){
+  const t=i/Math.ceil(distance/2),probe={x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t,width:2,height:2};
+  if(obstacles.some(o=>o.id!==p.id&&geometryIntersects(probe,o,1)))return null;
+  if(labels.some(l=>l.id!==p.id&&labelsIntersect(probe,l,1)))return null;
+ }
+ return {start,end};
+}

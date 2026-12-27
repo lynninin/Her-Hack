@@ -1,6 +1,12 @@
 import { formatAcademicText, hasAcademicNotation } from '../shared/academicNotation.js';
 export function formatVisualLabel(value='',subject='') {
-  const text=formatAcademicText(value,subject);
+  let text=formatAcademicText(value,subject);
+  if(/physics|mechanics|mathematics|math|engineering|chemistry|ece\s*105/i.test(subject)){
+    const subs='₀₁₂₃₄₅₆₇₈₉';
+    const greek={theta:'θ',alpha:'α',beta:'β',omega:'ω',phi:'φ',lambda:'λ'};
+    text=text.replace(/\b(theta|alpha|beta|omega|phi|lambda)(\d+)\b/gi,(_,name,d)=>greek[name.toLowerCase()]+[...d].map(n=>subs[n]).join(''));
+    text=text.replace(/\b([mvrfFap])([0-9]+)\b/g,(_,name,d)=>name+[...d].map(n=>subs[n]).join(''));
+  }
   return {text,math:text!==value||hasAcademicNotation(value)};
 }
 function luminance(color) {

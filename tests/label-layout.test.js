@@ -86,3 +86,11 @@ test('avoid geometry while bodies move during every animation frame',()=>{
   assert.ok(obstacles.every(o=>!geometryIntersects(r.placed[0],o)));
  }
 });
+test('label leaders start beyond the body and avoid unrelated geometry',async()=>{
+ const {leaderSegment}=await import('../frontend/animations/labelLayout.js');
+ const p={id:'m1',anchorX:100,anchorY:100,x:210,y:100,width:48,height:30};
+ const body={id:'m1',kind:'circle',x:100,y:100,radius:25};
+ const route=leaderSegment(p,[body]);assert.ok(route);assert.ok(route.start.x>125);assert.equal(route.end.x,186);
+ assert.equal(leaderSegment(p,[body,{id:'other',kind:'circle',x:150,y:100,radius:12}]),null);
+ assert.equal(leaderSegment(p,[body],[{id:'other',x:150,y:100,width:20,height:20}]),null);
+});
