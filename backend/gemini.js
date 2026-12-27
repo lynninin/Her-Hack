@@ -668,6 +668,22 @@ ${JSON.stringify(EXAMPLE_ANIMATION_LESSON)}
 }
 // One universal planning request chooses a typed simulation or a custom
 // storyboard. If Gemini is unavailable, verified models still work.
+// Temporary provider errors do not invalidate already computed geometry.
+// Retry the expensive independent review on the same candidate once, rather
+// than throwing away the generated scene and requesting a different one.
+async function auditGeneratedCandidate(input,raw,candidate,{model,apiKey,signal}){
+ const parts=[textPart(auditPrompt(input,raw,candidate))];
+ for(let attempt=0;attempt<2;attempt++){
+  try{
+   const verdict=await requestAnimationOutput(parts,{model,apiKey,responseJsonSchema:auditSchema,signal:AbortSignal.any([signal,AbortSignal.timeout(11000)])});
+   checkAudit(verdict);return;
+  }catch(error){
+   if(attempt||signal.aborted||![429,502,503,504].includes(error?.diagnostic?.upstreamStatus))throw error;
+   console.warn("[animation-hybrid] audit provider busy; retrying the same scene");
+   await new Promise(resolve=>setTimeout(resolve,750));
+  }
+ }
+}
 async function generateHybridAnimation(input){
  const apiKey=getEnv("GEMINI_API_KEY")?.trim();
  const {reference,required}=availableReference(input);
@@ -693,8 +709,7 @@ async function generateHybridAnimation(input){
    // Use a fresh request: it solves the quiz independently, reviews the
    // actual generated geometry and supplies precise feedback on failure.
    phase="independent_review";
-   const verdict=await requestAnimationOutput([textPart(auditPrompt(input,raw,candidate))],{model,apiKey,responseJsonSchema:auditSchema,signal:AbortSignal.any([signal,AbortSignal.timeout(11000)])});
-   checkAudit(verdict);
+   await auditGeneratedCandidate(input,raw,candidate,{model,apiKey,signal});
    return candidate;
   }catch(error){
    reason=error?.diagnostic?.stage||String(error?.message||"Invalid visual plan").slice(0,1500);
@@ -703,7 +718,7 @@ async function generateHybridAnimation(input){
    if(status===401||status===403)break;
    // Never switch a current model to a retired endpoint on rate limits.
    if(status===404&&model!==REPLACEMENT_ANIMATION_MODEL)model=REPLACEMENT_ANIMATION_MODEL;
-   if(status===429&&!signal.aborted&&i<2&&!exactMechanics)await new Promise(resolve=>setTimeout(resolve,3500*(i+1)));
+   if([429,503,502,504].includes(status)&&!signal.aborted&&i<2&&!exactMechanics)await new Promise(resolve=>setTimeout(resolve,(status===429?3500:650)*(i+1)));
   }
  }
  if(computed)return computedResult();

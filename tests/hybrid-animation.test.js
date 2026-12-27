@@ -90,3 +90,19 @@ test('an otherwise usable scene missing planning metadata is independently revie
  });
  const result=await generateAnimationLesson(q);assert.equal(reviewed,1);assert.equal(result.presentation,'generated');
 });
+test('temporary 503 from the independent reviewer retries the same generated scene',async t=>{
+ const old=process.env.GEMINI_API_KEY;process.env.GEMINI_API_KEY='test';t.after(()=>{if(old===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=old});
+ const q=input('Cell division','Question: How does a chromosome move during mitosis?');
+ let generated=0,reviews=0,firstReview;
+ const output=value=>Response.json({candidates:[{content:{parts:[{text:JSON.stringify(value)}]}}]});
+ t.mock.method(globalThis,'fetch',async(_,opts)=>{
+  const prompt=JSON.parse(opts.body).contents[0].parts[0].text;
+  if(prompt.startsWith('You are an independent')){
+   if(++reviews===1){firstReview=prompt;return Response.json({error:{status:'UNAVAILABLE'}},{status:503});}
+   assert.equal(prompt,firstReview);return output({approved:true,issues:[]});
+  }
+  generated++;return output(raw('Cell division',['Chromosome begins.','Chromosome moves.','Chromosome arrives.']));
+ });
+ const result=await generateAnimationLesson(q);
+ assert.equal(generated,1);assert.equal(reviews,2);assert.equal(result.fallback,false);
+});
