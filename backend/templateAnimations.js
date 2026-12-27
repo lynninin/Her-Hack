@@ -181,13 +181,13 @@ export function curatedTemplate(input){
   return plan?compileTemplate(input,plan):null;
 }
 
-export function checkDiagramGrounding(input,plan){
+export function checkDiagramGrounding(input,plan,{reviewDerivedCurves=false}={}){
   const source=(input.context||'').split('\n').find(l=>/^Question:/i.test(l))||input.question;
-  const known=source.match(/(?:f\(x\)|y)\s*=\s*(.+?)(?:\s+(?:on|for|over|from|using|and|at)\b|[?.]$|$)/i)?.[1];
+  const known=source.match(/(?:f\(x\)|y)\s*=\s*(.+?)(?:\s+(?:on|for|over|from|using|and|at)\b|[,;]|[?.]$|$)/i)?.[1];
   for(const s of plan.steps||[]){
     if(s.panel?.kind==='plot'&&s.panel.data){
       const expr=s.panel.data.expression;
-      if(known&&normalizeExpression(known)!==normalizeExpression(expr)){
+      if(known&&normalizeExpression(known)!==normalizeExpression(expr)&&!reviewDerivedCurves){
         // The model may have generated a derivative or an unrelated curve;
         // keep the textual worked step but do not show an unverified graph.
         s.panel={kind:'guided',heading:s.panel.heading,items:s.panel.items.slice(0,2)};

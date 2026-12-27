@@ -684,7 +684,7 @@ async function generateHybridAnimation(input){
  if(apiKey)for(let i=0;i<(exactMechanics?1:3)&&!signal.aborted;i++){
   try{
    phase="generation";
-   const raw=await requestAnimationOutput([textPart(prompt+(i?"\nRepair instructions from validation: "+reason+". Return a new complete plan and scene that resolves these specific issues.":""))],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(exactMechanics?6500:12000)])});
+   const raw=await requestAnimationOutput([textPart(prompt+(i?"\nRepair instructions from validation: "+reason+". Return a new complete plan and scene that resolves these specific issues. If a predefined model cannot show the required relationship, switch to the custom storyboard. Prefer a few accurate moving shapes and curves over a complex diagram; keep each stage complete.":""))],{model,apiKey,signal:AbortSignal.any([signal,AbortSignal.timeout(exactMechanics?6500:12000)])});
    if(exactMechanics)return validateAnimationLesson(reference);
    // Exact analytic laws are calculated locally and cannot be overridden.
    if(computed&&matchesTopic(input,raw))return computedResult();

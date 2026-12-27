@@ -50,3 +50,13 @@ test('rolling race remains available for explicit demo engine',async()=>{
  assert.equal(server.fallback,false);assert.ok(server.steps.every(s=>s.panel.kind==='rolling'));
  assert.equal(validPanel({...server.steps[1].panel,data:{...data,first:'made-up'}}),false);
 });
+
+test('a given function followed by a comma is extracted without the question prose',()=>{
+ const plan={steps:[{panel:{kind:'plot',heading:'Graph',items:[{label:'Function',value:'x²'}],data:{expression:'x^2',xMin:-2,xMax:2}}}]};
+ assert.equal(checkDiagramGrounding({question:'Explain derivatives',context:'Question: For f(x)=x^2, how does its slope change?'},plan).steps[0].panel.kind,'plot');
+});
+
+test('the independent review can evaluate a derived function rather than losing the curve',()=>{
+ const plan={steps:[{panel:{kind:'plot',heading:'Derivative',items:[{label:'Slope',value:'2x'}],data:{expression:'2*x',xMin:-2,xMax:2}}}]};
+ assert.equal(checkDiagramGrounding({question:'Explain derivatives',context:'Question: For f(x)=x^2, how does its slope change?'},plan,{reviewDerivedCurves:true}).steps[0].panel.kind,'plot');
+});
