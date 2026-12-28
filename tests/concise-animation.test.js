@@ -13,7 +13,10 @@ test('failed generation keeps the cinema and never dumps the quiz into a long ar
  const script=readFileSync('frontend/animations/animation.js','utf8');
  const fallback=script.slice(script.indexOf('function showReviewNotes'),script.indexOf('function chooseLesson'));
  assert.doesNotMatch(fallback,/m\.prompt|m\.explanation|append\('p'/);
- assert.match(fallback,/Visual unavailable\. Try again/);
+ assert.match(fallback,/Animation not ready/);
+ assert.match(fallback,/stage'\)\.hidden=true|closest\('\.stage'\)\.hidden=true/);
+ assert.match(fallback,/answer.length<=120/);
+ assert.match(fallback,/reviewTracker=undefined/);
  assert.doesNotMatch(script,/All questions in this concept/);
  assert.match(script,/selectQuestionForReview\(battle,select.value,preferred\)/);
 });

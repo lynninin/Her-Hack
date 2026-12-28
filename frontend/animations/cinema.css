@@ -80,3 +80,7 @@
 .source-retry{background:#345b43;color:#fff5df;border:0;border-radius:6px;padding:10px 16px;font:600 .95rem var(--kf-type);cursor:pointer}
 
 .kf-animations .kf-results .cinema-retry:not([hidden]){opacity:1;background:#e2cea0;color:#342b24;cursor:pointer;font-weight:700}
+.kf-animations .source-review{max-width:560px;padding:24px 28px;text-align:center}
+.kf-animations .source-review h2{font-size:1.5rem}
+.kf-animations .source-review p{margin:.65rem 0;overflow-wrap:anywhere}
+.kf-animations .source-review .source-retry{margin-top:12px}

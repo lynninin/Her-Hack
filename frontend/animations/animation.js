@@ -197,18 +197,36 @@ function announceCompletion() {
   }))
 }
 
+// A provider outage is not a completed lesson. Preserve the quiz and show
+// a compact actionable state, instead of a full-size blank cinema or article.
 function showReviewNotes(spec, review) {
   cancelFrame(); playing=false; transition=undefined; panelAnimator=undefined; panelPreview=undefined;
   lesson=spec; activeReview=review; reviewTracker=undefined; renderer.reset();
   get('lesson-panel').hidden=false;
   get('lesson-content').hidden=true;
   get('template-screen').hidden=true;
-  elements.svg.closest('.stage').hidden=false;
+  elements.svg.closest('.stage').hidden=true;
   elements.svg.closest('.stage').classList.remove('template-stage');
-  get('source-review').hidden=true;
+  const panel=get('source-review');
+  const heading=document.createElement('h2');
+  heading.textContent='Animation not ready';
+  const status=document.createElement('p');
+  status.textContent='Your quiz is saved. Try generating the visual again.';
   const retry=document.querySelector('.cinema-retry');
-  if(retry)retry.hidden=false;
-  showLoadState('error','Visual unavailable. Try again.');
+  const button=document.createElement('button');button.type='button';button.className='source-retry';button.textContent='Retry animation';
+  button.addEventListener('click',()=>retry?.click());
+  panel.replaceChildren(heading,status);
+  // Only a short, complete answer from the original quiz, never generated
+  // prose, clipped mathematical expressions, or a question dump.
+  const answer=review?.descriptor?.questionReview?.expected;
+  if(typeof answer==='string'&&answer.trim()&&answer.length<=120){
+    const saved=document.createElement('p');saved.className='source-correct';
+    saved.textContent='Saved answer: '+formatAcademicText(answer,review?.subject);
+    panel.append(saved);
+  }
+  if(retry){retry.hidden=false;panel.append(button)}
+  panel.hidden=false;
+  showLoadState('');
 }
 function chooseLesson(spec, review = sampleReview(spec)) {
   if(spec.presentation==='template'&&!hasMeaningfulDiagram(spec)){showReviewNotes(spec,review);return}
@@ -290,7 +308,7 @@ export async function loadAnimation(visualSpec, review = undefined) {
   } catch (error) {
     if (revision !== loadRevision) return false
     const failure = error instanceof Error ? error : new Error(String(error))
-    showLoadState('error', 'Visual unavailable. Try again.')
+    if(review)showReviewNotes(undefined,review);else showLoadState('error', 'Visual unavailable. Try again.')
     throw failure
   }
 }
